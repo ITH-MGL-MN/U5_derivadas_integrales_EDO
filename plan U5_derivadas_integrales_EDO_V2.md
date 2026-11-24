@@ -118,36 +118,38 @@ notebooklm/  _tmp_*  *.tmp  _site/
 
 ---
 
-## 3. La rama `test` (privado)
+## 3. Ramas: en `test` se trabaja, en `main` se publica
 
-Mismo árbol que `main` más:
+**`test` es la rama de trabajo y contiene todo**: lo público y lo privado. Aquí
+se desarrolla y se depura en local, **sin** construir el paquete de `grader/`.
 
-```text
-privado/
-├── __init__.py              # reexporta api.__all__. Sin lógica.
-├── api.py                   # LAS 10 FUNCIONES QUE LLAMA EL CUADERNO
-├── ajustes.py               # constantes + credenciales
-├── identidad.py             # email → número de control → semilla → datos
-├── banco.py                 # carga preguntas y sustituye {{variables}}
-├── referencia.py            # implementación de referencia + ESPECIFICACIONES
-├── casos.py                 # casos de ingeniería: datos y rúbrica por método
-├── califica.py              # revisa MCQ, funciones y caso; arma el puntaje
-├── envio.py                 # única puerta a la red (Apps Script)
-└── preguntas/
-    ├── u5_01_derivacion/    # p01_*.md + p01_*.py + __init__.py
-    ├── u5_02_integracion/
-    ├── u5_03_edo_un_paso/
-    ├── u5_04_edo_multipaso/
-    └── u5_05_integrador/
+**`main` es la rama publicada y contiene solo lo público.** No se edita a mano:
+se actualiza copiando rutas desde `test`. Nunca con `git merge test`, porque el
+merge arrastraría `privado/` y las respuestas — `.gitignore` no detiene a un
+archivo que ya está rastreado en la otra rama.
 
-config/privado.yaml          # webhook_token + apps_script_url
-tests/test_privado.py
-tools/build_grader.py
-tools/revisar_preguntas.py
+Receta de publicación (solo cuando toque probar de verdad en Colab):
+
+```powershell
+git switch main
+git checkout test -- notebooks lib docs site tools config/config.yaml `
+                     README.md "plan U5_derivadas_integrales_EDO_V2.md" grader
+git commit -m "Publica U5 v2" -- notebooks lib docs site tools config/config.yaml `
+                                README.md "plan U5_derivadas_integrales_EDO_V2.md" grader
+git switch test
 ```
 
-Regla de oro: **si revela una respuesta o una credencial, va en `test`. Si el
-alumno lo necesita para trabajar, va en `main`.**
+`grader/` entra en esa lista **después** de correr `tools/build_grader.py`
+(fase F8). Durante el desarrollo no se empaqueta nada: como `privado/` existe en
+el árbol, la celda 1.1 del cuaderno arranca en modo local, que es el modo en el
+que se depura con F12 y `pdb`.
+
+| Rama | Contiene | Cuándo se toca |
+|---|---|---|
+| `test` | todo: público + `privado/` + preguntas | todos los días, commit por cambio |
+| `main` | solo lo público + `grader/*.txt` | al publicar, copiando rutas |
+
+Regla de oro: **si revela una respuesta o una credencial, solo vive en `test`.**
 
 ---
 

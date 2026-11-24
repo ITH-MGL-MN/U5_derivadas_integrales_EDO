@@ -78,9 +78,12 @@ dentro del cuaderno.
 
 ## 🌿 Ramas
 
-- **`main`** — material del alumno: cuadernos, `lib/`, `docs/`, `grader/`.
-- **`test`** — el motor (`privado/`), el banco de preguntas, las referencias y
-  las credenciales. Nada de esto se publica.
+- **`test`** — la rama de trabajo: contiene todo, incluidos el motor
+  (`privado/`), el banco de preguntas y las credenciales. Aquí se desarrolla y
+  se depura en local, sin construir el paquete de `grader/`.
+- **`main`** — la rama publicada: solo el material del alumno y los paquetes de
+  `grader/*.txt`. Se actualiza copiando rutas desde `test`, nunca con un merge
+  (el merge arrastraría lo privado). La receta está en el plan.
 
 ---
 
