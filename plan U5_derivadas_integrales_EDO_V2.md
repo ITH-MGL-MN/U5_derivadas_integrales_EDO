@@ -445,10 +445,12 @@ síntomas → causa → qué cambiar.
 
 ## 13. Reglas de estilo y documentación
 
-- **Ecuaciones largas: siempre `$$ … $$` en línea propia.** Nunca `$…$` dentro
-  de una celda de tabla, y nunca `\tag{}` dentro de una tabla: **Google Colab
-  corta la ecuación** cuando la tabla la envuelve. Si la ecuación es larga, va
-  fuera de la tabla y dentro de la tabla solo se cita "ec. (21.4)".
+- **Ecuaciones largas: siempre `$$ … $$` en línea propia.** Nunca un bloque
+  `$$` ni `\tag{}` dentro de una celda de tabla: **Google Colab corta la
+  ecuación** cuando la tabla la envuelve. Dentro de una tabla solo se permite
+  matemática corta y en línea (`$O(h^2)$`, `$1/h$`); si la ecuación lleva
+  fracciones, raíces o varias líneas, va fuera y la tabla la cita como
+  "ec. (21.4)".
 - Toda figura lleva su lectura de 2–4 líneas (§7).
 - **Docstring obligatorio** en toda función pública:
   ```
@@ -553,8 +555,8 @@ temporal, para poder abrir los archivos a mano cuando algo falle.
 - [x] **F2 · Motor.** `privado/api.py`, `banco.py`, `califica.py`, `casos.py`
       (cuaderno 01), `identidad.py`, `envio.py`, `ajustes.py`; 40 pruebas.
       Pendiente de F2: los casos de los cuadernos 02–05.
-- [ ] **F3 · Catálogo.** `docs/guias/catalogo_metodos.md` con los 4 subtemas
-      tipo B.
+- [x] **F3 · Catálogo.** `docs/guias/catalogo_metodos.md` con los cuatro
+      subtemas tipo B, la tabla de decisión rápida y el diagnóstico de rigidez.
 - [ ] **F4 · Preguntas.** 15 preguntas (3 por cuaderno), `.md` + `.py`;
       `revisar_preguntas.py` en verde.
 - [ ] **F5 · Figuras.** `manifest.csv` + `generar_figuras.py`; teoría de cada

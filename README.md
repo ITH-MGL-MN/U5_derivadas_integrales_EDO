@@ -26,6 +26,10 @@ lo que de verdad se escribe en un microcontrolador a alta velocidad.
 Seis funciones en toda la unidad. Todo lo demás —trapecio, Simpson, Heun,
 RK4, Adams–Bashforth–Moulton, BDF, LSODA— se ve en su forma teórica, con su
 equivalente en `numpy`/`scipy` y en MATLAB, y con **cuándo usarlo y cuándo no**.
+
+📖 La tabla maestra —método, ecuación del libro, nombre en Python y en MATLAB,
+cuándo usarlo y cuándo no— está en
+[docs/guias/catalogo_metodos.md](docs/guias/catalogo_metodos.md).
 ---
 
 ## 🧭 Cómo se recorre un cuaderno
