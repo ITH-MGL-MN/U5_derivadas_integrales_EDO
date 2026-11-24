@@ -36,8 +36,11 @@ DESTINO = RAIZ / "grader"
 # hoja. Quien abra el zip lo puede leer; es el mismo trato que hace U4.
 INCLUIR_SIEMPRE = (
     "config/config.yaml",
-    "config/privado.yaml",
 )
+
+# `config/privado.yaml` no se copia tal cual: se copia sin el correo del
+# profesor (ver `_config_privada_limpia`).
+CONFIG_PRIVADA = "config/privado.yaml"
 
 LEEME = """Paquete del motor de la Unidad 5 (Métodos Numéricos).
 
@@ -99,6 +102,27 @@ def _archivos_del_paquete(cuaderno: str) -> list[Path]:
     return sorted(set(archivos))
 
 
+def _config_privada_limpia() -> bytes | None:
+    """Devuelve `config/privado.yaml` sin el correo del profesor.
+
+    El paquete lo recibe cualquiera que abra el cuaderno. El token del backend
+    tiene que viajar (si no, el alumno no puede enviar), pero el correo del
+    profesor no pinta nada ahí: si viajara, **todos los alumnos entrarían con su
+    identidad**. El backend solo escribe en la hoja, nunca la lee.
+
+    Returns:
+        bytes | None: el YAML saneado, o `None` si no hay archivo privado.
+    """
+    ruta = RAIZ / CONFIG_PRIVADA
+    if not ruta.exists():
+        return None
+    import yaml
+
+    datos = yaml.safe_load(ruta.read_text(encoding="utf-8")) or {}
+    datos.pop("correo_profesor", None)
+    return yaml.safe_dump(datos, allow_unicode=True).encode("utf-8")
+
+
 def empaquetar(cuaderno: str, destino: Path) -> Path:
     """Escribe el paquete de un cuaderno.
 
@@ -117,6 +141,9 @@ def empaquetar(cuaderno: str, destino: Path) -> Path:
         paquete.writestr("LEEME.txt", LEEME)
         for archivo in _archivos_del_paquete(cuaderno):
             paquete.write(archivo, archivo.relative_to(RAIZ).as_posix())
+        limpia = _config_privada_limpia()
+        if limpia is not None:
+            paquete.writestr(CONFIG_PRIVADA, limpia)
 
     destino.mkdir(parents=True, exist_ok=True)
     ruta = destino / f"{cuaderno}.txt"
@@ -148,6 +175,15 @@ def verificar(cuaderno: str, ruta: Path, correo: str) -> tuple[bool, str]:
         faltan = [nombre for nombre in esperados if nombre not in nombres]
         if faltan:
             return False, f"al paquete le faltan {faltan}"
+
+        privada = carpeta / CONFIG_PRIVADA
+        if privada.exists():
+            texto = privada.read_text(encoding="utf-8")
+            if "correo_profesor" in texto:
+                return False, ("el paquete lleva el correo del profesor: los alumnos "
+                               "entrarían con su identidad")
+            if "webhook_token" not in texto:
+                return False, "el paquete no lleva el token del backend: no se podría enviar"
 
         guion = (_VERIFICACION.replace("@CUADERNO@", cuaderno)
                                .replace("@CORREO@", correo))
