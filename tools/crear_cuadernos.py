@@ -187,6 +187,8 @@ CUENTA = '''
 #@title 🪪 1.2 · Cuenta — tus datos
 # Tu cuenta fija el número de control y, con él, todos los datos de la unidad:
 # el ejercicio a mano, el caso y la versión de cada pregunta.
+# Usa tu correo INSTITUCIONAL (el que trae tu número de control): con otra
+# cuenta no se puede registrar la calificación.
 # En Google Colab se te va a pedir autorizar tu cuenta de Google: es un permiso
 # aparte del que pediste para el Drive. En local no se pide nada.
 MI_CUENTA = identificacion()

@@ -494,6 +494,11 @@ Cuaderno 05: A 25 · B 15 · C 30 · D 30.
 
 - `max_intentos` y tolerancias públicas en `config/config.yaml`; las tolerancias
   finas viven en `ESPECIFICACIONES` (privado).
+- **El correo debe ser institucional y traer el número de control**
+  (`evaluacion.dominio_correo` en `config/config.yaml`). Si la cuenta de Google
+  del alumno no es la institucional, la celda 1.2 lo dice y pide el correo
+  correcto: sin número de control no hay identidad verificable, y con una cuenta
+  ajena sería fácil entregar por otro.
 - Credenciales en orden: entorno → `config/privado.yaml` (rama `test`) → blob.
 - `envio.py` es la única función que toca la red. Sin credenciales, `enviar()`
   avisa «modo local: no se envió» y devuelve `{"estado": "local"}`.

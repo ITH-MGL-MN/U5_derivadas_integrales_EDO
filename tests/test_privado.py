@@ -432,13 +432,30 @@ class TestIdentidadAutomatica(unittest.TestCase):
              mock.patch.object(ajustes, "correo_local", return_value=""):
             self.assertEqual(identidad.email_por_defecto(), "")
 
-    def test_un_correo_sin_numero_de_control_tambien_entra(self):
-        alumno = identidad.registrar("jesus.medinag@hermosillo.tecnm.mx")
-        self.assertEqual(alumno["nc"], 0)
-        self.assertGreater(alumno["semilla"], 0)
+    def test_rechaza_un_dominio_ajeno(self):
+        with self.assertRaises(ValueError):
+            identidad.registrar("alguien@gmail.com")
+
+    def test_rechaza_un_correo_sin_numero_de_control(self):
+        with self.assertRaises(ValueError):
+            identidad.registrar("juan.perez@hermosillo.tecnm.mx")
+
+    def test_acepta_el_correo_institucional_y_lo_normaliza(self):
+        alumno = identidad.registrar("M16330887@Hermosillo.TecNM.mx")
+        self.assertEqual(alumno["nc"], 16330887)
+        self.assertEqual(alumno["email"], "m16330887@hermosillo.tecnm.mx")
+
+    def test_si_la_cuenta_no_es_institucional_pide_el_correo(self):
+        respuestas = iter(["mal@gmail.com", "m16330887@hermosillo.tecnm.mx"])
+        with mock.patch.object(identidad, "email_por_defecto", return_value="mal@gmail.com"), \
+             mock.patch("builtins.input", lambda *a, **k: next(respuestas)), \
+             contextlib.redirect_stdout(io.StringIO()):
+            alumno = api.identificacion()
+        self.assertEqual(alumno["nc"], 16330887)
 
     def test_identificacion_no_pide_teclado_si_hay_correo(self):
-        with mock.patch.object(identidad, "email_por_defecto", return_value="m11112222@x.mx"), \
+        with mock.patch.object(identidad, "email_por_defecto",
+                               return_value="m11112222@hermosillo.tecnm.mx"), \
              mock.patch("builtins.input", side_effect=AssertionError("no debió pedir teclado")), \
              contextlib.redirect_stdout(io.StringIO()):
             alumno = api.identificacion()

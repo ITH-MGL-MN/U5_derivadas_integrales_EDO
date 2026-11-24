@@ -76,12 +76,46 @@ def _nombres_de_argumentos(firma: str) -> list[str]:
     return [parte.split("=")[0].strip() for parte in dentro.split(",") if parte.strip()]
 
 
+def _registrar_con_reintentos(candidatos, nombre: str, intentos: int = 3) -> dict:
+    """Prueba los correos candidatos y, si ninguno sirve, pregunta por teclado.
+
+    Args:
+        candidatos: correos a probar, en orden; los vacíos se saltan.
+        nombre: nombre para el reporte.
+        intentos: cuántas veces se pregunta por teclado.
+
+    Returns:
+        dict: el alumno registrado.
+
+    Raises:
+        RuntimeError: si se agotan los intentos sin un correo válido.
+    """
+    for correo in candidatos:
+        if not correo:
+            continue
+        try:
+            return identidad.registrar(correo, nombre)
+        except ValueError as error:
+            print(f"⚠️ {error}")
+    for _ in range(intentos):
+        texto = input(f"Correo institucional (@{ajustes.dominio_correo()}): ")
+        try:
+            return identidad.registrar(texto, nombre)
+        except ValueError as error:
+            print(f"⚠️ {error}")
+    raise RuntimeError(
+        "No se pudo identificar la cuenta. Usa tu correo institucional con tu "
+        "número de control y vuelve a ejecutar la celda."
+    )
+
+
 def identificacion(email: str | None = None, nombre: str = "") -> dict:
     """Numeral 1.2 · Registra al alumno y siembra sus datos.
 
-    El correo no se escribe a mano: se toma del entorno (variable `MN_CORREO`),
-    de la configuración del profesor en local o de la cuenta de Google en
-    Colab. Solo si no encuentra ninguno lo pide por teclado.
+    Solo acepta el correo **institucional con número de control**: es lo que
+    impide que alguien entregue con la cuenta de otra persona. El correo se toma
+    del entorno (variable `MN_CORREO`), de la configuración del profesor en local
+    o de la cuenta de Google en Colab; si ninguno sirve, se pide por teclado.
 
     Args:
         email: correo a usar; normalmente se deja vacío.
@@ -89,15 +123,14 @@ def identificacion(email: str | None = None, nombre: str = "") -> dict:
 
     Returns:
         dict: `{"email", "nombre", "nc", "semilla"}`.
+
+    Raises:
+        RuntimeError: si después de tres intentos no se dio un correo válido.
     """
-    email = (email or "").strip() or identidad.email_por_defecto()
-    if not email:
-        email = input("Tu correo institucional (ej. m16330887@hermosillo.tecnm.mx): ")
-    alumno = identidad.registrar(email, nombre)
+    alumno = _registrar_con_reintentos([email, identidad.email_por_defecto()], nombre)
     califica.reiniciar()
     identidad.ALUMNO.update(alumno)
-    etiqueta = f"NC {alumno['nc']}" if alumno["nc"] else "sin número de control"
-    print(f"Listo, {alumno['nombre']} · {etiqueta} · semilla {alumno['semilla']}")
+    print(f"Listo, {alumno['nombre']} · NC {alumno['nc']} · semilla {alumno['semilla']}")
     print(f"Cuaderno: {ajustes.CUADERNO}")
     return alumno
 

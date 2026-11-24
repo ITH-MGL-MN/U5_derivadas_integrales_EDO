@@ -89,33 +89,56 @@ def rng_de(identificador, sal: int = 0) -> random.Random:
     return random.Random(semilla_de(identificador) + 1000 * sal)
 
 
+def validar_correo(correo) -> str:
+    """Comprueba que sea un correo institucional y lo normaliza.
+
+    Se exigen las dos cosas a propósito: el dominio institucional para que nadie
+    entregue con una cuenta ajena, y el número de control dentro del correo para
+    que la identidad no se pueda cambiar escribiendo otro.
+
+    Args:
+        correo: lo que escribió el alumno o lo que devolvió su cuenta de Google.
+
+    Returns:
+        str: el correo en minúsculas y sin espacios.
+
+    Raises:
+        ValueError: si no es un correo, si no es del dominio del curso o si no
+        trae el número de control.
+    """
+    texto = str(correo or "").strip().lower()
+    dominio = ajustes.dominio_correo()
+    if not _PATRON_CORREO.match(texto):
+        raise ValueError(f"{correo!r} no parece un correo.")
+    if not texto.endswith("@" + dominio):
+        raise ValueError(
+            f"Necesito tu correo institucional @{dominio}, no {texto}. "
+            "Con otra cuenta no se puede registrar la calificación."
+        )
+    if not re.search(r"\d{6,}", texto.split("@")[0]):
+        raise ValueError(
+            f"Tu correo debe traer tu número de control: m00000000@{dominio}."
+        )
+    return texto
+
+
 def registrar(email: str, nombre: str = "") -> dict:
     """Acepta al alumno y deja su semilla lista para el cuaderno.
 
-    Si el identificador no trae número de control (por ejemplo, un correo con
-    el nombre en vez del número), la semilla sale de un CRC del texto y `nc`
-    queda en 0: el alumno trabaja igual, solo que sus datos no se pueden
-    reproducir escribiendo el número de control.
-
     Args:
-        email: correo institucional (o número de control).
+        email: correo institucional (o número de control, que se convierte en
+            el correo de ejemplo).
         nombre: nombre para el reporte; puede quedar vacío.
 
     Returns:
         dict: `{"email", "nombre", "nc", "semilla"}`.
 
     Raises:
-        ValueError: si el texto parece un correo y no lo es.
+        ValueError: si el correo no es institucional o no trae número de
+        control. El mensaje dice qué hacer.
     """
-    texto = str(email).strip()
-    if "@" in texto and not _PATRON_CORREO.match(texto):
-        raise ValueError(f"{email!r} no parece un correo válido.")
-    if not texto:
-        raise ValueError("Necesito un correo o un número de control.")
-    try:
-        nc = extraer_nc(texto)
-    except ValueError:
-        nc = 0
+    texto = validar_correo(email)
+    nc = extraer_nc(texto)
     ALUMNO.update({
         "email": texto,
         "nombre": str(nombre).strip() or texto.split("@")[0],

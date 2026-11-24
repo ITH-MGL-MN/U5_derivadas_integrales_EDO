@@ -96,6 +96,19 @@ def tolerancia(nombre: str = "tolerancia_funcion") -> float:
     return float(leer_config().get("evaluacion", {}).get(nombre, 1e-6))
 
 
+def dominio_correo() -> str:
+    """Dominio institucional que deben usar los correos de los alumnos.
+
+    Sale de `evaluacion.dominio_correo` en `config/config.yaml`, sin arroba y en
+    minúsculas.
+
+    Returns:
+        str: por ejemplo `"hermosillo.tecnm.mx"`.
+    """
+    valor = leer_config().get("evaluacion", {}).get("dominio_correo", "hermosillo.tecnm.mx")
+    return str(valor).strip().lstrip("@").lower()
+
+
 def correo_local() -> str:
     """Correo del profesor para trabajar en local, si está configurado.
 
