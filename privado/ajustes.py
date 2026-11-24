@@ -94,3 +94,20 @@ def tolerancia(nombre: str = "tolerancia_funcion") -> float:
         float: el valor configurado, o 1e-6 si la clave no existe.
     """
     return float(leer_config().get("evaluacion", {}).get(nombre, 1e-6))
+
+
+def correo_local() -> str:
+    """Correo del profesor para trabajar en local, si está configurado.
+
+    Se lee de `config/privado.yaml`, en la clave `correo_profesor`. Ese archivo
+    no se publica: es tuyo. En el paquete del alumno no existe, así que este
+    camino nunca se usa en Colab.
+
+    Returns:
+        str: el correo configurado, o cadena vacía.
+    """
+    if CREDENCIALES_EMPAQUETADAS is not None or not CONFIG_PRIVADA.exists():
+        return ""
+    with open(CONFIG_PRIVADA, encoding="utf-8") as archivo:
+        privada = yaml.safe_load(archivo) or {}
+    return str(privada.get("correo_profesor", "")).strip()

@@ -3,7 +3,7 @@
 Segunda versión del repositorio de la Unidad 5 (Métodos Numéricos, ITH 2026).
 
 > ⚠️ **En construcción.** La arquitectura está cerrada en
-> [plan U5_derivadas_integrales_EDO_V2.md](plan%20U5_derivadas_integrales_EDO_V2.md);
+> [plan U5_derivadas_integrales_EDO.md](plan%20U5_derivadas_integrales_EDO.md);
 > los cuadernos y el motor se están escribiendo.
 
 ---
@@ -52,7 +52,7 @@ Siempre la misma secuencia, para que la navegación no cueste:
 ## 📁 Mapa del repositorio
 
 ```text
-U5_derivadas_integrales_EDO_V2/
+U5_derivadas_integrales_EDO/
 ├── notebooks/      # los cinco cuadernos (autocontenidos)
 ├── lib/            # robomat.py (base del curso) y graficos.py (laboratorios)
 ├── grader/         # un blob por cuaderno, lo que carga Colab

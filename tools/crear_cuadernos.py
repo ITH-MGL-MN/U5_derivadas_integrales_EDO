@@ -185,8 +185,10 @@ print(f"✅ Cuaderno {CUADERNO} listo. Continúa con la celda 1.2.")
 
 CUENTA = '''
 #@title 🪪 1.2 · Cuenta — tus datos
-# Tu correo institucional fija tu número de control y, con él, todos los datos
-# de la unidad: el ejercicio a mano, el caso y la versión de cada pregunta.
+# Tu cuenta fija el número de control y, con él, todos los datos de la unidad:
+# el ejercicio a mano, el caso y la versión de cada pregunta.
+# No hay que escribir nada: en tu computadora se toma de la configuración y en
+# Colab, de la cuenta con la que abriste el cuaderno.
 MI_CUENTA = identificacion()
 '''
 
@@ -225,14 +227,9 @@ TITULO_01 = """
 # 📉 Cuaderno 01 · Derivación numérica y diferenciación en tiempo real
 
 Un encoder, una cámara, un termopar: todos entregan **muestras**, no derivadas.
-En este cuaderno vas a estimar $\\mathrm{d}y/\\mathrm{d}t$ a partir de datos y a
-decidir **qué diferencia usar** según el ruido, el lazo de control y dónde está
-la muestra.
-
-**Cómo se usa.** Ejecuta las celdas en orden, de arriba abajo. Las que tienen un
-`@title` son las estaciones del recorrido: `1.1` entorno, `1.2` cuenta, `2.x`
-introducción, `3.x` lo que se hace a mano y se programa, `4.x` los métodos que
-solo hay que saber elegir, `5.1` el caso de ingeniería y `6.x` el cierre.
+En este cuaderno vas a estimar $\\frac{\\mathrm{d}y}{\\mathrm{d}t}$ a partir de
+datos y a decidir **qué diferencia usar** según el ruido, el lazo de control y
+dónde está la muestra.
 
 > Las preguntas valen 20 puntos cada una y el caso 40. Las actividades a mano no
 > restan: son evidencia de que seguiste el procedimiento.

@@ -9,9 +9,13 @@ Este archivo no calcula nada de la materia: solo deriva números de una cadena.
 
 from __future__ import annotations
 
+import os
 import random
 import re
+import subprocess
 import zlib
+
+from . import ajustes
 
 # El alumno de la sesión. Lo llena `registrar()` y lo consulta todo el motor.
 ALUMNO = {"email": "", "nombre": "", "nc": 0, "semilla": 0}
@@ -87,6 +91,11 @@ def rng_de(identificador, sal: int = 0) -> random.Random:
 def registrar(email: str, nombre: str = "") -> dict:
     """Acepta al alumno y deja su semilla lista para el cuaderno.
 
+    Si el identificador no trae número de control (por ejemplo, un correo con
+    el nombre en vez del número), la semilla sale de un CRC del texto y `nc`
+    queda en 0: el alumno trabaja igual, solo que sus datos no se pueden
+    reproducir escribiendo el número de control.
+
     Args:
         email: correo institucional (o número de control).
         nombre: nombre para el reporte; puede quedar vacío.
@@ -95,13 +104,17 @@ def registrar(email: str, nombre: str = "") -> dict:
         dict: `{"email", "nombre", "nc", "semilla"}`.
 
     Raises:
-        ValueError: si el correo no tiene forma de correo ni trae número de
-        control.
+        ValueError: si el texto parece un correo y no lo es.
     """
     texto = str(email).strip()
     if "@" in texto and not _PATRON_CORREO.match(texto):
         raise ValueError(f"{email!r} no parece un correo válido.")
-    nc = extraer_nc(texto)
+    if not texto:
+        raise ValueError("Necesito un correo o un número de control.")
+    try:
+        nc = extraer_nc(texto)
+    except ValueError:
+        nc = 0
     ALUMNO.update({
         "email": texto,
         "nombre": str(nombre).strip() or texto.split("@")[0],
@@ -126,3 +139,46 @@ def alumno_activo() -> dict:
             "y siembra tus datos."
         )
     return dict(ALUMNO)
+
+
+def _correo_de_colab() -> str:
+    """Correo de la cuenta de Google con la que se abrió el cuaderno en Colab.
+
+    Returns:
+        str: el correo, o cadena vacía si no se puede leer (por ejemplo, en
+        local, donde `google.colab` no existe).
+    """
+    try:
+        from google.colab import auth      # solo existe dentro de Colab
+    except ImportError:
+        return ""
+    try:
+        auth.authenticate_user()
+        salida = subprocess.run(["gcloud", "config", "get-value", "account"],
+                                capture_output=True, text=True, timeout=30)
+        return salida.stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def email_por_defecto() -> str:
+    """Correo que se usa cuando el cuaderno no recibe uno.
+
+    Así nadie tiene que escribirlo: en local lo toma de la configuración del
+    profesor y en Colab, de la cuenta con la que se abrió el cuaderno.
+
+    Orden: variable de entorno `MN_CORREO`, luego `correo_profesor` de
+    `config/privado.yaml`, luego la sesión de Colab.
+
+    Returns:
+        str: el correo encontrado, o cadena vacía si no hay ninguno.
+    """
+    candidatos = (
+        os.environ.get("MN_CORREO", "").strip(),
+        ajustes.correo_local(),
+        _correo_de_colab(),
+    )
+    for correo in candidatos:
+        if correo:
+            return correo
+    return ""

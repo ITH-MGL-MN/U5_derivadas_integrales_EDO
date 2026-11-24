@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
 import random
 import sys
 import unittest
@@ -381,6 +382,36 @@ class TestCuaderno01(unittest.TestCase):
     def test_el_caso_del_brazo_lo_resuelve_su_funcion(self):
         self._ejecutar()
         self.assertGreater(self.espacio["velocidad_max"], 0.0)
+
+
+class TestIdentidadAutomatica(unittest.TestCase):
+    """El correo no se escribe a mano: sale del entorno o de la configuración."""
+
+    def test_correo_desde_la_variable_de_entorno(self):
+        with mock.patch.dict(os.environ, {"MN_CORREO": "profe@hermosillo.tecnm.mx"}):
+            self.assertEqual(identidad.email_por_defecto(), "profe@hermosillo.tecnm.mx")
+
+    def test_correo_desde_la_configuracion_privada(self):
+        with mock.patch.dict(os.environ, {}, clear=True), \
+             mock.patch.object(ajustes, "correo_local", return_value="profe@x.mx"):
+            self.assertEqual(identidad.email_por_defecto(), "profe@x.mx")
+
+    def test_sin_nada_configurado_devuelve_vacio(self):
+        with mock.patch.dict(os.environ, {}, clear=True), \
+             mock.patch.object(ajustes, "correo_local", return_value=""):
+            self.assertEqual(identidad.email_por_defecto(), "")
+
+    def test_un_correo_sin_numero_de_control_tambien_entra(self):
+        alumno = identidad.registrar("jesus.medinag@hermosillo.tecnm.mx")
+        self.assertEqual(alumno["nc"], 0)
+        self.assertGreater(alumno["semilla"], 0)
+
+    def test_identificacion_no_pide_teclado_si_hay_correo(self):
+        with mock.patch.object(identidad, "email_por_defecto", return_value="m11112222@x.mx"), \
+             mock.patch("builtins.input", side_effect=AssertionError("no debió pedir teclado")), \
+             contextlib.redirect_stdout(io.StringIO()):
+            alumno = api.identificacion()
+        self.assertEqual(alumno["nc"], 11112222)
 
 
 if __name__ == "__main__":

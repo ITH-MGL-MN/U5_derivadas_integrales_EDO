@@ -79,20 +79,26 @@ def _nombres_de_argumentos(firma: str) -> list[str]:
 def identificacion(email: str | None = None, nombre: str = "") -> dict:
     """Numeral 1.2 · Registra al alumno y siembra sus datos.
 
+    El correo no se escribe a mano: se toma del entorno (variable `MN_CORREO`),
+    de la configuración del profesor en local o de la cuenta de Google en
+    Colab. Solo si no encuentra ninguno lo pide por teclado.
+
     Args:
-        email: correo institucional. Si se omite, se pide por teclado.
+        email: correo a usar; normalmente se deja vacío.
         nombre: nombre para el reporte (opcional).
 
     Returns:
         dict: `{"email", "nombre", "nc", "semilla"}`.
     """
+    email = (email or "").strip() or identidad.email_por_defecto()
     if not email:
         email = input("Tu correo institucional (ej. m16330887@hermosillo.tecnm.mx): ")
     alumno = identidad.registrar(email, nombre)
     califica.reiniciar()
     identidad.ALUMNO.update(alumno)
-    print(f"Listo, {alumno['nombre']}. NC {alumno['nc']}, semilla {alumno['semilla']}.")
-    print(f"Cuaderno activo: {ajustes.CUADERNO or '(sin empaquetar)'}")
+    etiqueta = f"NC {alumno['nc']}" if alumno["nc"] else "sin número de control"
+    print(f"Listo, {alumno['nombre']} · {etiqueta} · semilla {alumno['semilla']}")
+    print(f"Cuaderno: {ajustes.CUADERNO}")
     return alumno
 
 
