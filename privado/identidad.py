@@ -9,10 +9,11 @@ Este archivo no calcula nada de la materia: solo deriva números de una cadena.
 
 from __future__ import annotations
 
+import json
 import os
 import random
 import re
-import subprocess
+import urllib.request
 import zlib
 
 from . import ajustes
@@ -144,9 +145,16 @@ def alumno_activo() -> dict:
 def _correo_de_colab() -> str:
     """Correo de la cuenta de Google con la que se abrió el cuaderno en Colab.
 
+    Son dos permisos distintos y por eso se piden en dos sitios: `drive.mount()`
+    pide acceso al Drive (celda 1.1) y `auth.authenticate_user()` pide la
+    **identidad** (esta función, que llama la celda 1.2). Después de autorizar,
+    el correo se consulta en el punto de información de usuario de Google con el
+    token de la sesión.
+
     Returns:
-        str: el correo, o cadena vacía si no se puede leer (por ejemplo, en
-        local, donde `google.colab` no existe).
+        str: el correo, o cadena vacía si no se puede leer. En local `google.colab`
+        no existe y siempre devuelve vacío; cualquier fallo de red o de permisos
+        también: en ese caso la celda 1.2 pregunta por teclado.
     """
     try:
         from google.colab import auth      # solo existe dentro de Colab
@@ -154,10 +162,19 @@ def _correo_de_colab() -> str:
         return ""
     try:
         auth.authenticate_user()
-        salida = subprocess.run(["gcloud", "config", "get-value", "account"],
-                                capture_output=True, text=True, timeout=30)
-        return salida.stdout.strip()
-    except (OSError, subprocess.SubprocessError):
+        import google.auth                 # lo trae Colab
+        from google.auth.transport.requests import Request
+
+        credenciales, _ = google.auth.default()
+        credenciales.refresh(Request())
+        peticion = urllib.request.Request(
+            "https://www.googleapis.com/oauth2/v1/userinfo",
+            headers={"Authorization": "Bearer " + str(credenciales.token)},
+        )
+        with urllib.request.urlopen(peticion, timeout=20) as respuesta:
+            datos = json.loads(respuesta.read().decode("utf-8"))
+        return str(datos.get("email", "")).strip()
+    except Exception:  # noqa: BLE001 - si algo falla, no hay correo automático
         return ""
 
 

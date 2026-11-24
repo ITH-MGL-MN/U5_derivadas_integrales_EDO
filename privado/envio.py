@@ -1,7 +1,16 @@
 """Único lugar del motor que toca la red.
 
-Habla con un Google Apps Script que recibe un JSON y responde otro JSON. Si no
-hay credenciales, no falla: devuelve un estado que el cuaderno puede mostrar.
+Habla con el Google Apps Script del curso (`App Script/doPost.gs`), que espera
+exactamente este JSON:
+
+    {"accion": "guardar", "token": "...", "NC": "16330887",
+     "tarea": "U5_01_Derivacion_Numerica",
+     "respuestas": [20, 20, 0, 35], "pesos": [20, 20, 20, 40], "maxPuntos": 1}
+
+y contesta `{"status": "ok", "data": {...}}`. Las respuestas van en **puntos**,
+no en 0/1, para que el caso de ingeniería conserve su calificación parcial.
+
+Si no hay credenciales, no falla: devuelve un estado que el cuaderno muestra.
 """
 
 from __future__ import annotations
@@ -10,19 +19,20 @@ import json
 import urllib.error
 import urllib.request
 
-from . import ajustes, califica
+from . import ajustes, califica, identidad
 
-TIEMPO_MAXIMO = 20  # segundos
+TIEMPO_MAXIMO = 30          # segundos; el Apps Script puede tardar en arrancar
 
 
-def _llamar(cuerpo: dict) -> dict:
-    """Hace el POST y devuelve la respuesta ya decodificada.
+def _post(cuerpo: dict) -> dict:
+    """Manda un JSON al backend y devuelve su `data`.
 
     Args:
-        cuerpo: diccionario a enviar.
+        cuerpo: diccionario con las claves que espera `doPost`.
 
     Returns:
-        dict: respuesta del backend, o `{"estado": "...", "detalle": "..."}`.
+        dict: `{"estado": "ok", ...}` con lo que devolvió el servidor, o
+        `{"estado": "local"|"error", "detalle": "..."}`.
     """
     credenciales = ajustes.credenciales()
     if not credenciales["url"]:
@@ -38,35 +48,41 @@ def _llamar(cuerpo: dict) -> dict:
     )
     try:
         with urllib.request.urlopen(peticion, timeout=TIEMPO_MAXIMO) as respuesta:
-            return json.loads(respuesta.read().decode("utf-8") or "{}")
+            sobre = json.loads(respuesta.read().decode("utf-8") or "{}")
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
         return {"estado": "error", "detalle": f"{type(exc).__name__}: {exc}"}
 
+    if str(sobre.get("status", "")).lower() != "ok":
+        return {"estado": "error", "detalle": str(sobre.get("message", "Error del backend"))}
+    return {"estado": "ok", **dict(sobre.get("data") or {})}
 
-def enviar(email: str, cuaderno: str | None = None) -> dict:
+
+def enviar(email: str = "", cuaderno: str | None = None) -> dict:
     """Manda la calificación del alumno al backend.
 
     Args:
-        email: correo con el que se identifica el envío.
-        cuaderno: identificador del cuaderno; si se omite, el del blob activo.
+        email: correo del alumno; se usa solo si todavía no hay sesión abierta.
+        cuaderno: identificador del cuaderno; si se omite, el del cuaderno activo.
 
     Returns:
         dict: `{"estado": "ok"|"local"|"error", ...}`.
     """
     cuaderno = cuaderno or ajustes.CUADERNO
-    puntos, maximo = califica.calificacion(cuaderno)
-    return _llamar({
+    try:
+        alumno = identidad.alumno_activo()
+    except RuntimeError:
+        if not email:
+            return {"estado": "error", "detalle": "Falta identificarte (celda 1.2)."}
+        alumno = identidad.registrar(email)
+
+    puntos, pesos = califica.puntos_por_item(cuaderno)
+    return _post({
         "accion": "guardar",
-        "alumno": email,
+        "NC": str(alumno["nc"] or alumno["email"]),
         "tarea": ajustes.TAREA_ID or cuaderno,
-        "cuaderno": cuaderno,
-        "puntos": puntos,
-        "maximo": maximo,
-        "intentos": 1,
-        "detalle": {
-            "preguntas": dict(califica.RESPUESTAS),
-            "caso": califica.CASO.get("metodo", ""),
-        },
+        "respuestas": [round(valor, 2) for valor in puntos],
+        "pesos": [round(valor, 2) for valor in pesos],
+        "maxPuntos": 1,
     })
 
 
@@ -74,19 +90,28 @@ def consultar_calificacion(email: str | None = None, cuaderno: str | None = None
     """Pide al backend lo que tiene guardado de este alumno.
 
     Args:
-        email: correo del alumno; si se omite, se usa el registrado.
+        email: correo del alumno; si se omite, se usa el de la sesión.
         cuaderno: identificador del cuaderno.
 
     Returns:
-        dict: lo que responda el backend, o el estado de error.
+        dict: `{"estado": "ok", "intento": n, "total": x, ...}` o el estado de
+        error.
     """
-    from .identidad import alumno_activo
-
     cuaderno = cuaderno or ajustes.CUADERNO
-    alumno = email or alumno_activo()["email"]
-    return _llamar({
-        "accion": "consultar",
-        "alumno": alumno,
+    alumno = identidad.alumno_activo()
+    return _post({
+        "accion": "intento",
+        "NC": str(alumno["nc"] or alumno["email"]),
         "tarea": ajustes.TAREA_ID or cuaderno,
-        "cuaderno": cuaderno,
     })
+
+
+def probar_conexion() -> dict:
+    """Comprueba que el backend responde, sin enviar calificación.
+
+    Usa la acción `version`, que el servidor atiende sin token.
+
+    Returns:
+        dict: `{"estado": "ok", "version": "..."}` o el estado de error.
+    """
+    return _post({"accion": "version"})

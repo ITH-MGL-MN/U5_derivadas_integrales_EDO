@@ -28,7 +28,7 @@ from unittest import mock
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
-from privado import ajustes, api, banco, califica, casos, identidad, referencia  # noqa: E402
+from privado import ajustes, api, banco, califica, casos, envio, identidad, referencia  # noqa: E402
 from privado.referencia import ESPECIFICACIONES  # noqa: E402
 
 
@@ -281,6 +281,30 @@ class TestMotorCompleto(unittest.TestCase):
             respuesta = self._silencioso(api.enviar, self.CORREO)
         self.assertEqual(respuesta["estado"], "local")
 
+    def test_el_envio_usa_el_formato_que_espera_el_apps_script(self):
+        capturado = {}
+
+        def post_falso(cuerpo):
+            capturado.update(cuerpo)
+            return {"estado": "ok", "intento": 1, "total": 0}
+
+        with mock.patch.object(envio, "_post", post_falso), \
+             mock.patch.object(ajustes, "credenciales", return_value={"url": "https://x", "token": "t"}):
+            self._silencioso(api.enviar, self.CORREO)
+
+        self.assertEqual(capturado["accion"], "guardar")
+        self.assertEqual(capturado["NC"], "16330887")
+        self.assertEqual(capturado["tarea"], "U5_01_Derivacion_Numerica")
+        self.assertEqual(capturado["pesos"], [20.0, 20.0, 20.0, 40.0])
+        self.assertEqual(len(capturado["respuestas"]), len(capturado["pesos"]))
+
+    def test_los_puntos_por_item_reflejan_lo_contestado(self):
+        with mock.patch("builtins.input", return_value="2"):
+            self._silencioso(api.pregunta, 1)
+        puntos, pesos = califica.puntos_por_item(self.CUADERNO)
+        self.assertEqual(pesos, [20.0, 20.0, 20.0, 40.0])
+        self.assertEqual(puntos[:2], [20.0, 0.0])
+
 
 class TestBancoDePreguntas(unittest.TestCase):
     """El `.md` y el `.py` de cada pregunta tienen que ser coherentes."""
@@ -327,6 +351,7 @@ class TestCuaderno01(unittest.TestCase):
     """
 
     RUTA = RAIZ / "notebooks" / "U5_01_Derivacion_Numerica.ipynb"
+    CORREO = "m16330887@hermosillo.tecnm.mx"
 
     SUSTITUCIONES = {
         'raise NotImplementedError("Escribe aquí tu diferencia hacia atrás")':
@@ -350,22 +375,28 @@ class TestCuaderno01(unittest.TestCase):
         self.aplicadas = set()
 
     def _ejecutar(self):
-        """Corre todas las celdas de código del cuaderno, en orden."""
+        """Corre todas las celdas de código del cuaderno, en orden.
+
+        Se aísla de la máquina: correo fijo y backend desactivado, para que la
+        prueba no dependa de `config/privado.yaml` ni mande nada al Apps Script.
+        """
         import nbformat
 
         cuaderno = nbformat.read(str(self.RUTA), as_version=4)
-        respuestas = iter(["m16330887@hermosillo.tecnm.mx", "2", "2", "2", "2"])
-        for celda in cuaderno.cells:
-            if celda.cell_type != "code":
-                continue
-            codigo = celda.source
-            for buscar, poner in self.SUSTITUCIONES.items():
-                if buscar in codigo:
-                    codigo = codigo.replace(buscar, poner)
-                    self.aplicadas.add(buscar)
-            with mock.patch("builtins.input", lambda *a, **k: next(respuestas, "2")):
-                with contextlib.redirect_stdout(io.StringIO()):
-                    exec(compile(codigo, "<cuaderno>", "exec"), self.espacio)
+        respuestas = iter(["2", "2", "2", "2"])
+        with mock.patch.object(identidad, "email_por_defecto", return_value=self.CORREO), \
+             mock.patch.object(ajustes, "credenciales", return_value={"url": "", "token": ""}):
+            for celda in cuaderno.cells:
+                if celda.cell_type != "code":
+                    continue
+                codigo = celda.source
+                for buscar, poner in self.SUSTITUCIONES.items():
+                    if buscar in codigo:
+                        codigo = codigo.replace(buscar, poner)
+                        self.aplicadas.add(buscar)
+                with mock.patch("builtins.input", lambda *a, **k: next(respuestas, "2")):
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        exec(compile(codigo, "<cuaderno>", "exec"), self.espacio)
 
     def test_el_cuaderno_completo_llega_a_cien(self):
         self._ejecutar()

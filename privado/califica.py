@@ -109,6 +109,30 @@ def registrar_caso(metodo: str, resultados: dict) -> dict:
     return veredicto
 
 
+def puntos_por_item(cuaderno: str) -> tuple[list[float], list[float]]:
+    """Puntos obtenidos y peso máximo, ítem por ítem.
+
+    Es lo que viaja al backend: un número por pregunta y uno por el caso, para
+    que el servidor pueda guardar la calificación parcial del caso.
+
+    Args:
+        cuaderno: identificador del cuaderno.
+
+    Returns:
+        tuple[list[float], list[float]]: `(puntos, pesos)`, de la misma
+        longitud. El último par es el caso, si ese cuaderno ya lo tiene.
+    """
+    from . import banco  # import local: banco importa módulos del banco de preguntas
+
+    preguntas = banco.cargar_todas(cuaderno)
+    puntos = [p["peso"] if RESPUESTAS.get(p["nombre"]) else 0.0 for p in preguntas]
+    pesos = [p["peso"] for p in preguntas]
+    if casos.existe(cuaderno):
+        puntos.append(CASO["puntos"])
+        pesos.append(PUNTOS_METODO + PUNTOS_RESULTADO)
+    return puntos, pesos
+
+
 def puntaje(cuaderno: str) -> tuple[float, float]:
     """Suma los puntos disponibles y el máximo posible.
 
@@ -121,15 +145,8 @@ def puntaje(cuaderno: str) -> tuple[float, float]:
     Returns:
         tuple[float, float]: `(puntos, maximo)`, sin normalizar.
     """
-    from . import banco  # import local: banco importa módulos del banco de preguntas
-
-    preguntas = banco.cargar_todas(cuaderno)
-    puntos = sum(p["peso"] for p in preguntas if RESPUESTAS.get(p["nombre"]))
-    maximo = sum(p["peso"] for p in preguntas)
-    if casos.existe(cuaderno):
-        puntos += CASO["puntos"]
-        maximo += PUNTOS_METODO + PUNTOS_RESULTADO
-    return float(puntos), float(maximo)
+    puntos, pesos = puntos_por_item(cuaderno)
+    return float(sum(puntos)), float(sum(pesos))
 
 
 def calificacion(cuaderno: str) -> tuple[int, int]:

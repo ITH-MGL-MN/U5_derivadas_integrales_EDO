@@ -289,10 +289,14 @@ def enviar(email: str | None = None) -> dict:
     alumno = email or identidad.alumno_activo()["email"]
     respuesta = envio.enviar(alumno)
     _titulo("Envío")
-    if respuesta.get("estado") == "local":
+    estado = respuesta.get("estado")
+    if estado == "local":
         print("Modo local: no hay backend configurado, no se envió nada.")
+    elif estado == "error":
+        print("⛔ No se pudo enviar:", respuesta.get("detalle", "error desconocido"))
     else:
-        print(respuesta)
+        print(f"✅ Enviado. Intento {respuesta.get('intento', '?')} · "
+              f"total {respuesta.get('total', 0)}/100")
     return respuesta
 
 
@@ -307,5 +311,14 @@ def consultar_calificacion(email: str | None = None) -> dict:
     """
     respuesta = envio.consultar_calificacion(email)
     _titulo("Consulta de la calificación guardada")
-    print(respuesta)
+    estado = respuesta.get("estado")
+    if estado == "local":
+        print("Modo local: no hay backend configurado, no hay nada que consultar.")
+    elif estado == "error":
+        print("⛔ No se pudo consultar:", respuesta.get("detalle", "error desconocido"))
+    elif not respuesta.get("intento"):
+        print("Todavía no hay envíos registrados con esta cuenta.")
+    else:
+        print(f"Intentos usados: {respuesta.get('intento')} · "
+              f"total guardado: {respuesta.get('total', 0)}/100")
     return respuesta

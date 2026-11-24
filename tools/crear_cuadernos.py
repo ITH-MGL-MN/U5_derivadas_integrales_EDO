@@ -64,8 +64,8 @@ ENTORNO = '''
 #@title ⚙️ 1.1 · Entorno — ejecuta esta celda primero
 # ---------------------------------------------------------------------------
 # No hay nada que editar aquí: la celda prepara el material del curso en tu
-# Drive y deja todo listo para trabajar. Se ejecuta en unos segundos y se
-# puede volver a ejecutar cuando quieras.
+# Drive y deja todo listo para trabajar. En Google Colab te va a pedir permiso
+# para acceder a tu Drive (es el único permiso que pide esta celda).
 # ---------------------------------------------------------------------------
 import base64
 import io
@@ -187,8 +187,8 @@ CUENTA = '''
 #@title 🪪 1.2 · Cuenta — tus datos
 # Tu cuenta fija el número de control y, con él, todos los datos de la unidad:
 # el ejercicio a mano, el caso y la versión de cada pregunta.
-# No hay que escribir nada: en tu computadora se toma de la configuración y en
-# Colab, de la cuenta con la que abriste el cuaderno.
+# En Google Colab se te va a pedir autorizar tu cuenta de Google: es un permiso
+# aparte del que pediste para el Drive. En local no se pide nada.
 MI_CUENTA = identificacion()
 '''
 
