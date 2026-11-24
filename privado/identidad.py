@@ -165,60 +165,57 @@ def alumno_activo() -> dict:
     return dict(ALUMNO)
 
 
-def _correo_de_colab() -> str:
-    """Correo de la cuenta de Google con la que se abrió el cuaderno en Colab.
+def _cuenta_de_colab() -> dict:
+    """Correo y nombre de la cuenta de Google con la que se abrió el cuaderno.
 
-    Son dos permisos distintos y por eso se piden en dos sitios: `drive.mount()`
-    pide acceso al Drive (celda 1.1) y `auth.authenticate_user()` pide la
-    **identidad** (esta función, que llama la celda 1.2). Después de autorizar,
-    el correo se consulta en el punto de información de usuario de Google con el
-    token de la sesión.
+    Son **dos permisos distintos**, por eso se piden en dos celdas:
+    `drive.mount()` (celda 1.1) da acceso al Drive y `auth.authenticate_user()`
+    (aquí, desde la celda 1.2) da la identidad. El correo se lee del servicio
+    `about` del Drive, que ya quedó autorizado, así que no aparece una pantalla
+    de permisos extra.
 
     Returns:
-        str: el correo, o cadena vacía si no se puede leer. En local `google.colab`
-        no existe y siempre devuelve vacío; cualquier fallo de red o de permisos
-        también: en ese caso la celda 1.2 pregunta por teclado.
+        dict: `{"email": str, "nombre": str}`. En local, `google.colab` no
+        existe y devuelve vacíos; cualquier fallo de red o de permisos también.
     """
     try:
         from google.colab import auth      # solo existe dentro de Colab
     except ImportError:
-        return ""
+        return {"email": "", "nombre": ""}
     try:
         auth.authenticate_user()
-        import google.auth                 # lo trae Colab
-        from google.auth.transport.requests import Request
+        import google.auth                                    # lo trae Colab
+        import google.auth.transport.requests
 
         credenciales, _ = google.auth.default()
-        credenciales.refresh(Request())
+        credenciales.refresh(google.auth.transport.requests.Request())
         peticion = urllib.request.Request(
-            "https://www.googleapis.com/oauth2/v1/userinfo",
+            "https://www.googleapis.com/drive/v3/about?fields=user",
             headers={"Authorization": "Bearer " + str(credenciales.token)},
         )
         with urllib.request.urlopen(peticion, timeout=20) as respuesta:
-            datos = json.loads(respuesta.read().decode("utf-8"))
-        return str(datos.get("email", "")).strip()
-    except Exception:  # noqa: BLE001 - si algo falla, no hay correo automático
-        return ""
+            cuenta = json.loads(respuesta.read().decode("utf-8")).get("user", {})
+        return {
+            "email": str(cuenta.get("emailAddress", "")).strip().lower(),
+            "nombre": str(cuenta.get("displayName", "")).strip(),
+        }
+    except Exception:  # noqa: BLE001 - si algo falla, no hay cuenta automática
+        return {"email": "", "nombre": ""}
 
 
-def email_por_defecto() -> str:
-    """Correo que se usa cuando el cuaderno no recibe uno.
+def cuenta_por_defecto() -> dict:
+    """Cuenta que se usa cuando el cuaderno no recibe una.
 
-    Así nadie tiene que escribirlo: en local lo toma de la configuración del
-    profesor y en Colab, de la cuenta con la que se abrió el cuaderno.
+    En local es tu correo (el de `config/privado.yaml`); en Colab, la cuenta de
+    Google con la que abriste el cuaderno. Nadie tiene que escribirlo.
 
-    Orden: variable de entorno `MN_CORREO`, luego `correo_profesor` de
-    `config/privado.yaml`, luego la sesión de Colab.
+    Orden: variables de entorno `MN_CORREO` y `MN_NOMBRE`, luego
+    `correo_profesor` de `config/privado.yaml`, luego la sesión de Colab.
 
     Returns:
-        str: el correo encontrado, o cadena vacía si no hay ninguno.
+        dict: `{"email": str, "nombre": str}`; el correo puede venir vacío.
     """
-    candidatos = (
-        os.environ.get("MN_CORREO", "").strip(),
-        ajustes.correo_local(),
-        _correo_de_colab(),
-    )
-    for correo in candidatos:
-        if correo:
-            return correo
-    return ""
+    correo = os.environ.get("MN_CORREO", "").strip() or ajustes.correo_local()
+    if correo:
+        return {"email": correo, "nombre": os.environ.get("MN_NOMBRE", "").strip()}
+    return _cuenta_de_colab()

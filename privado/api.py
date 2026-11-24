@@ -76,12 +76,13 @@ def _nombres_de_argumentos(firma: str) -> list[str]:
     return [parte.split("=")[0].strip() for parte in dentro.split(",") if parte.strip()]
 
 
-def _registrar_con_reintentos(candidatos, nombre: str, intentos: int = 3) -> dict:
-    """Prueba los correos candidatos y, si ninguno sirve, pregunta por teclado.
+def _registrar_con_reintentos(candidatos, nombre: str = "", intentos: int = 3) -> dict:
+    """Prueba las cuentas candidatas y, si ninguna sirve, pregunta por teclado.
 
     Args:
-        candidatos: correos a probar, en orden; los vacíos se saltan.
-        nombre: nombre para el reporte.
+        candidatos: diccionarios `{"email", "nombre"}` a probar, en orden; los
+            que traen correo vacío se saltan.
+        nombre: nombre con prioridad sobre el que traiga la cuenta.
         intentos: cuántas veces se pregunta por teclado.
 
     Returns:
@@ -90,11 +91,12 @@ def _registrar_con_reintentos(candidatos, nombre: str, intentos: int = 3) -> dic
     Raises:
         RuntimeError: si se agotan los intentos sin un correo válido.
     """
-    for correo in candidatos:
+    for cuenta in candidatos:
+        correo = str((cuenta or {}).get("email", "")).strip()
         if not correo:
             continue
         try:
-            return identidad.registrar(correo, nombre)
+            return identidad.registrar(correo, nombre or (cuenta or {}).get("nombre", ""))
         except ValueError as error:
             print(f"⚠️ {error}")
     for _ in range(intentos):
@@ -113,9 +115,10 @@ def identificacion(email: str | None = None, nombre: str = "") -> dict:
     """Numeral 1.2 · Registra al alumno y siembra sus datos.
 
     Solo acepta el correo **institucional con número de control**: es lo que
-    impide que alguien entregue con la cuenta de otra persona. El correo se toma
-    del entorno (variable `MN_CORREO`), de la configuración del profesor en local
-    o de la cuenta de Google en Colab; si ninguno sirve, se pide por teclado.
+    impide que alguien entregue con la cuenta de otra persona. La cuenta se toma
+    de la sesión: en local es la de `config/privado.yaml` y en Colab la de
+    Google con la que se abrió el cuaderno. Solo si ninguna sirve se pide por
+    teclado.
 
     Args:
         email: correo a usar; normalmente se deja vacío.
@@ -127,7 +130,9 @@ def identificacion(email: str | None = None, nombre: str = "") -> dict:
     Raises:
         RuntimeError: si después de tres intentos no se dio un correo válido.
     """
-    alumno = _registrar_con_reintentos([email, identidad.email_por_defecto()], nombre)
+    cuenta = identidad.cuenta_por_defecto()
+    candidatos = [{"email": (email or "").strip(), "nombre": nombre}, cuenta]
+    alumno = _registrar_con_reintentos(candidatos, nombre)
     califica.reiniciar()
     identidad.ALUMNO.update(alumno)
     print(f"Listo, {alumno['nombre']} · NC {alumno['nc']} · semilla {alumno['semilla']}")

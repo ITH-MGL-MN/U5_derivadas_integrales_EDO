@@ -384,7 +384,8 @@ class TestCuaderno01(unittest.TestCase):
 
         cuaderno = nbformat.read(str(self.RUTA), as_version=4)
         respuestas = iter(["2", "2", "2", "2"])
-        with mock.patch.object(identidad, "email_por_defecto", return_value=self.CORREO), \
+        with mock.patch.object(identidad, "cuenta_por_defecto",
+                               return_value={"email": self.CORREO, "nombre": ""}), \
              mock.patch.object(ajustes, "credenciales", return_value={"url": "", "token": ""}):
             for celda in cuaderno.cells:
                 if celda.cell_type != "code":
@@ -420,17 +421,17 @@ class TestIdentidadAutomatica(unittest.TestCase):
 
     def test_correo_desde_la_variable_de_entorno(self):
         with mock.patch.dict(os.environ, {"MN_CORREO": "profe@hermosillo.tecnm.mx"}):
-            self.assertEqual(identidad.email_por_defecto(), "profe@hermosillo.tecnm.mx")
+            self.assertEqual(identidad.cuenta_por_defecto()["email"], "profe@hermosillo.tecnm.mx")
 
     def test_correo_desde_la_configuracion_privada(self):
         with mock.patch.dict(os.environ, {}, clear=True), \
              mock.patch.object(ajustes, "correo_local", return_value="profe@x.mx"):
-            self.assertEqual(identidad.email_por_defecto(), "profe@x.mx")
+            self.assertEqual(identidad.cuenta_por_defecto()["email"], "profe@x.mx")
 
     def test_sin_nada_configurado_devuelve_vacio(self):
         with mock.patch.dict(os.environ, {}, clear=True), \
              mock.patch.object(ajustes, "correo_local", return_value=""):
-            self.assertEqual(identidad.email_por_defecto(), "")
+            self.assertEqual(identidad.cuenta_por_defecto()["email"], "")
 
     def test_rechaza_un_dominio_ajeno(self):
         with self.assertRaises(ValueError):
@@ -447,19 +448,22 @@ class TestIdentidadAutomatica(unittest.TestCase):
 
     def test_si_la_cuenta_no_es_institucional_pide_el_correo(self):
         respuestas = iter(["mal@gmail.com", "m16330887@hermosillo.tecnm.mx"])
-        with mock.patch.object(identidad, "email_por_defecto", return_value="mal@gmail.com"), \
+        with mock.patch.object(identidad, "cuenta_por_defecto",
+                               return_value={"email": "mal@gmail.com", "nombre": ""}), \
              mock.patch("builtins.input", lambda *a, **k: next(respuestas)), \
              contextlib.redirect_stdout(io.StringIO()):
             alumno = api.identificacion()
         self.assertEqual(alumno["nc"], 16330887)
 
     def test_identificacion_no_pide_teclado_si_hay_correo(self):
-        with mock.patch.object(identidad, "email_por_defecto",
-                               return_value="m11112222@hermosillo.tecnm.mx"), \
+        with mock.patch.object(identidad, "cuenta_por_defecto",
+                               return_value={"email": "m11112222@hermosillo.tecnm.mx",
+                                             "nombre": "Alumna de prueba"}), \
              mock.patch("builtins.input", side_effect=AssertionError("no debió pedir teclado")), \
              contextlib.redirect_stdout(io.StringIO()):
             alumno = api.identificacion()
         self.assertEqual(alumno["nc"], 11112222)
+        self.assertEqual(alumno["nombre"], "Alumna de prueba")
 
 
 if __name__ == "__main__":
