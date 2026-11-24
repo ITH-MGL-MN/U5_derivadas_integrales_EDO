@@ -73,9 +73,9 @@ enunciado y el `.py` con la respuesta. Viven en la rama `test`.
 **En VS Code (local).** Abre el cuaderno y ejecuta la celda 1.1: detecta los
 archivos del repositorio y no pide nada.
 
-**En Google Colab.** Abre el cuaderno desde tu fork público; la celda 1.1 monta
-tu Drive una vez, guarda el enlace de tu fork y refresca el material del curso
-en cada ejecución. No hay que editar archivos ni hacer commits: todo se escribe
+**En Google Colab.** Abre el cuaderno con el enlace que te dé el profesor y
+ejecuta la celda 1.1: deja el material del curso en tu Drive y no te pide nada.
+No hay que editar archivos, ni crear cuentas, ni copiar enlaces: todo se escribe
 dentro del cuaderno.
 
 ---

@@ -201,7 +201,7 @@ siempre empieza con la misma secuencia de arranque.
 
 | Numeral | Celda | Tipo | Qué tiene |
 |---|---|---|---|
-| **1.1** | 1 | código | **Entorno**: monta Drive en Colab, clona/actualiza `lib/` y `grader/` desde GitHub, importa `robomat`, deja la API lista (§11) |
+| **1.1** | 1 | código | **Entorno**: monta el Drive del alumno y deja ahí el material del curso (`lib/` y el paquete del motor), sin pedir nada por teclado ni hablar de repositorios; importa `robomat`, deja la API lista (§11) |
 | **1.2** | 2 | código | **Cuenta**: `identificacion()` — email, nombre, número de control, semilla |
 | **2.1** | 3 | markdown | **Introducción general del tema** y diferencias entre métodos, con figuras explicadas |
 | **2.2** | 4 | código | **Pregunta teórica 1** (personalizada) |
@@ -519,6 +519,11 @@ else:
 
 from privado.api import *          # noqa: F403  — igual en los dos modos
 ```
+
+En Colab, `RAIZ` es la carpeta `CursoMN/material` del **Drive del alumno**: la
+celda monta el Drive y deja ahí los tres archivos que hacen falta. El origen de
+esos archivos vive en una constante de la celda y **no se muestra en pantalla**:
+el alumno no necesita saber de dónde salen, solo que el material está listo.
 
 En ambos modos quedan en el espacio de nombres las mismas once funciones y el
 paquete es **código normal**: `import privado.banco` funciona, los `.md` de las

@@ -26,13 +26,8 @@ import nbformat as nbf
 
 RAIZ = Path(__file__).resolve().parent.parent
 DESTINO = RAIZ / "notebooks"
-REPO = "ITH-MGL-MN/U5_derivadas_integrales_EDO_V2"
+REPO = "ITH-MGL-MN/U5_derivadas_integrales_EDO"
 FIGURAS = "https://raw.githubusercontent.com/" + REPO + "/main/docs/figuras/libro/"
-
-# Raíz de los archivos en Colab (el fork se clona aquí) y nombre del archivo
-# donde se guarda el enlace del fork dentro del Drive del alumno.
-DESTINO_COLAB = "/content/u5"
-ARCHIVO_DRIVE = "CursoMN/u5_repo_v2.json"
 
 
 # ---------------------------------------------------------------------------
@@ -68,20 +63,24 @@ def _nuevo(titulo_curso: str):
 ENTORNO = '''
 #@title ⚙️ 1.1 · Entorno — ejecuta esta celda primero
 # ---------------------------------------------------------------------------
-# En tu computadora se usan los archivos del repositorio, sin pedir nada.
-# En Google Colab se clona tu fork una vez y el enlace queda guardado.
+# No hay nada que editar aquí: la celda prepara el material del curso en tu
+# Drive y deja todo listo para trabajar. Se ejecuta en unos segundos y se
+# puede volver a ejecutar cuando quieras.
 # ---------------------------------------------------------------------------
 import base64
 import io
-import json
 import os
-import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 import zipfile
 from pathlib import Path
 
 CUADERNO = "@CUADERNO@"
+CARPETA_MATERIAL = "CursoMN/material"
+ORIGEN = "https://raw.githubusercontent.com/@REPO@/main"
+
 
 try:
     import google.colab  # noqa: F401
@@ -106,36 +105,44 @@ def _raiz_local():
     return None
 
 
-def _enlace_del_fork():
-    """Lee el enlace del fork desde el Drive; si no está, lo pide una sola vez."""
+def _carpeta_material():
+    """Deja el material del curso en el Drive del alumno y devuelve su ruta.
+
+    Monta el Drive, actualiza los tres archivos que el cuaderno necesita y no
+    pide nada por teclado.
+
+    Returns:
+        Path: carpeta con `lib/` y `grader/`.
+
+    Raises:
+        RuntimeError: si falta algún archivo del material (por ejemplo, porque
+            todavía no se publicó el paquete del motor).
+    """
     from google.colab import drive
 
     drive.mount("/content/drive")
-    archivo = Path("/content/drive/MyDrive") / "@ARCHIVO_DRIVE@"
-    if archivo.exists():
-        return json.loads(archivo.read_text())["repo"]
-    enlace = input("Enlace de tu fork (https://github.com/USUARIO/...): ").strip()
-    archivo.parent.mkdir(parents=True, exist_ok=True)
-    archivo.write_text(json.dumps({"repo": enlace}))
-    return enlace
-
-
-def _clona_o_actualiza(enlace, destino):
-    """Clona el fork la primera vez; después solo lo pone al día."""
-    if (destino / ".git").exists():
-        subprocess.run(["git", "-C", str(destino), "pull", "--ff-only"], check=False)
-    else:
-        subprocess.run(["git", "clone", "--depth", "1", enlace, str(destino)], check=False)
+    base = Path("/content/drive/MyDrive") / CARPETA_MATERIAL
+    for relativa in ("lib/robomat.py", "lib/graficos.py", "grader/" + CUADERNO + ".txt"):
+        destino = base / relativa
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with urllib.request.urlopen(f"{ORIGEN}/{relativa}", timeout=60) as respuesta:
+                destino.write_bytes(respuesta.read())
+        except urllib.error.HTTPError as exc:
+            raise RuntimeError(
+                f"Falta {relativa} del material del curso (HTTP {exc.code}). "
+                "Avisa al profesor."
+            ) from exc
+    return base
 
 
 if EN_COLAB:
-    RAIZ = Path("@DESTINO_COLAB@")
-    _clona_o_actualiza(_enlace_del_fork(), RAIZ)
+    RAIZ = _carpeta_material()
 else:
     RAIZ = _raiz_local()
 
 if RAIZ is None:
-    raise RuntimeError("No encuentro la raíz del repositorio: abre el cuaderno desde notebooks/.")
+    raise RuntimeError("No encuentro el material del curso: abre el cuaderno desde la carpeta notebooks/.")
 
 
 def _prepara_motor(raiz, cuaderno):
@@ -152,7 +159,6 @@ def _prepara_motor(raiz, cuaderno):
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(archivo.read_bytes()))) as paquete:
         paquete.extractall(carpeta)
     sys.path.insert(0, str(carpeta))
-    print("Motor desempaquetado en", carpeta)
     return "blob"
 
 
@@ -167,12 +173,14 @@ from graficos import laboratorio   # noqa: E402
 import privado.ajustes as _ajustes  # noqa: E402
 
 _ajustes.CUADERNO = CUADERNO
-_ajustes.TAREA_ID = _ajustes.leer_config().get("cuadernos", {}).get(CUADERNO, "")
+try:
+    _ajustes.TAREA_ID = _ajustes.leer_config().get("cuadernos", {}).get(CUADERNO, "")
+except FileNotFoundError:
+    _ajustes.TAREA_ID = ""
 
 exec((RAIZ / "lib" / "robomat.py").read_text(encoding="utf-8"))   # noqa: S102
 
-print(f"Modo: {MODO} · repositorio: {RAIZ}")
-print(f"Cuaderno: {CUADERNO} · tarea: {_ajustes.TAREA_ID or '(sin definir)'}")
+print(f"✅ Cuaderno {CUADERNO} listo. Continúa con la celda 1.2.")
 '''
 
 CUENTA = '''
@@ -201,8 +209,7 @@ consultar_calificacion()
 def _entorno(cuaderno: str) -> str:
     """Arma la celda 1.1 para un cuaderno concreto."""
     return (ENTORNO.replace("@CUADERNO@", cuaderno)
-                   .replace("@ARCHIVO_DRIVE@", ARCHIVO_DRIVE)
-                   .replace("@DESTINO_COLAB@", DESTINO_COLAB))
+                   .replace("@REPO@", REPO))
 
 
 def _preguntas_del_cierre():
