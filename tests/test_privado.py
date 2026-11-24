@@ -1,0 +1,319 @@
+"""Pruebas del motor de la Unidad 5: referencias y registro de métodos.
+
+Vive en la rama `test`, porque prueba código privado.
+
+Se corre desde la raíz del repositorio con:
+
+    python -m unittest discover -s tests -v
+
+y desde cualquier carpeta con:
+
+    python tools/verificar.py
+
+Los valores esperados son los del libro *Métodos numéricos para ingenieros*,
+7ª ed. (ejemplos 21.1, 23.1, 25.1 y 25.5), no invenciones de este repositorio.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import random
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+
+from privado import ajustes, api, banco, califica, casos, identidad, referencia  # noqa: E402
+from privado.referencia import ESPECIFICACIONES  # noqa: E402
+
+
+class TestDerivadaAtras(unittest.TestCase):
+    """Diferencia hacia atrás (figura 23.2)."""
+
+    def test_ejemplo_23_1_del_libro(self):
+        t = [0.0, 0.25, 0.5]
+        y = [1.2, 1.103515625, 0.925]
+        self.assertAlmostEqual(referencia._ref_derivada_atras(t, y, 2), -0.7140625, places=9)
+
+    def test_espaciado_irregular(self):
+        t = [0.0, 0.1, 0.35]
+        y = [0.0, 1.0, 3.0]
+        self.assertAlmostEqual(referencia._ref_derivada_atras(t, y, 2), 8.0, places=9)
+
+    def test_indice_cero_no_tiene_muestra_anterior(self):
+        with self.assertRaises(ValueError):
+            referencia._ref_derivada_atras([0.0, 0.1], [0.0, 1.0], 0)
+
+    def test_indice_fuera_de_rango(self):
+        with self.assertRaises(ValueError):
+            referencia._ref_derivada_atras([0.0, 0.1], [0.0, 1.0], 5)
+
+
+class TestDerivadaCentrada(unittest.TestCase):
+    """Diferencia centrada (figura 23.3)."""
+
+    def test_ejemplo_23_1_del_libro(self):
+        t = [0.25, 0.5, 0.75]
+        y = [1.103515625, 0.925, 0.636328125]
+        self.assertAlmostEqual(referencia._ref_derivada_centrada(t, y, 1), -0.934375, places=9)
+
+    def test_seno_con_paso_grande(self):
+        # (sin 0.2 - sin 0) / 0.2 = 1.947; el valor exacto es cos(0.1) = 0.995,
+        # así que aquí se ve el error O(h^2) con h = 0.1.
+        t = [0.0, 0.1, 0.2]
+        y = [0.0, 0.1996668333, 0.3894183423]
+        self.assertAlmostEqual(referencia._ref_derivada_centrada(t, y, 1), 1.9470917115, places=9)
+
+    def test_bordes_sin_vecino(self):
+        for indice in (0, 2):
+            with self.assertRaises(ValueError):
+                referencia._ref_derivada_centrada([0.0, 0.1, 0.2], [0.0, 1.0, 2.0], indice)
+
+    def test_es_exacta_en_un_polinomio_cuadratico(self):
+        # La centrada es exacta hasta grado 2; con un cúbico ya habría error.
+        f = lambda x: 1.2 - 0.25 * x + 0.5 * x**2
+        t = [0.25, 0.5, 0.75]
+        y = [f(x) for x in t]
+        self.assertAlmostEqual(referencia._ref_derivada_centrada(t, y, 1), 0.25, places=12)
+
+
+class TestIntegralesDelRectangulo(unittest.TestCase):
+    """Las tres reglas del rectángulo sobre datos muestreados (cuaderno 02)."""
+
+    t2 = [0.0, 0.8]
+    y2 = [0.2, 0.232]          # ejemplo 21.1 del libro, extremos del intervalo
+    t3 = [0.0, 0.4, 0.8]
+    y3 = [0.2, 2.456, 0.232]   # ejemplo 21.1 con dos intervalos
+
+    def test_izquierda_un_intervalo(self):
+        self.assertAlmostEqual(referencia._ref_integral_izquierda(self.t2, self.y2), 0.16, places=12)
+
+    def test_derecha_un_intervalo(self):
+        self.assertAlmostEqual(referencia._ref_integral_derecha(self.t2, self.y2), 0.1856, places=12)
+
+    def test_punto_medio_un_intervalo_es_el_trapecio_del_libro(self):
+        # El libro da 0.1728 para el trapecio simple (ec. 21.3).
+        self.assertAlmostEqual(referencia._ref_integral_punto_medio(self.t2, self.y2), 0.1728, places=12)
+
+    def test_tres_reglas_con_dos_intervalos(self):
+        self.assertAlmostEqual(referencia._ref_integral_izquierda(self.t3, self.y3), 1.0624, places=12)
+        self.assertAlmostEqual(referencia._ref_integral_derecha(self.t3, self.y3), 1.0752, places=12)
+        self.assertAlmostEqual(referencia._ref_integral_punto_medio(self.t3, self.y3), 1.0688, places=12)
+
+    def test_las_tres_reglas_quedan_ordenadas_en_una_senal_creciente(self):
+        self.assertLess(referencia._ref_integral_izquierda(self.t3, self.y3),
+                        referencia._ref_integral_punto_medio(self.t3, self.y3))
+        self.assertLess(referencia._ref_integral_punto_medio(self.t3, self.y3),
+                        referencia._ref_integral_derecha(self.t3, self.y3))
+
+    def test_trapecio_irregular_manual(self):
+        t = [0.0, 0.1, 0.35]
+        y = [0.0, 1.0, 3.0]
+        trapecio = 0.1 * (0.0 + 1.0) / 2 + 0.25 * (1.0 + 3.0) / 2
+        self.assertAlmostEqual(referencia._ref_integral_punto_medio(t, y), trapecio, places=12)
+
+    def test_una_sola_muestra_no_se_puede_integrar(self):
+        with self.assertRaises(ValueError):
+            referencia._ref_integral_derecha([0.5], [1.0])
+
+
+class TestEulerPaso(unittest.TestCase):
+    """Un paso de Euler (ec. 25.2)."""
+
+    def test_ejemplo_25_1_del_libro(self):
+        f = lambda t, y: -2 * t**3 + 12 * t**2 - 20 * t + 8.5
+        self.assertAlmostEqual(referencia._ref_euler_paso(f, 0.0, 1.0, 0.5), 5.25, places=12)
+
+    def test_primer_paso_del_ejemplo_25_5(self):
+        f = lambda t, y: 4 * 2.718281828459045 ** (0.8 * t) - 0.5 * y
+        self.assertAlmostEqual(referencia._ref_euler_paso(f, 0.0, 2.0, 1.0), 5.0, places=6)
+
+    def test_paso_no_positivo(self):
+        with self.assertRaises(ValueError):
+            referencia._ref_euler_paso(lambda t, y: 1.0, 0.0, 1.0, 0.0)
+
+
+class TestRegistroDeMetodos(unittest.TestCase):
+    """El registro `ESPECIFICACIONES` es la fuente única de firma y casos."""
+
+    def test_estan_las_seis_funciones_del_alumno(self):
+        self.assertEqual(
+            set(ESPECIFICACIONES),
+            {"derivada_atras", "derivada_centrada", "integral_izquierda",
+             "integral_derecha", "integral_punto_medio", "euler_paso"},
+        )
+
+    def test_cada_entrada_esta_completa(self):
+        for clave, spec in ESPECIFICACIONES.items():
+            with self.subTest(metodo=clave):
+                self.assertTrue(spec["firma"].startswith(clave + "("))
+                self.assertTrue(callable(spec["referencia"]))
+                self.assertGreater(spec["tol"], 0)
+                self.assertTrue(spec["cuaderno"].startswith("u5_0"))
+                self.assertTrue(spec["ayuda"].strip())
+                self.assertGreaterEqual(len(spec["casos"]), 1)
+
+    def test_los_casos_fijos_corren_y_devuelven_numero(self):
+        for clave, spec in ESPECIFICACIONES.items():
+            for caso in spec["casos"]:
+                with self.subTest(metodo=clave, nota=caso["nota"]):
+                    resultado = spec["referencia"](*caso["args"])
+                    self.assertIsInstance(resultado, float)
+
+    def test_el_caso_de_la_semilla_es_estable_y_valido(self):
+        for clave, spec in ESPECIFICACIONES.items():
+            with self.subTest(metodo=clave):
+                primera = spec["caso_semilla"](random.Random(16330887))
+                segunda = spec["caso_semilla"](random.Random(16330887))
+                # Se comparan los resultados, no las tuplas: una de ellas
+                # incluye una función anónima, que nunca es el mismo objeto.
+                self.assertAlmostEqual(spec["referencia"](*primera),
+                                       spec["referencia"](*segunda), places=12)
+                self.assertIsInstance(spec["referencia"](*primera), float)
+
+    def test_dos_semillas_dan_datos_distintos(self):
+        for clave, spec in ESPECIFICACIONES.items():
+            with self.subTest(metodo=clave):
+                a = spec["caso_semilla"](random.Random(111))
+                b = spec["caso_semilla"](random.Random(222))
+                self.assertNotEqual(a, b)
+
+
+class TestMotorCompleto(unittest.TestCase):
+    """Recorrido de punta a punta del cuaderno 01, con un alumno de prueba."""
+
+    CORREO = "m16330887@hermosillo.tecnm.mx"
+    CUADERNO = "u5_01_derivacion"
+
+    def setUp(self):
+        ajustes.CUADERNO = self.CUADERNO
+        ajustes.TAREA_ID = "U5_01_Derivacion_Numerica"
+        califica.reiniciar()
+        with contextlib.redirect_stdout(io.StringIO()):
+            api.identificacion(self.CORREO, "Alumno de prueba")
+
+    def tearDown(self):
+        ajustes.CUADERNO = ""
+        ajustes.TAREA_ID = ""
+        califica.reiniciar()
+
+    def _silencioso(self, funcion, *args, **kwargs):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return funcion(*args, **kwargs)
+
+    def test_identificacion_deja_la_semilla(self):
+        alumno = identidad.alumno_activo()
+        self.assertEqual(alumno["nc"], 16330887)
+        self.assertEqual(alumno["semilla"], 16330887)
+
+    def test_mano_comprueba_acepta_el_valor_de_la_referencia(self):
+        enunciado = self._silencioso(api.mano_enunciado, "derivada_atras")
+        esperado = ESPECIFICACIONES["derivada_atras"]["referencia"](*enunciado["argumentos"])
+        self.assertTrue(self._silencioso(api.mano_comprueba, "derivada_atras", esperado))
+        self.assertFalse(self._silencioso(api.mano_comprueba, "derivada_atras", esperado + 1.0))
+
+    def test_practica_aprueba_la_funcion_correcta(self):
+        def derivada_atras(t, y, i):
+            return referencia._ref_derivada_atras(t, y, i)
+
+        self.assertTrue(self._silencioso(api.practica, derivada_atras))
+
+    def test_practica_rechaza_una_funcion_equivocada(self):
+        def derivada_atras(t, y, i):
+            return (y[i] - y[i - 1]) / (t[i] - t[0])
+
+        self.assertFalse(self._silencioso(api.practica, derivada_atras))
+
+    def test_practica_explica_si_el_nombre_no_existe(self):
+        def otra_cosa(t, y, i):
+            return 0.0
+
+        with self.assertRaises(KeyError):
+            self._silencioso(api.practica, otra_cosa)
+
+    def test_pregunta_correcta_suma_y_se_guarda(self):
+        with mock.patch("builtins.input", return_value="2"):
+            self.assertTrue(self._silencioso(api.pregunta, 1))
+        self.assertTrue(califica.RESPUESTAS["p01_error_al_reducir_h"])
+
+    def test_pregunta_incorrecta_no_suma(self):
+        with mock.patch("builtins.input", return_value="1"):
+            self.assertFalse(self._silencioso(api.pregunta, 1))
+        self.assertFalse(califica.RESPUESTAS["p01_error_al_reducir_h"])
+
+    def test_caso_con_el_metodo_recomendado_da_el_maximo(self):
+        self._silencioso(api.caso)
+        datos = casos.datos(self.CUADERNO, identidad.rng_de(self.CORREO, sal=5))
+        esperado = casos.CASOS[self.CUADERNO]["referencia"](datos, "derivada_centrada")
+        veredicto = self._silencioso(
+            api.caso_revisar, "derivada_centrada", {"velocidad_max": esperado["velocidad_max"]})
+        self.assertAlmostEqual(veredicto["puntos"], veredicto["maximo"], places=6)
+
+    def test_metodo_debil_pierde_puntos_aunque_el_numero_sea_bueno(self):
+        datos = casos.datos(self.CUADERNO, identidad.rng_de(self.CORREO, sal=5))
+        esperado = casos.CASOS[self.CUADERNO]["referencia"](datos, "np.diff")
+        veredicto = self._silencioso(
+            api.caso_revisar, "np.diff", {"velocidad_max": esperado["velocidad_max"]})
+        self.assertLess(veredicto["puntos"], veredicto["maximo"])
+
+    def test_metodo_no_admitido_se_rechaza(self):
+        with self.assertRaises(KeyError):
+            self._silencioso(api.caso_revisar, "rk4", {"velocidad_max": 1.0})
+
+    def test_calificar_normaliza_a_cien(self):
+        with mock.patch("builtins.input", return_value="2"):
+            self._silencioso(api.pregunta, 1)
+        datos = casos.datos(self.CUADERNO, identidad.rng_de(self.CORREO, sal=5))
+        esperado = casos.CASOS[self.CUADERNO]["referencia"](datos, "derivada_centrada")
+        self._silencioso(api.caso_revisar, "derivada_centrada",
+                         {"velocidad_max": esperado["velocidad_max"]})
+        nota, tope = self._silencioso(api.calificar)
+        self.assertEqual((nota, tope), (100, 100))
+
+    def test_sin_credenciales_el_envio_avisa_y_no_falla(self):
+        with mock.patch.object(ajustes, "credenciales", return_value={"url": "", "token": ""}):
+            respuesta = self._silencioso(api.enviar, self.CORREO)
+        self.assertEqual(respuesta["estado"], "local")
+
+
+class TestBancoDePreguntas(unittest.TestCase):
+    """El `.md` y el `.py` de cada pregunta tienen que ser coherentes."""
+
+    CUADERNO = "u5_01_derivacion"
+
+    def test_la_pregunta_carga_completa(self):
+        entrada = banco.entrada(1, self.CUADERNO)
+        self.assertEqual(entrada["correcta"], 2)
+        self.assertEqual(len(entrada["opciones"]), 4)
+        self.assertGreater(entrada["peso"], 0)
+        self.assertIn("{{N}}", entrada["texto"])
+
+    def test_las_variables_se_sustituyen_sin_dejar_huecos(self):
+        entrada = banco.entrada(1, self.CUADERNO)
+        for semilla in (11, 16330887, 999999):
+            texto = banco.con_variables(entrada, semilla)
+            self.assertNotIn("{{", texto)
+            self.assertIn("pulsos por vuelta", texto)
+
+    def test_dos_semillas_dan_enunciados_distintos(self):
+        entrada = banco.entrada(1, self.CUADERNO)
+        textos = {banco.con_variables(entrada, semilla) for semilla in range(1, 40)}
+        self.assertGreater(len(textos), 3)
+
+    def test_un_hueco_sin_definir_falla_ruidosamente(self):
+        entrada = banco.entrada(1, self.CUADERNO)
+        rota = dict(entrada, variables=lambda semilla: {})
+        with self.assertRaises(ValueError):
+            banco.con_variables(rota, 1)
+
+    def test_pedir_una_pregunta_que_no_existe(self):
+        with self.assertRaises(IndexError):
+            banco.entrada(9, self.CUADERNO)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
