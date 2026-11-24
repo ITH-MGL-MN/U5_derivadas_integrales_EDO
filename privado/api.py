@@ -175,6 +175,7 @@ def pregunta(numero: int) -> bool:
     """
     entrada = banco.entrada(numero, ajustes.CUADERNO)
     texto = banco.con_variables(entrada, identidad.alumno_activo()["semilla"])
+    texto = re.sub(r"^#\s.*$", "", texto, count=1, flags=re.MULTILINE)   # el título ya lo pone el recuadro
     enunciado = re.sub(r"^\s*-\s*\[[ xX]\].*$", "", texto, flags=re.MULTILINE).strip()
 
     _titulo(f"Pregunta {numero} · {entrada['titulo']}  ({entrada['peso']:.0f} pts)")
@@ -192,7 +193,9 @@ def caso() -> dict:
     """Numeral n-1.1 · Plantea el caso de ingeniería personalizado.
 
     Returns:
-        dict: `{"titulo", "enunciado", "metodos", "claves"}`.
+        dict: `{"titulo", "enunciado", "metodos", "claves", "datos"}`. `datos`
+        trae las muestras del alumno (por ejemplo `t` y `theta`), para que
+        pueda calcular sin volver a pedirlas.
     """
     if not casos.existe(ajustes.CUADERNO):
         raise RuntimeError(f"El cuaderno {ajustes.CUADERNO!r} todavía no tiene caso publicado.")
@@ -211,7 +214,8 @@ def caso() -> dict:
     print(f"\nEntrega: caso_revisar(metodo='...', resultados={{...}}) "
           f"con las claves {list(caso_actual['claves'])}.")
     return {"titulo": caso_actual["titulo"], "enunciado": enunciado,
-            "metodos": list(caso_actual["metodos"]), "claves": list(caso_actual["claves"])}
+            "metodos": list(caso_actual["metodos"]), "claves": list(caso_actual["claves"]),
+            "datos": datos}
 
 
 def caso_revisar(metodo: str, resultados: dict) -> dict:

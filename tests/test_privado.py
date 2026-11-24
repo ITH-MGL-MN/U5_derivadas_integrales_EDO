@@ -265,8 +265,9 @@ class TestMotorCompleto(unittest.TestCase):
             self._silencioso(api.caso_revisar, "rk4", {"velocidad_max": 1.0})
 
     def test_calificar_normaliza_a_cien(self):
-        with mock.patch("builtins.input", return_value="2"):
-            self._silencioso(api.pregunta, 1)
+        for numero in (1, 2, 3):
+            with mock.patch("builtins.input", return_value="2"):
+                self._silencioso(api.pregunta, numero)
         datos = casos.datos(self.CUADERNO, identidad.rng_de(self.CORREO, sal=5))
         esperado = casos.CASOS[self.CUADERNO]["referencia"](datos, "derivada_centrada")
         self._silencioso(api.caso_revisar, "derivada_centrada",
@@ -313,6 +314,73 @@ class TestBancoDePreguntas(unittest.TestCase):
     def test_pedir_una_pregunta_que_no_existe(self):
         with self.assertRaises(IndexError):
             banco.entrada(9, self.CUADERNO)
+
+
+class TestCuaderno01(unittest.TestCase):
+    """Ejecuta el cuaderno 01 de punta a punta como un alumno que resuelve bien.
+
+    Sustituye los huecos del cuaderno por una solución correcta y comprueba que
+    el recorrido completo —entorno, cuenta, a mano, práctica, laboratorio,
+    preguntas, caso y calificación— llega a 100 puntos. Si alguien mueve una
+    celda y rompe la cadena, esta prueba lo dice.
+    """
+
+    RUTA = RAIZ / "notebooks" / "U5_01_Derivacion_Numerica.ipynb"
+
+    SUSTITUCIONES = {
+        'raise NotImplementedError("Escribe aquí tu diferencia hacia atrás")':
+            "return (y[i] - y[i - 1]) / (t[i] - t[i - 1])",
+        'raise NotImplementedError("Escribe aquí tu diferencia centrada")':
+            "return (y[i + 1] - y[i - 1]) / (t[i + 1] - t[i - 1])",
+        "suave = ____":
+            'suave = np.convolve(theta, np.ones(VENTANA) / VENTANA, mode="same")',
+        "velocidad = [____ for i in range(1, len(t) - 1)]":
+            "velocidad = [derivada_centrada(t, suave, i) for i in range(1, len(t) - 1)]",
+        "velocidad_max = ____":
+            "velocidad_max = max(abs(v) for v in velocidad)",
+    }
+
+    def setUp(self):
+        if not self.RUTA.exists():
+            self.skipTest("Falta el cuaderno: corre python tools/crear_cuadernos.py")
+        import matplotlib
+        matplotlib.use("Agg")
+        self.espacio = {"__name__": "__main__"}
+        self.aplicadas = set()
+
+    def _ejecutar(self):
+        """Corre todas las celdas de código del cuaderno, en orden."""
+        import nbformat
+
+        cuaderno = nbformat.read(str(self.RUTA), as_version=4)
+        respuestas = iter(["m16330887@hermosillo.tecnm.mx", "2", "2", "2", "2"])
+        for celda in cuaderno.cells:
+            if celda.cell_type != "code":
+                continue
+            codigo = celda.source
+            for buscar, poner in self.SUSTITUCIONES.items():
+                if buscar in codigo:
+                    codigo = codigo.replace(buscar, poner)
+                    self.aplicadas.add(buscar)
+            with mock.patch("builtins.input", lambda *a, **k: next(respuestas, "2")):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    exec(compile(codigo, "<cuaderno>", "exec"), self.espacio)
+
+    def test_el_cuaderno_completo_llega_a_cien(self):
+        self._ejecutar()
+        self.assertEqual(self.aplicadas, set(self.SUSTITUCIONES),
+                         "Alguna celda del cuaderno cambió y la prueba ya no la sustituye.")
+        nota = self.espacio["calificar"]()
+        self.assertEqual(nota, (100, 100))
+
+    def test_el_alumno_aprueba_sus_dos_funciones(self):
+        self._ejecutar()
+        self.assertTrue(self.espacio["practica"](self.espacio["derivada_atras"]))
+        self.assertTrue(self.espacio["practica"](self.espacio["derivada_centrada"]))
+
+    def test_el_caso_del_brazo_lo_resuelve_su_funcion(self):
+        self._ejecutar()
+        self.assertGreater(self.espacio["velocidad_max"], 0.0)
 
 
 if __name__ == "__main__":

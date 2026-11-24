@@ -7,4 +7,6 @@ caso.
 
 PREGUNTAS = [
     "p01_error_al_reducir_h",
+    "p02_extremos_de_la_senal",
+    "p03_filtrar_antes_de_derivar",
 ]

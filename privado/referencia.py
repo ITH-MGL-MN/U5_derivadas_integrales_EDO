@@ -314,6 +314,8 @@ ESPECIFICACIONES = {
         "casos": [
             {"args": ([0.0, 0.25, 0.5], [1.2, 1.103515625, 0.925], 2),
              "nota": "ejemplo 23.1 del libro: -0.714"},
+            {"args": ([0.0, 0.1, 0.35], [0.0, 1.0, 3.0], 2),
+             "nota": "espaciado desigual: 8.0"},
         ],
         "caso_semilla": _caso_derivada_atras,
         "ayuda": "Revisa que uses la muestra anterior (i-1) y el intervalo entre i e i-1.",
@@ -330,6 +332,8 @@ ESPECIFICACIONES = {
              "nota": "ejemplo 23.1 del libro: -0.934"},
             {"args": ([0.0, 0.1, 0.2], [0.0, 0.1996668333, 0.3894183423], 1),
              "nota": "seno con h = 0.1: 1.947 (el valor exacto es cos 0.1 = 0.995)"},
+            {"args": ([0.0, 0.1, 0.35], [0.0, 1.0, 3.0], 1),
+             "nota": "espaciado desigual: 8.571"},
         ],
         "caso_semilla": _caso_derivada_centrada,
         "ayuda": "La centrada usa las dos muestras que rodean el punto y el intervalo total entre ellas.",

@@ -559,9 +559,11 @@ temporal, para poder abrir los archivos a mano cuando algo falle.
       subtemas tipo B, la tabla de decisión rápida y el diagnóstico de rigidez.
 - [ ] **F4 · Preguntas.** 15 preguntas (3 por cuaderno), `.md` + `.py`;
       `revisar_preguntas.py` en verde.
-- [ ] **F5 · Figuras.** `manifest.csv` + `generar_figuras.py`; teoría de cada
-      2.1, 3.1 y k.1 escrita desde `Ed7/`.
-- [ ] **F6 · Cuadernos 01–04.** Con las plantillas de §5 y el contenido de §6.
+- [x] **F5 · Figuras.** `manifest.csv` + `generar_figuras.py`; extraídas 23.4 y
+      23.5 (dos mitades). Faltan las de los cuadernos 02–05 conforme se escriban.
+- [x] **F6 · Cuaderno 01.** Generado con `tools/crear_cuadernos.py`; 27 celdas,
+      recorrido completo verificado por prueba automática (100/100).
+- [ ] **F6 · Cuadernos 02–04.** Con las plantillas de §5 y el contenido de §6.
 - [ ] **F7 · Cuaderno 05.** Integrador + `guia_integrador.md`.
 - [ ] **F8 · Empaquetado.** 5 blobs; `simular_colab.py` desde fuera del repo.
 - [ ] **F9 · Publicación.** `docs/`, sitio, `README`, push de ambas ramas.
