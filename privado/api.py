@@ -274,10 +274,10 @@ def caso() -> dict:
         raise RuntimeError(f"El cuaderno {ajustes.CUADERNO!r} todavía no tiene caso publicado.")
     datos = casos.datos(ajustes.CUADERNO, identidad.rng_de(identidad.alumno_activo()["email"], sal=5))
     caso_actual = casos.CASOS[ajustes.CUADERNO]
+    escalares = {clave: valor for clave, valor in datos.items()
+                 if not hasattr(valor, "__len__") or isinstance(valor, str)}
     enunciado = caso_actual["enunciado"].format(
-        muestras=len(datos["t"]), dt=f"{1000 * (datos['t'][1] - datos['t'][0]):g}",
-        **{k: v for k, v in datos.items() if k not in ("t", "theta")},
-    )
+        muestras=len(datos.get("t", [])), **escalares)
     filas = "\n".join(
         f"| `{nombre}` | {regla['puntos']:.0f} | {regla['nota']} |"
         for nombre, regla in caso_actual["metodos"].items()

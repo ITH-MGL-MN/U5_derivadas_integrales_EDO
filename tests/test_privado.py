@@ -339,8 +339,8 @@ class TestBancoDePreguntas(unittest.TestCase):
             banco.entrada(9, self.CUADERNO)
 
 
-class TestCuaderno01(unittest.TestCase):
-    """Ejecuta el cuaderno 01 de punta a punta como un alumno que resuelve bien.
+class AyudaCuaderno:
+    """Ayuda para ejecutar un cuaderno de punta a punta como un alumno aplicado.
 
     Sustituye los huecos del cuaderno por una solución correcta y comprueba que
     el recorrido completo —entorno, cuenta, a mano, práctica, laboratorio,
@@ -348,40 +348,38 @@ class TestCuaderno01(unittest.TestCase):
     celda y rompe la cadena, esta prueba lo dice.
     """
 
-    RUTA = RAIZ / "notebooks" / "U5_01_Derivacion_Numerica.ipynb"
+    RUTA: Path
+    SUSTITUCIONES: dict = {}
+    RESPUESTAS: list = []
     CORREO = "m16330887@hermosillo.tecnm.mx"
-
-    SUSTITUCIONES = {
-        'raise NotImplementedError("Escribe aquí tu diferencia hacia atrás")':
-            "return (y[i] - y[i - 1]) / (t[i] - t[i - 1])",
-        'raise NotImplementedError("Escribe aquí tu diferencia centrada")':
-            "return (y[i + 1] - y[i - 1]) / (t[i + 1] - t[i - 1])",
-        "suave = ____":
-            'suave = np.convolve(theta, np.ones(VENTANA) / VENTANA, mode="same")',
-        "velocidad = [____ for i in range(1, len(t) - 1)]":
-            "velocidad = [derivada_centrada(t, suave, i) for i in range(1, len(t) - 1)]",
-        "velocidad_max = ____":
-            "velocidad_max = max(abs(v) for v in velocidad)",
-    }
+    CUADERNO = ""
 
     def setUp(self):
         if not self.RUTA.exists():
             self.skipTest("Falta el cuaderno: corre python tools/crear_cuadernos.py")
         import matplotlib
         matplotlib.use("Agg")
+        ajustes.CUADERNO = self.CUADERNO
+        ajustes.TAREA_ID = ajustes.leer_config()["cuadernos"][self.CUADERNO]
         self.espacio = {"__name__": "__main__"}
         self.aplicadas = set()
+
+    def tearDown(self):
+        ajustes.CUADERNO = ""
+        ajustes.TAREA_ID = ""
+        califica.reiniciar()
 
     def _ejecutar(self):
         """Corre todas las celdas de código del cuaderno, en orden.
 
         Se aísla de la máquina: correo fijo y backend desactivado, para que la
         prueba no dependa de `config/privado.yaml` ni mande nada al Apps Script.
+        Las respuestas a las preguntas se encolan en `RESPUESTAS`.
         """
         import nbformat
 
         cuaderno = nbformat.read(str(self.RUTA), as_version=4)
-        respuestas = iter(["2", "2", "2", "2"])
+        respuestas = iter(self.RESPUESTAS)
         with mock.patch.object(identidad, "cuenta_por_defecto",
                                return_value={"email": self.CORREO, "nombre": ""}), \
              mock.patch.object(ajustes, "credenciales", return_value={"url": "", "token": ""}):
@@ -404,6 +402,27 @@ class TestCuaderno01(unittest.TestCase):
         nota = self.espacio["calificar"]()
         self.assertEqual(nota, (100, 100))
 
+
+class TestCuaderno01(AyudaCuaderno, unittest.TestCase):
+    """Cuaderno 01 · derivación numérica."""
+
+    RUTA = RAIZ / "notebooks" / "U5_01_Derivacion_Numerica.ipynb"
+    CUADERNO = "u5_01_derivacion"
+    RESPUESTAS = ["2", "2", "2"]
+
+    SUSTITUCIONES = {
+        'raise NotImplementedError("Escribe aquí tu diferencia hacia atrás")':
+            "return (y[i] - y[i - 1]) / (t[i] - t[i - 1])",
+        'raise NotImplementedError("Escribe aquí tu diferencia centrada")':
+            "return (y[i + 1] - y[i - 1]) / (t[i + 1] - t[i - 1])",
+        "suave = ____":
+            'suave = np.convolve(theta, np.ones(VENTANA) / VENTANA, mode="same")',
+        "velocidad = [____ for i in range(1, len(t) - 1)]":
+            "velocidad = [derivada_centrada(t, suave, i) for i in range(1, len(t) - 1)]",
+        "velocidad_max = ____":
+            "velocidad_max = max(abs(v) for v in velocidad)",
+    }
+
     def test_el_alumno_aprueba_sus_dos_funciones(self):
         self._ejecutar()
         self.assertTrue(self.espacio["practica"](self.espacio["derivada_atras"]))
@@ -412,6 +431,45 @@ class TestCuaderno01(unittest.TestCase):
     def test_el_caso_del_brazo_lo_resuelve_su_funcion(self):
         self._ejecutar()
         self.assertGreater(self.espacio["velocidad_max"], 0.0)
+
+
+class TestCuaderno02(AyudaCuaderno, unittest.TestCase):
+    """Cuaderno 02 · integración numérica."""
+
+    RUTA = RAIZ / "notebooks" / "U5_02_Integracion_Numerica.ipynb"
+    CUADERNO = "u5_02_integracion"
+    RESPUESTAS = ["2", "2", "3"]
+
+    SUSTITUCIONES = {
+        'raise NotImplementedError("Escribe aquí tu regla de la izquierda")':
+            "return sum(y[k] * (t[k + 1] - t[k]) for k in range(len(t) - 1))",
+        'raise NotImplementedError("Escribe aquí tu regla de la derecha")':
+            "return sum(y[k + 1] * (t[k + 1] - t[k]) for k in range(len(t) - 1))",
+        'raise NotImplementedError("Escribe aquí tu regla del punto medio")':
+            "return sum(0.5 * (y[k] + y[k + 1]) * (t[k + 1] - t[k]) for k in range(len(t) - 1))",
+        "carga_Ah = ____":
+            "carga_Ah = float(np.sum(0.5 * (corriente[:-1] + corriente[1:]) * ANCHOS)) / 3600.0",
+        "soc_final = ____":
+            "soc_final = DATOS['soc_inicial'] - carga_Ah / DATOS['capacidad'] * 100.0",
+    }
+
+    def test_el_alumno_aprueba_sus_tres_reglas(self):
+        self._ejecutar()
+        for nombre in ("integral_izquierda", "integral_derecha", "integral_punto_medio"):
+            with self.subTest(regla=nombre):
+                self.assertTrue(self.espacio["practica"](self.espacio[nombre]))
+
+    def test_el_punto_medio_coincide_con_el_trapecio_con_muestras(self):
+        self._ejecutar()
+        import numpy as np
+        t = np.linspace(0.0, 2.0, 9)
+        y = 2.0 + 1.5 * t - 0.4 * t**2 + np.exp(-t)
+        self.assertAlmostEqual(self.espacio["integral_punto_medio"](t, y),
+                               float(np.trapezoid(y, t)), places=12)
+
+    def test_el_soc_baja_al_descargar(self):
+        self._ejecutar()
+        self.assertLess(self.espacio["soc_final"], self.espacio["DATOS"]["soc_inicial"])
 
 
 class TestIdentidadAutomatica(unittest.TestCase):
