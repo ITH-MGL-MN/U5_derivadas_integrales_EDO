@@ -76,7 +76,8 @@ U5_derivadas_integrales_EDO/
 │
 ├── lib/                            # material de consulta, solo lectura
 │   ├── robomat.py                  # base del curso (API intacta, copiada de U4)
-│   └── graficos.py                 # laboratorio(): una función por subtema
+│   ├── graficos.py                 # laboratorio(): una función por subtema
+│   └── pantalla.py                 # markdown y botones: lo que ve el alumno
 │
 ├── grader/                         # lo que el cuaderno carga en Colab
 │   ├── u5_01_derivacion.txt        # blob base64+zlib (§11)
@@ -507,6 +508,12 @@ síntomas → causa → qué cambiar.
 - `lib/graficos.py`: una función `lab_<clave>()` completa por subtema (puede
   repetir el armado de la figura) y un despachador `laboratorio(clave)` de
   cinco líneas. `lib/robomat.py` no se toca.
+- **Todo lo que se muestra pasa por `lib/pantalla.py`.** `mostrar(texto)` pinta
+  markdown —con LaTeX y tablas— y `elegir(cantidad, al_responder)` pone los
+  botones de opción. Nada que el alumno vea se imprime como texto plano: una
+  ecuación sin formatear se lee peor que mal, se lee mal.
+- Las preguntas usan botones numerados (o casillas si algún día hay preguntas de
+  varias respuestas). El alumno **nunca** escribe un número en un `input()`.
 - Español de México, decimales con punto, unidades explícitas.
 
 ---
