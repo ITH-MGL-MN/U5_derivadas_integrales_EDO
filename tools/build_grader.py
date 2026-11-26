@@ -171,6 +171,9 @@ def verificar(cuaderno: str, ruta: Path, correo: str) -> tuple[bool, str]:
         with zipfile.ZipFile(io.BytesIO(datos)) as paquete:
             nombres = paquete.namelist()
             paquete.extractall(carpeta)
+        # El cuaderno baja `lib/` aparte (robomat, graficos y pantalla) y lo pone
+        # en la ruta antes de importar el motor; aquí se imita eso.
+        shutil.copy(RAIZ / "lib" / "pantalla.py", carpeta / "pantalla.py")
         esperados = ["privado/api.py", "privado/preguntas/" + cuaderno + "/__init__.py"]
         faltan = [nombre for nombre in esperados if nombre not in nombres]
         if faltan:

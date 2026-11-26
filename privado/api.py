@@ -1,8 +1,9 @@
 """Las funciones que el cuaderno llama. Nada más que esto es público.
 
-Todas son cortas: recogen argumentos, delegan en un módulo y traducen el
-resultado a un mensaje que el alumno pueda leer. La lógica vive en
-`referencia.py`, `banco.py`, `casos.py`, `califica.py` y `envio.py`.
+Todas son cortas: recogen argumentos, delegan en un módulo y presentan el
+resultado. La lógica vive en `referencia.py`, `banco.py`, `casos.py`,
+`califica.py` y `envio.py`; la presentación (markdown y botones) en
+`lib/pantalla.py`.
 
 Numeración del cuaderno a la que corresponde cada una:
 
@@ -28,6 +29,8 @@ from __future__ import annotations
 import math
 import re
 
+import pantalla
+
 from . import ajustes, banco, califica, casos, identidad, envio
 from .referencia import ESPECIFICACIONES
 
@@ -44,13 +47,6 @@ __all__ = [
     "enviar",
     "consultar_calificacion",
 ]
-
-_SEPARADOR = "─" * 62
-
-
-def _titulo(texto: str) -> None:
-    """Imprime una línea de sección."""
-    print(f"\n{_SEPARADOR}\n{texto}\n{_SEPARADOR}")
 
 
 def _spec(metodo: str) -> dict:
@@ -98,13 +94,13 @@ def _registrar_con_reintentos(candidatos, nombre: str = "", intentos: int = 3) -
         try:
             return identidad.registrar(correo, nombre or (cuenta or {}).get("nombre", ""))
         except ValueError as error:
-            print(f"⚠️ {error}")
+            pantalla.mostrar(f"⚠️ {error}")
     for _ in range(intentos):
         texto = input(f"Correo institucional (@{ajustes.dominio_correo()}): ")
         try:
             return identidad.registrar(texto, nombre)
         except ValueError as error:
-            print(f"⚠️ {error}")
+            pantalla.mostrar(f"⚠️ {error}")
     raise RuntimeError(
         "No se pudo identificar la cuenta. Usa tu correo institucional con tu "
         "número de control y vuelve a ejecutar la celda."
@@ -135,8 +131,11 @@ def identificacion(email: str | None = None, nombre: str = "") -> dict:
     alumno = _registrar_con_reintentos(candidatos, nombre)
     califica.reiniciar()
     identidad.ALUMNO.update(alumno)
-    print(f"Listo, {alumno['nombre']} · NC {alumno['nc']} · semilla {alumno['semilla']}")
-    print(f"Cuaderno: {ajustes.CUADERNO}")
+    pantalla.mostrar(
+        f"👤 **{alumno['nombre']}** · número de control **{alumno['nc']}** · "
+        f"semilla `{alumno['semilla']}`\n\n"
+        f"Cuaderno: `{ajustes.CUADERNO}`"
+    )
     return alumno
 
 
@@ -151,12 +150,17 @@ def mano_enunciado(metodo: str) -> dict:
     """
     spec = _spec(metodo)
     argumentos = spec["caso_semilla"](identidad.rng_de(identidad.alumno_activo()["email"], sal=2))
-    _titulo(f"A mano · {metodo}")
-    print(f"Calcula {spec['firma']} con estos datos y reporta el resultado con")
-    print("4 decimales. No hace falta programar nada todavía.\n")
-    for nombre, valor in zip(_nombres_de_argumentos(spec["firma"]), argumentos):
-        print(f"  {nombre} = {valor}")
-    print(f"\nUnidades del resultado: {spec['unidades']}")
+    filas = "\n".join(
+        f"| `{nombre}` | {valor} |"
+        for nombre, valor in zip(_nombres_de_argumentos(spec["firma"]), argumentos)
+    )
+    pantalla.titulo(f"✍️ A mano · {metodo}")
+    pantalla.mostrar(
+        f"Calcula `{spec['firma']}` con estos datos y reporta el resultado con "
+        f"**4 decimales**. No hace falta programar nada todavía.\n\n"
+        f"| Dato | Valor |\n|---|---|\n{filas}\n\n"
+        f"**Unidades del resultado:** {spec['unidades']}"
+    )
     return {"metodo": metodo, "argumentos": argumentos, "firma": spec["firma"]}
 
 
@@ -176,10 +180,12 @@ def mano_comprueba(metodo: str, valor) -> bool:
     tolerancia = ajustes.tolerancia("tolerancia_mano")
     acierto = math.isclose(float(valor), esperado, rel_tol=tolerancia, abs_tol=tolerancia)
     if acierto:
-        print(f"✔ Coincide ({esperado:.4f}). Bien.")
+        pantalla.mostrar(f"✅ Coincide con el valor esperado ({esperado:.4f}). Bien.")
     else:
-        print("✘ Todavía no. Vuelve al procedimiento de la sección 3.1.")
-        print(f"  Pista: {spec['ayuda']}")
+        pantalla.mostrar(
+            "❌ Todavía no. Vuelve al procedimiento de la sección 3.1.\n\n"
+            f"**Pista:** {spec['ayuda']}"
+        )
     return acierto
 
 
@@ -194,43 +200,66 @@ def practica(funcion) -> bool:
         bool: si pasa todos los casos.
     """
     reporte = califica.comparar_funcion(funcion)
-    _titulo(f"Práctica · {reporte['metodo']}")
+    filas = []
     for fila in reporte["filas"]:
-        marca = "✔" if fila["acierto"] else "✘"
-        print(f"  {marca} {fila['nota']}")
-        print(f"      esperado {fila['esperado']:.10g}   obtuviste {fila['obtenido']:.10g}")
+        marca = "✅" if fila["acierto"] else "❌"
+        obtenido = f"{fila['obtenido']:.10g}"
         if "excepcion" in fila:
-            print(f"      tu función lanzó: {fila['excepcion']}")
-    if reporte["acierto"]:
-        print("\nCoincide con la referencia en todos los casos.")
-    else:
-        print(f"\nPista: {reporte['ayuda']}")
+            obtenido = f"error: {fila['excepcion']}"
+        filas.append(f"| {marca} | {fila['nota']} | {fila['esperado']:.10g} | {obtenido} |")
+
+    cierre = ("**Coincide con la referencia en todos los casos.**" if reporte["acierto"]
+              else f"**Pista:** {reporte['ayuda']}")
+    pantalla.titulo(f"▶️ Práctica · {reporte['metodo']}")
+    pantalla.mostrar(
+        "| | Caso | Esperado | Obtuviste |\n|---|---|---|---|\n" + "\n".join(filas)
+        + f"\n\n{cierre}"
+    )
     return reporte["acierto"]
 
 
-def pregunta(numero: int) -> bool:
+def pregunta(numero: int, respuesta=None) -> bool | None:
     """Numerales 2.2, 3.5 y k.4 · Muestra una pregunta y la califica.
+
+    En el cuaderno las opciones aparecen como botones: se elige el número y se
+    pulsa **Responder**, y ahí se califica. Fuera de un cuaderno (o si se pasa
+    `respuesta`) se califica en el acto.
 
     Args:
         numero: posición de la pregunta en el cuaderno (1-based).
+        respuesta: número de opción ya elegido. Lo usan las pruebas y los
+            scripts; en el cuaderno se deja vacío.
 
     Returns:
-        bool: si la respuesta fue correcta.
+        bool | None: si acertó, o `None` cuando la respuesta se recogerá con los
+        botones (el resultado aparece en pantalla).
     """
     entrada = banco.entrada(numero, ajustes.CUADERNO)
     texto = banco.con_variables(entrada, identidad.alumno_activo()["semilla"])
-    texto = re.sub(r"^#\s.*$", "", texto, count=1, flags=re.MULTILINE)   # el título ya lo pone el recuadro
+    texto = re.sub(r"^#\s.*$", "", texto, count=1, flags=re.MULTILINE)
     enunciado = re.sub(r"^\s*-\s*\[[ xX]\].*$", "", texto, flags=re.MULTILINE).strip()
+    opciones = "\n".join(
+        f"{indice}. {opcion}" for indice, opcion in enumerate(entrada["opciones"], start=1)
+    )
 
-    _titulo(f"Pregunta {numero} · {entrada['titulo']}  ({entrada['peso']:.0f} pts)")
-    print(enunciado, "\n")
-    for indice, opcion in enumerate(entrada["opciones"], start=1):
-        print(f"  {indice}) {opcion}")
+    pantalla.titulo(f"🧪 Pregunta {numero} · {entrada['titulo']} ({entrada['peso']:.0f} pts)")
+    pantalla.mostrar(f"{enunciado}\n\n{opciones}\n")
 
-    respuesta = input("\nTu respuesta (número): ")
-    resultado = califica.revisar_pregunta(ajustes.CUADERNO, numero, respuesta)
-    print(("✔ " if resultado["acierto"] else "✘ ") + resultado["explicacion"])
-    return resultado["acierto"]
+    def _responder(elegida) -> None:
+        resultado = califica.revisar_pregunta(ajustes.CUADERNO, numero, elegida)
+        pantalla.mostrar(
+            ("✅ " if resultado["acierto"] else "❌ ") + resultado["explicacion"]
+        )
+
+    if respuesta is not None:
+        _responder(respuesta)
+        return bool(califica.RESPUESTAS.get(entrada["nombre"]))
+
+    if pantalla.elegir(len(entrada["opciones"]), _responder):
+        return None
+
+    _responder(input("Tu respuesta (número): "))
+    return bool(califica.RESPUESTAS.get(entrada["nombre"]))
 
 
 def caso() -> dict:
@@ -249,14 +278,18 @@ def caso() -> dict:
         muestras=len(datos["t"]), dt=f"{1000 * (datos['t'][1] - datos['t'][0]):g}",
         **{k: v for k, v in datos.items() if k not in ("t", "theta")},
     )
-
-    _titulo(f"Caso de ingeniería · {caso_actual['titulo']}")
-    print(enunciado + "\n")
-    print("Métodos admitidos y lo que vale cada uno:")
-    for nombre, regla in caso_actual["metodos"].items():
-        print(f"  · {nombre:22s} {regla['puntos']:4.0f} pts   {regla['nota']}")
-    print(f"\nEntrega: caso_revisar(metodo='...', resultados={{...}}) "
-          f"con las claves {list(caso_actual['claves'])}.")
+    filas = "\n".join(
+        f"| `{nombre}` | {regla['puntos']:.0f} | {regla['nota']} |"
+        for nombre, regla in caso_actual["metodos"].items()
+    )
+    pantalla.titulo(f"🏭 Caso de ingeniería · {caso_actual['titulo']}")
+    pantalla.mostrar(
+        f"{enunciado}\n\n"
+        "**Métodos admitidos y lo que vale cada uno**\n\n"
+        f"| Método | Puntos | Comentario |\n|---|---|---|\n{filas}\n\n"
+        "Entrega con `caso_revisar(metodo='...', resultados={...})`, usando las "
+        f"claves {list(caso_actual['claves'])}."
+    )
     return {"titulo": caso_actual["titulo"], "enunciado": enunciado,
             "metodos": list(caso_actual["metodos"]), "claves": list(caso_actual["claves"]),
             "datos": datos}
@@ -273,25 +306,33 @@ def caso_revisar(metodo: str, resultados: dict) -> dict:
         dict: el veredicto de `casos.verificar()`.
     """
     veredicto = califica.registrar_caso(metodo, resultados)
-    _titulo(f"Caso · método declarado: {metodo}")
-    print(f"Método: {veredicto['nota_metodo']}")
+    filas = []
     for clave, fila in veredicto["detalle"].items():
-        marca = "✔" if fila["acierto"] else "✘"
+        marca = "✅" if fila["acierto"] else "❌"
         obtenido = "—" if fila["obtenido"] is None else f"{fila['obtenido']:.10g}"
-        print(f"  {marca} {clave}: esperado {fila['esperado']:.10g}, obtuviste {obtenido}")
-        if fila["nota"]:
-            print(f"      {fila['nota']}")
-    print(f"\nPuntos del caso: {veredicto['puntos']:.0f} / {veredicto['maximo']:.0f}")
+        filas.append(f"| {marca} | `{clave}` | {fila['esperado']:.10g} | {obtenido} |")
+    notas = "\n".join(
+        fila["nota"] for fila in veredicto["detalle"].values() if fila["nota"]
+    )
+    pantalla.titulo(f"✅ Caso · método declarado: `{metodo}`")
+    pantalla.mostrar(
+        f"**Sobre tu método:** {veredicto['nota_metodo']}\n\n"
+        "| | Resultado | Esperado | Obtuviste |\n|---|---|---|---|\n" + "\n".join(filas)
+        + (f"\n\n{notas}" if notas else "")
+        + f"\n\n**Puntos del caso:** {veredicto['puntos']:.0f} / {veredicto['maximo']:.0f}"
+    )
     return veredicto
 
 
 def ver_preguntas() -> None:
     """Lista las preguntas del cuaderno, su peso y si ya se contestaron."""
     preguntas = banco.cargar_todas(ajustes.CUADERNO)
-    _titulo(f"Preguntas del cuaderno {ajustes.CUADERNO}")
+    filas = []
     for posicion, entrada in enumerate(preguntas, start=1):
-        estado = {True: "✔", False: "✘"}.get(califica.RESPUESTAS.get(entrada["nombre"]), "·")
-        print(f"  {estado} {posicion}) {entrada['titulo']}  ({entrada['peso']:.0f} pts)")
+        estado = {True: "✅", False: "❌"}.get(califica.RESPUESTAS.get(entrada["nombre"]), "·")
+        filas.append(f"| {estado} | {posicion} | {entrada['titulo']} | {entrada['peso']:.0f} |")
+    pantalla.titulo(f"🧪 Preguntas del cuaderno `{ajustes.CUADERNO}`")
+    pantalla.mostrar("| | # | Pregunta | Puntos |\n|---|---|---|---|\n" + "\n".join(filas))
 
 
 def calificar() -> tuple[int, int]:
@@ -305,13 +346,18 @@ def calificar() -> tuple[int, int]:
     puntos, maximo = califica.puntaje(ajustes.CUADERNO)
     nota, tope = califica.calificacion(ajustes.CUADERNO)
 
-    _titulo("Calificación de la sesión")
-    print(f"  Preguntas contestadas bien: {acertadas} de {len(preguntas)}")
+    filas = [f"| Preguntas contestadas bien | {acertadas} de {len(preguntas)} |"]
     if casos.existe(ajustes.CUADERNO):
-        print(f"  Caso de ingeniería: {califica.CASO['puntos']:.0f} pts"
-              + (f" (método {califica.CASO['metodo']})" if califica.CASO["metodo"] else ""))
-    print(f"  Crudo: {puntos:.0f} de {maximo:.0f}")
-    print(f"\n  Calificación: {nota} / {tope}")
+        etiqueta = (f"caso con `{califica.CASO['metodo']}`" if califica.CASO["metodo"]
+                    else "caso sin entregar")
+        filas.append(f"| Caso de ingeniería | {califica.CASO['puntos']:.0f} pts ({etiqueta}) |")
+    filas.append(f"| Puntos crudos | {puntos:.0f} de {maximo:.0f} |")
+
+    pantalla.titulo("🧮 Calificación de la sesión")
+    pantalla.mostrar(
+        "| Concepto | Valor |\n|---|---|\n" + "\n".join(filas)
+        + f"\n\n### Calificación: {nota} / {tope}"
+    )
     return nota, tope
 
 
@@ -326,15 +372,19 @@ def enviar(email: str | None = None) -> dict:
     """
     alumno = email or identidad.alumno_activo()["email"]
     respuesta = envio.enviar(alumno)
-    _titulo("Envío")
     estado = respuesta.get("estado")
+    pantalla.titulo("📤 Envío")
     if estado == "local":
-        print("Modo local: no hay backend configurado, no se envió nada.")
+        pantalla.mostrar(
+            "ℹ️ **Modo local:** no hay backend configurado, así que no se envió nada."
+        )
     elif estado == "error":
-        print("⛔ No se pudo enviar:", respuesta.get("detalle", "error desconocido"))
+        pantalla.mostrar(f"⛔ No se pudo enviar: {respuesta.get('detalle', 'error desconocido')}")
     else:
-        print(f"✅ Enviado. Intento {respuesta.get('intento', '?')} · "
-              f"total {respuesta.get('total', 0)}/100")
+        pantalla.mostrar(
+            f"✅ **Enviado.** Intento {respuesta.get('intento', '?')} · "
+            f"total {respuesta.get('total', 0)}/100"
+        )
     return respuesta
 
 
@@ -348,15 +398,19 @@ def consultar_calificacion(email: str | None = None) -> dict:
         dict: la respuesta del backend.
     """
     respuesta = envio.consultar_calificacion(email)
-    _titulo("Consulta de la calificación guardada")
     estado = respuesta.get("estado")
+    pantalla.titulo("🔎 Consulta de la calificación guardada")
     if estado == "local":
-        print("Modo local: no hay backend configurado, no hay nada que consultar.")
+        pantalla.mostrar(
+            "ℹ️ **Modo local:** no hay backend configurado, no hay nada que consultar."
+        )
     elif estado == "error":
-        print("⛔ No se pudo consultar:", respuesta.get("detalle", "error desconocido"))
+        pantalla.mostrar(f"⛔ No se pudo consultar: {respuesta.get('detalle', 'error desconocido')}")
     elif not respuesta.get("intento"):
-        print("Todavía no hay envíos registrados con esta cuenta.")
+        pantalla.mostrar("Todavía no hay envíos registrados con esta cuenta.")
     else:
-        print(f"Intentos usados: {respuesta.get('intento')} · "
-              f"total guardado: {respuesta.get('total', 0)}/100")
+        pantalla.mostrar(
+            f"Intentos usados: **{respuesta.get('intento')}** · "
+            f"total guardado: **{respuesta.get('total', 0)}/100**"
+        )
     return respuesta

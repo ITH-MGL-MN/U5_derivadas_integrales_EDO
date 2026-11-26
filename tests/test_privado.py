@@ -27,8 +27,10 @@ from unittest import mock
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
+sys.path.insert(0, str(RAIZ / "lib"))
 
 from privado import ajustes, api, banco, califica, casos, envio, identidad, referencia  # noqa: E402
+import pantalla  # noqa: E402  (vive en lib/)
 from privado.referencia import ESPECIFICACIONES  # noqa: E402
 
 
@@ -237,13 +239,11 @@ class TestMotorCompleto(unittest.TestCase):
             self._silencioso(api.practica, otra_cosa)
 
     def test_pregunta_correcta_suma_y_se_guarda(self):
-        with mock.patch("builtins.input", return_value="2"):
-            self.assertTrue(self._silencioso(api.pregunta, 1))
+        self.assertTrue(self._silencioso(api.pregunta, 1, respuesta=2))
         self.assertTrue(califica.RESPUESTAS["p01_error_al_reducir_h"])
 
     def test_pregunta_incorrecta_no_suma(self):
-        with mock.patch("builtins.input", return_value="1"):
-            self.assertFalse(self._silencioso(api.pregunta, 1))
+        self.assertFalse(self._silencioso(api.pregunta, 1, respuesta=1))
         self.assertFalse(califica.RESPUESTAS["p01_error_al_reducir_h"])
 
     def test_caso_con_el_metodo_recomendado_da_el_maximo(self):
@@ -267,8 +267,7 @@ class TestMotorCompleto(unittest.TestCase):
 
     def test_calificar_normaliza_a_cien(self):
         for numero in (1, 2, 3):
-            with mock.patch("builtins.input", return_value="2"):
-                self._silencioso(api.pregunta, numero)
+            self._silencioso(api.pregunta, numero, respuesta=2)
         datos = casos.datos(self.CUADERNO, identidad.rng_de(self.CORREO, sal=5))
         esperado = casos.CASOS[self.CUADERNO]["referencia"](datos, "derivada_centrada")
         self._silencioso(api.caso_revisar, "derivada_centrada",
@@ -299,8 +298,7 @@ class TestMotorCompleto(unittest.TestCase):
         self.assertEqual(len(capturado["respuestas"]), len(capturado["pesos"]))
 
     def test_los_puntos_por_item_reflejan_lo_contestado(self):
-        with mock.patch("builtins.input", return_value="2"):
-            self._silencioso(api.pregunta, 1)
+        self._silencioso(api.pregunta, 1, respuesta=2)
         puntos, pesos = califica.puntos_por_item(self.CUADERNO)
         self.assertEqual(pesos, [20.0, 20.0, 20.0, 40.0])
         self.assertEqual(puntos[:2], [20.0, 0.0])
@@ -464,6 +462,72 @@ class TestIdentidadAutomatica(unittest.TestCase):
             alumno = api.identificacion()
         self.assertEqual(alumno["nc"], 11112222)
         self.assertEqual(alumno["nombre"], "Alumna de prueba")
+
+
+class TestPresentacion(unittest.TestCase):
+    """Markdown y botones: lo que ve el alumno en el cuaderno."""
+
+    CUADERNO = "u5_01_derivacion"
+
+    def setUp(self):
+        ajustes.CUADERNO = self.CUADERNO
+        ajustes.TAREA_ID = "U5_01_Derivacion_Numerica"
+        califica.reiniciar()
+        with contextlib.redirect_stdout(io.StringIO()):
+            api.identificacion("m16330887@hermosillo.tecnm.mx")
+
+    def tearDown(self):
+        ajustes.CUADERNO = ""
+        ajustes.TAREA_ID = ""
+        califica.reiniciar()
+
+    def test_fuera_del_cuaderno_el_markdown_se_imprime(self):
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            pantalla.mostrar("**negrita** y $x^2$")
+        self.assertIn("**negrita** y $x^2$", salida.getvalue())
+
+    def test_sin_cuaderno_no_hay_botones(self):
+        self.assertFalse(pantalla.hay_cuaderno())
+        self.assertFalse(pantalla.elegir(4, lambda valor: None))
+
+    @unittest.skipUnless(__import__("importlib").util.find_spec("ipywidgets"), "sin ipywidgets")
+    def test_pregunta_con_botones_califica_al_pulsar_responder(self):
+        capturado = {}
+
+        def display_falso(objeto=None):
+            capturado["widget"] = objeto
+
+        with mock.patch.object(pantalla, "hay_cuaderno", return_value=True), \
+             mock.patch("IPython.display.display", display_falso), \
+             contextlib.redirect_stdout(io.StringIO()):
+            resultado = api.pregunta(1)
+
+        self.assertIsNone(resultado, "con botones la respuesta llega después")
+        caja = capturado["widget"]
+        control, boton, _aviso = caja.children
+        self.assertEqual([etiqueta for _valor, etiqueta in control.options], ["1", "2", "3", "4"])
+
+        control.value = "2"
+        with contextlib.redirect_stdout(io.StringIO()):
+            boton.click()
+
+        self.assertTrue(califica.RESPUESTAS["p01_error_al_reducir_h"])
+        self.assertTrue(boton.disabled, "el botón se apaga para no calificar dos veces")
+
+    @unittest.skipUnless(__import__("importlib").util.find_spec("ipywidgets"), "sin ipywidgets")
+    def test_sin_elegir_no_califica(self):
+        capturado = {}
+
+        with mock.patch.object(pantalla, "hay_cuaderno", return_value=True), \
+             mock.patch("IPython.display.display", lambda objeto=None: capturado.update(w=objeto)), \
+             contextlib.redirect_stdout(io.StringIO()):
+            api.pregunta(1)
+
+        _control, boton, _aviso = capturado["w"].children
+        with contextlib.redirect_stdout(io.StringIO()):
+            boton.click()
+        self.assertNotIn("p01_error_al_reducir_h", califica.RESPUESTAS)
 
 
 if __name__ == "__main__":
