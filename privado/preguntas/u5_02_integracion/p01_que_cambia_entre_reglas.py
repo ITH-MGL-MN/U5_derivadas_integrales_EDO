@@ -1,19 +1,20 @@
-"""Pregunta 1 del cuaderno 02 · el orden del trapecio al refinar.
+"""Pregunta 1 del cuaderno 02 · qué distingue a una regla de integración.
 
-Mitad "código" de `p01_orden_al_duplicar_segmentos.md`.
+Mitad "código" de `p01_que_cambia_entre_reglas.md`. Se contesta al terminar la
+introducción (2.1), antes de ver las fórmulas: solo pide la idea geométrica.
 """
 
 import random
 
-TITULO = "Duplicar los segmentos del trapecio"
+TITULO = "Qué cambia entre una regla y otra"
 CORRECTA = 2          # 1-based: la opción marcada [x] en el .md
 PESO = 20.0
 
 EXPLICACION = (
-    "Correcto: el error del trapecio es proporcional al cuadrado del paso, así "
-    "que al dividir el paso entre dos el error cae a la cuarta parte. Es la "
-    "pendiente 2 de la gráfica del laboratorio. Simpson, en cambio, cae a la "
-    "dieciseisava parte porque es de cuarto orden."
+    "Correcto: las muestras son las mismas para todas las reglas; lo que cambia "
+    "es cómo se rellena el hueco entre dos muestras. Un rectángulo, un trapecio "
+    "o una parábola dan áreas distintas, y cada relleno más elaborado compra un "
+    "orden de error."
 )
 
 
@@ -26,8 +27,8 @@ def variables(semilla: int) -> dict:
     Returns:
         dict[str, str]: valor para el hueco ``{{n}}`` del .md.
     """
-    rng = random.Random(semilla + 404)
-    return {"n": rng.choice([4, 6, 8, 10, 12])}
+    rng = random.Random(semilla + 707)
+    return {"n": rng.choice([20, 40, 100, 200])}
 
 
 def revisar(respuesta, datos=None) -> tuple[bool, str]:
@@ -47,6 +48,6 @@ def revisar(respuesta, datos=None) -> tuple[bool, str]:
     if elegida == CORRECTA:
         return True, EXPLICACION
     return False, (
-        "Vuelve al panel 3 del laboratorio: en escala logarítmica, ¿qué "
-        "pendiente tiene la recta del trapecio?"
+        "Si las muestras son las mismas para todas las reglas, el resultado solo "
+        "puede cambiar en lo que se supone entre una muestra y la siguiente."
     )

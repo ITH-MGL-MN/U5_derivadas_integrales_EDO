@@ -6,7 +6,7 @@ rectángulo y la tercera en el cierre del caso.
 """
 
 PREGUNTAS = [
-    "p01_orden_al_duplicar_segmentos",
+    "p01_que_cambia_entre_reglas",
     "p02_integrar_atenua_el_ruido",
     "p03_paso_irregular_newton_cotes",
 ]
