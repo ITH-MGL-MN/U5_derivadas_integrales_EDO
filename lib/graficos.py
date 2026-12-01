@@ -1,9 +1,14 @@
-"""Laboratorios gráficos de la Unidad 5.
+"""Laboratorios gráficos interactivos de la Unidad 5.
 
 Un laboratorio dibuja un método, lo compara con el resultado exacto y con la
 función equivalente de NumPy, y muestra **cómo cambia el error al refinar**.
 Esa última gráfica es la que responde "¿qué método uso?" mejor que cualquier
 párrafo.
+
+Las figuras son de Plotly: se pueden ampliar, desplazar y muestran el valor de
+cada punto al pasar el dedo o el cursor. En un teléfono eso es la diferencia
+entre poder leer la gráfica y no poder. Cada laboratorio va en tres paneles
+apilados, para la pantalla estrecha.
 
 Este archivo no califica ni conoce al alumno: es material de consulta. Cada
 laboratorio está escrito completo, aunque repita el armado de la figura, para
@@ -13,19 +18,21 @@ Uso desde el cuaderno:
 
     from graficos import laboratorio
     laboratorio("derivada_centrada")
-
-    # o con otro ejemplo:
-    laboratorio("derivada_centrada", {"f": ..., "df": ..., "a": 0.0, "b": 2.0})
 """
 
 from __future__ import annotations
 
 import numpy as np
-import matplotlib.pyplot as plt
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
 
 try:
-    from pantalla import mostrar
+    from pantalla import hay_cuaderno, mostrar
 except ImportError:                     # fuera del repositorio, sin lib/ en la ruta
+    def hay_cuaderno() -> bool:
+        """Respaldo: nunca hay cuaderno interactivo."""
+        return False
+
     def mostrar(texto: str) -> None:
         """Respaldo: imprime el texto tal cual."""
         print(texto)
@@ -45,6 +52,14 @@ _EJEMPLO_LIBRO = {
 
 _MALLAS = (4, 8, 16, 32, 64, 128)
 
+_AZUL = "rgba(31,119,180,0.28)"
+_VERDE = "rgba(44,160,44,0.28)"
+
+
+# ---------------------------------------------------------------------------
+# Utilidades de dibujo
+# ---------------------------------------------------------------------------
+
 
 def laboratorio(clave: str, ejemplo: dict | None = None) -> dict:
     """Dibuja el laboratorio de un método de la unidad.
@@ -53,9 +68,8 @@ def laboratorio(clave: str, ejemplo: dict | None = None) -> dict:
         clave: nombre del método; debe existir la función `_lab_<clave>`.
         ejemplo: diccionario con los datos del caso. Para los métodos de
             diferencias se usan `f`, `df`, `a`, `b`, `n`, `x0` y `nombre`; para
-            `"filtrado"` se usan `ventana` (muestras de la media móvil) y
-            `ruido` (desviación estándar del sensor). Si se omite, se usa el
-            ejemplo 23.1 del libro.
+            `"filtrado"`, `ventana` y `ruido`; para los de integración, `a`,
+            `b`, `n` y `ruido` según el laboratorio.
 
     Returns:
         dict: según el laboratorio; los de diferencias devuelven
@@ -105,12 +119,65 @@ def _pendiente(nj: np.ndarray, errores: np.ndarray) -> float:
     return float(np.polyfit(np.log(1.0 / nj), np.log(errores), 1)[0])
 
 
-def _estilo(eje, titulo: str, xlabel: str, ylabel: str) -> None:
-    """Deja un eje presentable sin repetir la configuración en cada panel."""
-    eje.set_title(titulo, fontsize=10)
-    eje.set_xlabel(xlabel)
-    eje.set_ylabel(ylabel)
-    eje.grid(alpha=0.3)
+def _figura(titulos: list[str], alto: int = 1180):
+    """Lienzo de tres paneles apilados, con leyenda arriba.
+
+    Args:
+        titulos: título de cada panel, de arriba abajo.
+        alto: altura total en píxeles.
+
+    Returns:
+        go.Figure: la figura con los tres ejes listos.
+    """
+    figura = make_subplots(rows=3, cols=1, subplot_titles=titulos, vertical_spacing=0.085)
+    figura.update_layout(
+        height=alto,
+        margin=dict(l=64, r=24, t=104, b=48),
+        template="plotly_white",
+        legend=dict(orientation="h", yanchor="bottom", y=1.05, x=0, font=dict(size=10)),
+        hoverlabel=dict(font_size=12),
+    )
+    figura.update_annotations(font_size=12)
+    return figura
+
+
+def _estilo(figura, fila: int, xlabel: str, ylabel: str) -> None:
+    """Pone títulos de eje y rejilla suave a un panel.
+
+    Args:
+        figura: la figura en construcción.
+        fila: número de panel (1, 2 o 3).
+        xlabel: título del eje horizontal.
+        ylabel: título del eje vertical.
+    """
+    figura.update_xaxes(title_text=xlabel, row=fila, col=1,
+                        gridcolor="rgba(0,0,0,0.10)", zeroline=False)
+    figura.update_yaxes(title_text=ylabel, row=fila, col=1,
+                        gridcolor="rgba(0,0,0,0.10)", zeroline=False)
+
+
+def _mostrar(figura) -> None:
+    """Muestra la figura, solo dentro de un cuaderno.
+
+    Fuera de un cuaderno (una prueba, un script) no se abre ninguna ventana: el
+    resultado útil es el diccionario que devuelve cada laboratorio.
+
+    Args:
+        figura: la figura de Plotly ya construida.
+    """
+    if not hay_cuaderno():
+        return
+    figura.show(config={
+        "displaylogo": False,
+        "scrollZoom": True,
+        "responsive": True,
+        "modeBarButtonsToRemove": ["lasso2d", "select2d"],
+    })
+
+
+# ---------------------------------------------------------------------------
+# Cuaderno 01 · Derivación numérica
+# ---------------------------------------------------------------------------
 
 
 def _lab_derivada_atras(datos: dict) -> dict:
@@ -128,44 +195,72 @@ def _lab_derivada_atras(datos: dict) -> dict:
     """
     x, y, df_exacta = _malla(datos, datos["n"])
     h = x[1] - x[0]
-    x0 = datos["x0"]
-    i0 = int(np.argmin(np.abs(x - x0)))
+    i0 = int(np.argmin(np.abs(x - datos["x0"])))
 
     atras = (y[i0] - y[i0 - 1]) / (x[i0] - x[i0 - 1])
     centrada = (y[i0 + 1] - y[i0 - 1]) / (x[i0 + 1] - x[i0 - 1])
 
-    figura, (eje1, eje2, eje3) = plt.subplots(3, 1, figsize=(6.5, 11))
+    figura = _figura([
+        f"1) Secante hacia atrás en x = {x[i0]:.2f}",
+        "2) Estimación contra la derivada exacta",
+        "3) Error máximo al refinar",
+    ])
 
-    eje1.plot(x, y, "o-", lw=1, ms=4, label="muestras")
-    eje1.plot([x[i0 - 1], x[i0]], [y[i0 - 1], y[i0]], "r-", lw=2, label="secante hacia atrás")
-    eje1.plot(x[i0], y[i0], "ks", ms=7)
-    eje1.set_title(f"1) Secante hacia atrás en x = {x[i0]:.2f}", fontsize=10)
-    eje1.legend(fontsize=8)
-    _estilo(eje1, "La señal y la secante", "x", "f(x)")
+    figura.add_trace(go.Scatter(x=x, y=y, mode="lines+markers", name="muestras",
+                                line=dict(color="#1f77b4", width=1), marker=dict(size=4),
+                                hovertemplate="x=%{x:.3f}<br>f(x)=%{y:.6g}<extra></extra>"),
+                     row=1, col=1)
+    figura.add_trace(go.Scatter(x=[x[i0 - 1], x[i0]], y=[y[i0 - 1], y[i0]],
+                                mode="lines", name="secante hacia atrás",
+                                line=dict(color="#d62728", width=3),
+                                hovertemplate="x=%{x:.3f}<br>y=%{y:.6g}<extra></extra>"),
+                     row=1, col=1)
+    figura.add_trace(go.Scatter(x=[x[i0]], y=[y[i0]], mode="markers", name="punto de estudio",
+                                marker=dict(color="black", size=10, symbol="square"),
+                                hovertemplate="x=%{x:.3f}<br>y=%{y:.6g}<extra></extra>"),
+                     row=1, col=1)
+    _estilo(figura, 1, "x", "f(x)")
 
     estimada = np.full_like(x, np.nan)
     estimada[1:] = np.diff(y) / np.diff(x)
-    eje2.plot(x, df_exacta, "k-", lw=2, label="exacta")
-    eje2.plot(x, estimada, "r--", lw=1.5, label="atrás")
-    eje2.plot(x, np.gradient(y, x), "b:", lw=1.5, label="np.gradient")
-    _estilo(eje2, "Estimación contra la derivada exacta", "x", "f'(x)")
-    eje2.legend(fontsize=8)
+    figura.add_trace(go.Scatter(x=x, y=df_exacta, mode="lines", name="exacta",
+                                line=dict(color="black", width=2),
+                                hovertemplate="x=%{x:.3f}<br>f'(x)=%{y:.6g}<extra></extra>"),
+                     row=2, col=1)
+    figura.add_trace(go.Scatter(x=x, y=estimada, mode="lines", name="atrás",
+                                line=dict(color="#d62728", width=1.5, dash="dash"),
+                                hovertemplate="x=%{x:.3f}<br>atrás=%{y:.6g}<extra></extra>"),
+                     row=2, col=1)
+    figura.add_trace(go.Scatter(x=x, y=np.gradient(y, x), mode="lines", name="np.gradient",
+                                line=dict(color="#2ca02c", width=1.5, dash="dot"),
+                                hovertemplate="x=%{x:.3f}<br>gradient=%{y:.6g}<extra></extra>"),
+                     row=2, col=1)
+    _estilo(figura, 2, "x", "f'(x)")
 
     errores = []
-    for n in _MALLAS:
-        xs, ys, exacta = _malla(datos, n)
+    for pasos in _MALLAS:
+        xs, ys, exacta = _malla(datos, pasos)
         aproximada = np.full_like(ys, np.nan)
         aproximada[1:] = np.diff(ys) / np.diff(xs)
         errores.append(float(np.nanmax(np.abs(aproximada - exacta))))
     pendiente = _pendiente(np.array(_MALLAS, dtype=float), np.array(errores))
-    eje3.loglog(_MALLAS, errores, "ro-", label=f"atrás (pendiente ≈ {pendiente:.2f})")
-    eje3.loglog(_MALLAS, errores[0] * (np.array(_MALLAS, dtype=float) ** -1), "k:", lw=1,
-                label="referencia O(h)")
-    _estilo(eje3, "Error máximo al refinar", "número de intervalos", "error máximo")
-    eje3.legend(fontsize=8)
 
-    figura.tight_layout()
-    plt.show()
+    figura.add_trace(go.Scatter(x=list(_MALLAS), y=errores, mode="lines+markers",
+                                name=f"atrás (pendiente ≈ {pendiente:.2f})",
+                                line=dict(color="#d62728"), marker=dict(size=6),
+                                hovertemplate="intervalos=%{x}<br>error=%{y:.3e}<extra></extra>"),
+                     row=3, col=1)
+    referencia = errores[0] * (np.array(_MALLAS, dtype=float) ** -1)
+    figura.add_trace(go.Scatter(x=list(_MALLAS), y=referencia, mode="lines",
+                                name="referencia O(h)",
+                                line=dict(color="black", width=1, dash="dot"),
+                                hovertemplate="intervalos=%{x}<br>O(h)=%{y:.3e}<extra></extra>"),
+                     row=3, col=1)
+    figura.update_xaxes(type="log", row=3, col=1)
+    figura.update_yaxes(type="log", row=3, col=1)
+    _estilo(figura, 3, "número de intervalos", "error máximo")
+
+    _mostrar(figura)
 
     mostrar(
         f"**{datos['nombre']}**\n\n"
@@ -193,33 +288,51 @@ def _lab_derivada_centrada(datos: dict) -> dict:
     """
     x, y, df_exacta = _malla(datos, datos["n"])
     h = x[1] - x[0]
-    x0 = datos["x0"]
-    i0 = int(np.argmin(np.abs(x - x0)))
+    i0 = int(np.argmin(np.abs(x - datos["x0"])))
 
     atras = (y[i0] - y[i0 - 1]) / (x[i0] - x[i0 - 1])
     centrada = (y[i0 + 1] - y[i0 - 1]) / (x[i0 + 1] - x[i0 - 1])
 
-    figura, (eje1, eje2, eje3) = plt.subplots(3, 1, figsize=(6.5, 11))
+    figura = _figura([
+        f"1) Secante centrada en x = {x[i0]:.2f}",
+        "2) Estimación contra la derivada exacta",
+        "3) Error máximo al refinar",
+    ])
 
-    eje1.plot(x, y, "o-", lw=1, ms=4, label="muestras")
-    eje1.plot([x[i0 - 1], x[i0 + 1]], [y[i0 - 1], y[i0 + 1]], "g-", lw=2,
-              label="secante centrada")
-    eje1.plot(x[i0], y[i0], "ks", ms=7)
-    eje1.set_title(f"1) Secante centrada en x = {x[i0]:.2f}", fontsize=10)
-    eje1.legend(fontsize=8)
-    _estilo(eje1, "La señal y la secante", "x", "f(x)")
+    figura.add_trace(go.Scatter(x=x, y=y, mode="lines+markers", name="muestras",
+                                line=dict(color="#1f77b4", width=1), marker=dict(size=4),
+                                hovertemplate="x=%{x:.3f}<br>f(x)=%{y:.6g}<extra></extra>"),
+                     row=1, col=1)
+    figura.add_trace(go.Scatter(x=[x[i0 - 1], x[i0 + 1]], y=[y[i0 - 1], y[i0 + 1]],
+                                mode="lines", name="secante centrada",
+                                line=dict(color="#2ca02c", width=3),
+                                hovertemplate="x=%{x:.3f}<br>y=%{y:.6g}<extra></extra>"),
+                     row=1, col=1)
+    figura.add_trace(go.Scatter(x=[x[i0]], y=[y[i0]], mode="markers", name="punto de estudio",
+                                marker=dict(color="black", size=10, symbol="square"),
+                                hovertemplate="x=%{x:.3f}<br>y=%{y:.6g}<extra></extra>"),
+                     row=1, col=1)
+    _estilo(figura, 1, "x", "f(x)")
 
     estimada = np.full_like(x, np.nan)
     estimada[1:-1] = (y[2:] - y[:-2]) / (x[2:] - x[:-2])
-    eje2.plot(x, df_exacta, "k-", lw=2, label="exacta")
-    eje2.plot(x, estimada, "g--", lw=1.5, label="centrada")
-    eje2.plot(x, np.gradient(y, x), "b:", lw=1.5, label="np.gradient")
-    _estilo(eje2, "Estimación contra la derivada exacta", "x", "f'(x)")
-    eje2.legend(fontsize=8)
+    figura.add_trace(go.Scatter(x=x, y=df_exacta, mode="lines", name="exacta",
+                                line=dict(color="black", width=2),
+                                hovertemplate="x=%{x:.3f}<br>f'(x)=%{y:.6g}<extra></extra>"),
+                     row=2, col=1)
+    figura.add_trace(go.Scatter(x=x, y=estimada, mode="lines", name="centrada",
+                                line=dict(color="#2ca02c", width=1.5, dash="dash"),
+                                hovertemplate="x=%{x:.3f}<br>centrada=%{y:.6g}<extra></extra>"),
+                     row=2, col=1)
+    figura.add_trace(go.Scatter(x=x, y=np.gradient(y, x), mode="lines", name="np.gradient",
+                                line=dict(color="#1f77b4", width=1.5, dash="dot"),
+                                hovertemplate="x=%{x:.3f}<br>gradient=%{y:.6g}<extra></extra>"),
+                     row=2, col=1)
+    _estilo(figura, 2, "x", "f'(x)")
 
     errores_centrada, errores_atras = [], []
-    for n in _MALLAS:
-        xs, ys, exacta = _malla(datos, n)
+    for pasos in _MALLAS:
+        xs, ys, exacta = _malla(datos, pasos)
         centrada_n = np.full_like(ys, np.nan)
         centrada_n[1:-1] = (ys[2:] - ys[:-2]) / (xs[2:] - xs[:-2])
         atras_n = np.full_like(ys, np.nan)
@@ -227,13 +340,22 @@ def _lab_derivada_centrada(datos: dict) -> dict:
         errores_centrada.append(float(np.nanmax(np.abs(centrada_n - exacta))))
         errores_atras.append(float(np.nanmax(np.abs(atras_n - exacta))))
     pendiente = _pendiente(np.array(_MALLAS, dtype=float), np.array(errores_centrada))
-    eje3.loglog(_MALLAS, errores_centrada, "go-", label=f"centrada (pendiente ≈ {pendiente:.2f})")
-    eje3.loglog(_MALLAS, errores_atras, "r--", label="atrás, para comparar")
-    _estilo(eje3, "Error máximo al refinar", "número de intervalos", "error máximo")
-    eje3.legend(fontsize=8)
 
-    figura.tight_layout()
-    plt.show()
+    figura.add_trace(go.Scatter(x=list(_MALLAS), y=errores_centrada, mode="lines+markers",
+                                name=f"centrada (pendiente ≈ {pendiente:.2f})",
+                                line=dict(color="#2ca02c"), marker=dict(size=6),
+                                hovertemplate="intervalos=%{x}<br>error=%{y:.3e}<extra></extra>"),
+                     row=3, col=1)
+    figura.add_trace(go.Scatter(x=list(_MALLAS), y=errores_atras, mode="lines",
+                                name="atrás, para comparar",
+                                line=dict(color="#d62728", width=1.5, dash="dash"),
+                                hovertemplate="intervalos=%{x}<br>error=%{y:.3e}<extra></extra>"),
+                     row=3, col=1)
+    figura.update_xaxes(type="log", row=3, col=1)
+    figura.update_yaxes(type="log", row=3, col=1)
+    _estilo(figura, 3, "número de intervalos", "error máximo")
+
+    _mostrar(figura)
 
     mostrar(
         f"**{datos['nombre']}**\n\n"
@@ -249,15 +371,11 @@ def _lab_derivada_centrada(datos: dict) -> dict:
 
 
 def _lab_filtrado(datos: dict) -> dict:
-    """Laboratorio del filtrado antes de derivar (subtema 4.x del cuaderno 01).
+    """Laboratorio del filtrado antes de derivar.
 
-    Tres paneles apilados para leer en el teléfono:
-
-    1. la señal medida (con ruido) y la misma señal después de la media móvil;
-    2. la derivada sin filtrar, la derivada de la señal filtrada y la derivada
-       exacta del seno, que es lo que se quiere recuperar;
-    3. el error de la derivada contra el ancho de la ventana, donde se ve que
-       filtrar de más también arruina la estimación.
+    Tres paneles apilados: la señal medida y suavizada, la derivada cruda contra
+    la filtrada y la exacta, y el error de la derivada según el ancho de la
+    ventana, donde se ve que filtrar de más también arruina la estimación.
 
     Args:
         datos: además de las claves comunes, `ventana` (muestras de la media
@@ -287,21 +405,43 @@ def _lab_filtrado(datos: dict) -> dict:
     derivada_cruda = np.gradient(medida, t)
     derivada_suave = np.gradient(suave, t)
 
-    figura, (eje1, eje2, eje3) = plt.subplots(3, 1, figsize=(6.5, 11))
+    figura = _figura([
+        f"1) La señal y su suavizado (ruido σ = {ruido})",
+        "2) La derivada: el ruido se multiplica",
+        "3) Error según el ancho de la ventana",
+    ])
 
-    eje1.plot(t, medida, color="0.7", lw=0.9, label="señal medida (con ruido)")
-    eje1.plot(t, suave, "b-", lw=2, label=f"media móvil de {ventana} muestras")
-    eje1.plot(t, limpia, "k--", lw=1, label="señal real")
-    _estilo(eje1, f"1) La señal y su suavizado (ruido σ = {ruido})", "tiempo (s)", "posición")
-    eje1.legend(fontsize=8, loc="upper right")
+    figura.add_trace(go.Scatter(x=t, y=medida, mode="lines", name="señal medida",
+                                line=dict(color="rgba(130,130,130,0.55)", width=1),
+                                hovertemplate="t=%{x:.3f} s<br>medida=%{y:.4g}<extra></extra>"),
+                     row=1, col=1)
+    figura.add_trace(go.Scatter(x=t, y=suave, mode="lines",
+                                name=f"media móvil de {ventana} muestras",
+                                line=dict(color="#1f77b4", width=2.5),
+                                hovertemplate="t=%{x:.3f} s<br>suave=%{y:.4g}<extra></extra>"),
+                     row=1, col=1)
+    figura.add_trace(go.Scatter(x=t, y=limpia, mode="lines", name="señal real",
+                                line=dict(color="black", width=1.5, dash="dash"),
+                                hovertemplate="t=%{x:.3f} s<br>real=%{y:.4g}<extra></extra>"),
+                     row=1, col=1)
+    _estilo(figura, 1, "tiempo (s)", "posición")
 
+    figura.add_trace(go.Scatter(x=t, y=derivada_cruda, mode="lines", name="derivada sin filtrar",
+                                line=dict(color="rgba(150,150,150,0.6)", width=1),
+                                hovertemplate="t=%{x:.3f} s<br>cruda=%{y:.4g}<extra></extra>"),
+                     row=2, col=1)
+    figura.add_trace(go.Scatter(x=t, y=derivada_suave, mode="lines",
+                                name="derivada de la señal filtrada",
+                                line=dict(color="#1f77b4", width=2.5),
+                                hovertemplate="t=%{x:.3f} s<br>filtrada=%{y:.4g}<extra></extra>"),
+                     row=2, col=1)
+    figura.add_trace(go.Scatter(x=t, y=exacta, mode="lines", name="derivada exacta",
+                                line=dict(color="black", width=1.5, dash="dash"),
+                                hovertemplate="t=%{x:.3f} s<br>exacta=%{y:.4g}<extra></extra>"),
+                     row=2, col=1)
     tope = 2.5 * float(np.max(np.abs(exacta)))
-    eje2.plot(t, derivada_cruda, color="0.75", lw=0.8, label="derivada sin filtrar")
-    eje2.plot(t, derivada_suave, "b-", lw=2, label="derivada de la señal filtrada")
-    eje2.plot(t, exacta, "k--", lw=1.5, label="derivada exacta")
-    eje2.set_ylim(-tope, tope)
-    _estilo(eje2, "2) La derivada: el ruido se multiplica", "tiempo (s)", "velocidad")
-    eje2.legend(fontsize=8, loc="upper right")
+    figura.update_yaxes(range=[-tope, tope], row=2, col=1)
+    _estilo(figura, 2, "tiempo (s)", "velocidad")
 
     ventanas = np.arange(1, 62, 2)
     errores = []
@@ -313,17 +453,25 @@ def _lab_filtrado(datos: dict) -> dict:
     errores = np.array(errores)
     optima = int(ventanas[int(np.argmin(errores))])
 
-    eje3.semilogy(ventanas, errores, "o-", color="tab:green", ms=3)
-    eje3.axvline(ventana, color="tab:blue", ls="--", lw=1.2,
-                 label=f"tu ventana: {ventana}")
-    eje3.axvline(optima, color="tab:red", ls=":", lw=1.2,
-                 label=f"la mejor: {optima}")
-    _estilo(eje3, "3) Error de la derivada según el ancho de la ventana",
-            "muestras de la media móvil", "error medio")
-    eje3.legend(fontsize=8)
+    figura.add_trace(go.Scatter(x=list(ventanas), y=list(errores), mode="lines+markers",
+                                name="error de la derivada",
+                                line=dict(color="#2ca02c"), marker=dict(size=5),
+                                hovertemplate="ventana=%{x}<br>error=%{y:.4f}<extra></extra>"),
+                     row=3, col=1)
+    figura.add_vline(x=int(ventana), line=dict(color="#1f77b4", width=2, dash="dash"),
+                     row=3, col=1)
+    figura.add_vline(x=int(optima), line=dict(color="#d62728", width=2, dash="dot"),
+                     row=3, col=1)
+    figura.add_annotation(x=int(ventana), y=1.0, yref="y3 domain", showarrow=False,
+                          text=f"tu ventana: {ventana}", font=dict(color="#1f77b4", size=11),
+                          xanchor="left", yanchor="top")
+    figura.add_annotation(x=int(optima), y=0.0, yref="y3 domain", showarrow=False,
+                          text=f"la mejor: {optima}", font=dict(color="#d62728", size=11),
+                          xanchor="right", yanchor="bottom")
+    figura.update_yaxes(type="log", row=3, col=1)
+    _estilo(figura, 3, "muestras de la media móvil", "error medio")
 
-    figura.tight_layout()
-    plt.show()
+    _mostrar(figura)
 
     error_elegida = errores[int(np.argmin(np.abs(ventanas - ventana)))]
     mostrar(
@@ -376,14 +524,8 @@ def _senal_de_prueba(t: np.ndarray) -> np.ndarray:
 def _lab_rectangulos(datos: dict) -> dict:
     """Laboratorio de las tres reglas del rectángulo sobre datos muestreados.
 
-    Tres paneles apilados:
-
-    1. la señal con los rectángulos de cada regla en una malla gruesa, para ver
-       dónde toma la altura cada una;
-    2. la integral acumulada de las tres contra la exacta: la de la derecha se
-       despega, la de la izquierda también, y la del punto medio se pega;
-    3. el error total contra el número de intervalos en escala logarítmica, con
-       la pendiente de cada regla.
+    Tres paneles apilados: los rectángulos de cada regla, la integral acumulada
+    contra la exacta, y el error total al refinar con la pendiente de cada una.
 
     Args:
         datos: `a`, `b` y `n` (intervalos de la malla gruesa; 8 por omisión).
@@ -400,64 +542,91 @@ def _lab_rectangulos(datos: dict) -> dict:
     y = _senal_de_prueba(t)
     h = t[1] - t[0]
 
-    figura, (eje1, eje2, eje3) = plt.subplots(3, 1, figsize=(6.5, 11))
+    figura = _figura([
+        f"1) Altura de cada rectángulo: izquierda (azul) y derecha (rojo), n = {n}",
+        "2) Integral acumulada: cada regla se despega a su manera",
+        "3) Error total al refinar",
+    ])
 
-    eje1.plot(t, y, "ko-", ms=4, lw=1, label="muestras", zorder=5)
     for indice in range(n):
-        eje1.add_patch(plt.Rectangle((t[indice], 0), h, y[indice],
-                                     facecolor="tab:blue", alpha=0.18, edgecolor="none"))
-        eje1.plot([t[indice + 1], t[indice + 1]], [0, y[indice]], color="tab:red",
-                  lw=0.8, alpha=0.5)
-    eje1.axhline(0, color="k", lw=0.6)
-    _estilo(eje1, f"1) Altura de cada rectángulo: izquierda (azul) y derecha (rojo), n = {n}",
-            "t", "f(t)")
-    eje1.legend(fontsize=8, loc="upper right")
+        figura.add_shape(type="rect", x0=t[indice], x1=t[indice + 1], y0=0, y1=y[indice],
+                         fillcolor=_AZUL, line=dict(width=0), layer="below",
+                         row=1, col=1)
+        figura.add_shape(type="line", x0=t[indice + 1], x1=t[indice + 1], y0=0, y1=y[indice],
+                         line=dict(color="rgba(214,39,40,0.6)", width=1), row=1, col=1)
+    figura.add_trace(go.Scatter(x=t, y=y, mode="lines+markers", name="muestras",
+                                line=dict(color="black", width=1.5), marker=dict(size=6),
+                                hovertemplate="t=%{x:.3f}<br>f(t)=%{y:.4g}<extra></extra>"),
+                     row=1, col=1)
+    figura.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name="área de la izquierda",
+                                marker=dict(symbol="square", size=11, color=_AZUL)),
+                     row=1, col=1)
+    figura.add_trace(go.Scatter(x=[None], y=[None], mode="lines", name="altura de la derecha",
+                                line=dict(color="rgba(214,39,40,0.7)", width=2)),
+                     row=1, col=1)
+    _estilo(figura, 1, "t", "f(t)")
 
-    malla = np.linspace(a, b, 401)
-    exacta_acumulada = np.array([_integral_exacta(a, x) for x in malla])
     izquierda_acumulada = np.concatenate(([0.0], np.cumsum(y[:-1] * h)))
     derecha_acumulada = np.concatenate(([0.0], np.cumsum(y[1:] * h)))
     medio_acumulada = np.concatenate(([0.0], np.cumsum(0.5 * (y[:-1] + y[1:]) * h)))
+    exacta_acumulada = np.array([_integral_exacta(a, x) for x in t])
 
-    eje2.plot(malla, exacta_acumulada, "k-", lw=2, label="exacta")
-    eje2.plot(t, izquierda_acumulada, "b--o", ms=3, label="izquierda")
-    eje2.plot(t, derecha_acumulada, "r--s", ms=3, label="derecha")
-    eje2.plot(t, medio_acumulada, "g-.^", ms=3, label="punto medio")
-    _estilo(eje2, "2) Integral acumulada: cada regla se despega a su manera",
-            "t", "integral de a hasta t")
-    eje2.legend(fontsize=8, loc="upper left")
+    figura.add_trace(go.Scatter(x=t, y=exacta_acumulada, mode="lines", name="exacta",
+                                line=dict(color="black", width=2.5),
+                                hovertemplate="t=%{x:.3f}<br>exacta=%{y:.4g}<extra></extra>"),
+                     row=2, col=1)
+    figura.add_trace(go.Scatter(x=t, y=izquierda_acumulada, mode="lines+markers", name="izquierda",
+                                line=dict(color="#1f77b4", dash="dash"), marker=dict(size=4),
+                                hovertemplate="t=%{x:.3f}<br>izquierda=%{y:.4g}<extra></extra>"),
+                     row=2, col=1)
+    figura.add_trace(go.Scatter(x=t, y=derecha_acumulada, mode="lines+markers", name="derecha",
+                                line=dict(color="#d62728", dash="dash"), marker=dict(size=4),
+                                hovertemplate="t=%{x:.3f}<br>derecha=%{y:.4g}<extra></extra>"),
+                     row=2, col=1)
+    figura.add_trace(go.Scatter(x=t, y=medio_acumulada, mode="lines+markers", name="punto medio",
+                                line=dict(color="#2ca02c", dash="dashdot"), marker=dict(size=4),
+                                hovertemplate="t=%{x:.3f}<br>medio=%{y:.4g}<extra></extra>"),
+                     row=2, col=1)
+    _estilo(figura, 2, "t", "integral de a hasta t")
 
     mallas = (4, 8, 16, 32, 64, 128, 256)
     errores = {"izquierda": [], "derecha": [], "punto medio": []}
+    exacto = _integral_exacta(a, b)
     for pasos in mallas:
         ts = np.linspace(a, b, pasos + 1)
         ys = _senal_de_prueba(ts)
         ancho = ts[1] - ts[0]
-        exacto = _integral_exacta(a, b)
         errores["izquierda"].append(abs(float(np.sum(ys[:-1] * ancho)) - exacto))
         errores["derecha"].append(abs(float(np.sum(ys[1:] * ancho)) - exacto))
         errores["punto medio"].append(abs(float(np.sum(0.5 * (ys[:-1] + ys[1:]) * ancho)) - exacto))
 
-    for nombre, color, marca in (("izquierda", "tab:blue", "o"),
-                                 ("derecha", "tab:red", "s"),
-                                 ("punto medio", "tab:green", "^")):
+    for nombre, color, marca in (("izquierda", "#1f77b4", "circle"),
+                                 ("derecha", "#d62728", "square"),
+                                 ("punto medio", "#2ca02c", "triangle-up")):
         pendiente = _pendiente(np.array(mallas, dtype=float), np.array(errores[nombre]))
-        eje3.loglog(mallas, errores[nombre], marca + "-", color=color, ms=3,
-                    label=f"{nombre} (pendiente ≈ {pendiente:.2f})")
-    eje3.loglog(mallas, np.array(errores["izquierda"])[0] * (np.array(mallas, dtype=float) ** -1),
-                "k:", lw=1, label="referencia O(h)")
-    _estilo(eje3, "3) Error total al refinar", "número de intervalos", "error absoluto")
-    eje3.legend(fontsize=8, loc="lower left")
+        figura.add_trace(go.Scatter(x=list(mallas), y=errores[nombre], mode="lines+markers",
+                                    name=f"{nombre} (pendiente ≈ {pendiente:.2f})",
+                                    line=dict(color=color), marker=dict(size=5, symbol=marca),
+                                    hovertemplate="intervalos=%{x}<br>error=%{y:.3e}<extra></extra>"),
+                         row=3, col=1)
+    referencia = np.array(errores["izquierda"])[0] * (np.array(mallas, dtype=float) ** -1)
+    figura.add_trace(go.Scatter(x=list(mallas), y=referencia, mode="lines", name="referencia O(h)",
+                                line=dict(color="black", width=1, dash="dot"),
+                                hovertemplate="intervalos=%{x}<br>O(h)=%{y:.3e}<extra></extra>"),
+                     row=3, col=1)
+    figura.update_xaxes(type="log", row=3, col=1)
+    figura.update_yaxes(type="log", row=3, col=1)
+    _estilo(figura, 3, "número de intervalos", "error absoluto")
 
-    figura.tight_layout()
-    plt.show()
+    _mostrar(figura)
 
     mostrar(
         f"**Integral exacta** entre {a:g} y {b:g}: `{_integral_exacta(a, b):.6f}`\n\n"
         "| Regla | Integral | Error |\n|---|---|---|\n"
         f"| izquierda | {float(np.sum(y[:-1] * h)):.6f} | {errores['izquierda'][-1]:.3e} |\n"
         f"| derecha | {float(np.sum(y[1:] * h)):.6f} | {errores['derecha'][-1]:.3e} |\n"
-        f"| punto medio | {float(np.sum(0.5 * (y[:-1] + y[1:]) * h)):.6f} | {errores['punto medio'][-1]:.3e} |\n\n"
+        f"| punto medio | {float(np.sum(0.5 * (y[:-1] + y[1:]) * h)):.6f} | "
+        f"{errores['punto medio'][-1]:.3e} |\n\n"
         "*Con datos muestreados, el punto medio necesita el valor en el centro del "
         "intervalo, que no existe: por eso se promedia los extremos y el resultado "
         "coincide con el trapecio. Con la función a mano sí se evalúa el centro.*"
@@ -470,12 +639,8 @@ def _lab_rectangulos(datos: dict) -> dict:
 def _lab_trapecio_simpson(datos: dict) -> dict:
     """Laboratorio del trapecio y de Simpson sobre una función conocida.
 
-    Tres paneles apilados:
-
-    1. el área que sombrea el trapecio con pocos intervalos y la curva real;
-    2. el área que sombrea Simpson 1/3 con los mismos intervalos;
-    3. el error de los dos contra el número de intervalos, con la pendiente de
-       cada método (2 para el trapecio, 4 para Simpson).
+    Tres paneles apilados: el área que sombrea el trapecio, el área que sombrea
+    Simpson 1/3 con los mismos nodos, y el error de los dos al refinar.
 
     Args:
         datos: `a`, `b` y `n` (intervalos; debe ser par para Simpson, 8 por
@@ -484,6 +649,8 @@ def _lab_trapecio_simpson(datos: dict) -> dict:
     Returns:
         dict: `{"error_trapecio", "error_simpson"}` en la malla más fina.
     """
+    from scipy.integrate import simpson
+
     a = float(datos.get("a", 0.0))
     b = float(datos.get("b", 2.0))
     n = int(datos.get("n", 8))
@@ -494,62 +661,80 @@ def _lab_trapecio_simpson(datos: dict) -> dict:
     y = _senal_de_prueba(t)
     fina = np.linspace(a, b, 400)
 
-    figura, (eje1, eje2, eje3) = plt.subplots(3, 1, figsize=(6.5, 11))
+    figura = _figura([
+        f"1) Trapecio con n = {n}: une los nodos con rectas",
+        "2) Simpson 1/3 con los mismos nodos: une de tres en tres con parábolas",
+        "3) Error al refinar: la diferencia entre los dos órdenes",
+    ])
 
-    eje1.plot(fina, _senal_de_prueba(fina), "k-", lw=2, label="f(t)")
-    eje1.plot(t, y, "o", color="tab:blue", ms=4, label="nodos")
+    figura.add_trace(go.Scatter(x=fina, y=_senal_de_prueba(fina), mode="lines", name="f(t)",
+                                line=dict(color="black", width=2.5),
+                                hovertemplate="t=%{x:.3f}<br>f(t)=%{y:.4g}<extra></extra>"),
+                     row=1, col=1)
     for indice in range(n):
-        eje1.add_patch(plt.Polygon([[t[indice], 0], [t[indice], y[indice]],
-                                    [t[indice + 1], y[indice + 1]], [t[indice + 1], 0]],
-                                   closed=True, facecolor="tab:blue", alpha=0.25,
-                                   edgecolor="none"))
-    eje1.axhline(0, color="k", lw=0.6)
-    _estilo(eje1, f"1) Trapecio con n = {n}: une los nodos con rectas", "t", "f(t)")
-    eje1.legend(fontsize=8, loc="upper right")
+        figura.add_trace(go.Scatter(x=[t[indice], t[indice + 1]],
+                                    y=[y[indice], y[indice + 1]],
+                                    mode="lines", fill="tozeroy",
+                                    line=dict(color="rgba(31,119,180,0.8)", width=1.5),
+                                    fillcolor=_AZUL, showlegend=False, hoverinfo="skip"),
+                         row=1, col=1)
+    figura.add_trace(go.Scatter(x=t, y=y, mode="markers", name="nodos",
+                                marker=dict(color="#1f77b4", size=8),
+                                hovertemplate="t=%{x:.3f}<br>f(t)=%{y:.4g}<extra></extra>"),
+                     row=1, col=1)
+    _estilo(figura, 1, "t", "f(t)")
 
-    eje2.plot(fina, _senal_de_prueba(fina), "k-", lw=2, label="f(t)")
-    eje2.plot(t, y, "o", color="tab:green", ms=4, label="nodos")
+    figura.add_trace(go.Scatter(x=fina, y=_senal_de_prueba(fina), mode="lines", name="f(t)",
+                                line=dict(color="black", width=2.5), showlegend=False,
+                                hovertemplate="t=%{x:.3f}<br>f(t)=%{y:.4g}<extra></extra>"),
+                     row=2, col=1)
     for inicio in range(0, n, 2):
         xs = t[inicio:inicio + 3]
         if xs.size < 3:
             break
         coeficientes = np.polyfit(xs, _senal_de_prueba(xs), 2)
         tramo = np.linspace(xs[0], xs[-1], 40)
-        eje2.fill_between(tramo, 0, np.polyval(coeficientes, tramo),
-                          color="tab:green", alpha=0.25)
-        eje2.plot(tramo, np.polyval(coeficientes, tramo), color="tab:green", lw=1.5)
-    eje2.axhline(0, color="k", lw=0.6)
-    _estilo(eje2, f"2) Simpson 1/3 con los mismos nodos: une de tres en tres con parábolas",
-            "t", "f(t)")
-    eje2.legend(fontsize=8, loc="upper right")
+        figura.add_trace(go.Scatter(x=tramo, y=np.polyval(coeficientes, tramo),
+                                    mode="lines", fill="tozeroy",
+                                    line=dict(color="rgba(44,160,44,0.9)", width=2),
+                                    fillcolor=_VERDE, showlegend=False, hoverinfo="skip"),
+                         row=2, col=1)
+    figura.add_trace(go.Scatter(x=t, y=y, mode="markers", name="nodos",
+                                marker=dict(color="#2ca02c", size=8), showlegend=False,
+                                hovertemplate="t=%{x:.3f}<br>f(t)=%{y:.4g}<extra></extra>"),
+                     row=2, col=1)
+    _estilo(figura, 2, "t", "f(t)")
 
     mallas = (2, 4, 8, 16, 32, 64, 128)
     errores_trapecio, errores_simpson = [], []
     exacto = _integral_exacta(a, b)
-    from scipy.integrate import simpson
-
     for pasos in mallas:
         ts = np.linspace(a, b, pasos + 1)
         ys = _senal_de_prueba(ts)
         errores_trapecio.append(abs(float(np.trapezoid(ys, ts)) - exacto))
         errores_simpson.append(abs(float(simpson(ys, x=ts)) - exacto))
 
-    integral_trapecio = float(np.trapezoid(y, t))
-    integral_simpson = float(simpson(y, x=t))
-
     pendiente_t = _pendiente(np.array(mallas, dtype=float), np.array(errores_trapecio))
     pendiente_s = _pendiente(np.array(mallas, dtype=float), np.array(errores_simpson))
-    eje3.loglog(mallas, errores_trapecio, "bo-", ms=3,
-                label=f"trapecio (pendiente ≈ {pendiente_t:.2f})")
-    eje3.loglog(mallas, errores_simpson, "g^-", ms=3,
-                label=f"Simpson (pendiente ≈ {pendiente_s:.2f})")
-    _estilo(eje3, "3) Error al refinar: la diferencia entre los dos órdenes",
-            "número de intervalos", "error absoluto")
-    eje3.legend(fontsize=8, loc="lower left")
+    figura.add_trace(go.Scatter(x=list(mallas), y=errores_trapecio, mode="lines+markers",
+                                name=f"trapecio (pendiente ≈ {pendiente_t:.2f})",
+                                line=dict(color="#1f77b4"), marker=dict(size=6),
+                                hovertemplate="intervalos=%{x}<br>error=%{y:.3e}<extra></extra>"),
+                     row=3, col=1)
+    figura.add_trace(go.Scatter(x=list(mallas), y=errores_simpson, mode="lines+markers",
+                                name=f"Simpson (pendiente ≈ {pendiente_s:.2f})",
+                                line=dict(color="#2ca02c"),
+                                marker=dict(size=6, symbol="triangle-up"),
+                                hovertemplate="intervalos=%{x}<br>error=%{y:.3e}<extra></extra>"),
+                     row=3, col=1)
+    figura.update_xaxes(type="log", row=3, col=1)
+    figura.update_yaxes(type="log", row=3, col=1)
+    _estilo(figura, 3, "número de intervalos", "error absoluto")
 
-    figura.tight_layout()
-    plt.show()
+    _mostrar(figura)
 
+    integral_trapecio = float(np.trapezoid(y, t))
+    integral_simpson = float(simpson(y, x=t))
     mostrar(
         f"**Integral exacta** entre {a:g} y {b:g}: `{exacto:.6f}`\n\n"
         "| Método | Integral | Error |\n|---|---|---|\n"
@@ -564,14 +749,9 @@ def _lab_trapecio_simpson(datos: dict) -> dict:
 def _lab_ruido(datos: dict) -> dict:
     """Laboratorio de por qué derivar amplifica el ruido e integrar lo atenúa.
 
-    Es el contraste que cierra el tema. Con la **misma** señal medida, tres
-    paneles apilados:
-
-    1. la señal medida y la real;
-    2. su derivada numérica contra la derivada exacta: el ruido aparece
-       multiplicado y tapa la curva;
-    3. su integral acumulada contra la integral exacta: las dos se pegan, y el
-       error se queda pequeño.
+    Con la **misma** señal medida, tres paneles apilados: la señal y su ruido,
+    la derivada numérica contra la exacta, y la integral acumulada contra la
+    exacta.
 
     Args:
         datos: `a`, `b` y `ruido` (desviación estándar del sensor). La señal es
@@ -602,25 +782,43 @@ def _lab_ruido(datos: dict) -> dict:
     error_integral = float(np.sqrt(np.mean((integral - exacta_integral) ** 2)))
     ruido_medido = float(np.std(medida - real))
 
-    figura, (eje1, eje2, eje3) = plt.subplots(3, 1, figsize=(6.5, 11))
+    figura = _figura([
+        f"1) La señal y su ruido (σ = {ruido})",
+        "2) Derivar: el ruido se multiplica y tapa la curva",
+        "3) Integrar: las dos curvas se pegan",
+    ])
 
-    eje1.plot(t, medida, color="0.65", lw=0.8, label="señal medida")
-    eje1.plot(t, real, "k--", lw=1.6, label="señal real")
-    _estilo(eje1, f"1) La señal y su ruido (σ = {ruido})", "tiempo (s)", "f(t)")
-    eje1.legend(fontsize=8, loc="upper right")
+    figura.add_trace(go.Scatter(x=t, y=medida, mode="lines", name="señal medida",
+                                line=dict(color="rgba(140,140,140,0.6)", width=1),
+                                hovertemplate="t=%{x:.3f} s<br>medida=%{y:.5g}<extra></extra>"),
+                     row=1, col=1)
+    figura.add_trace(go.Scatter(x=t, y=real, mode="lines", name="señal real",
+                                line=dict(color="black", width=2, dash="dash"),
+                                hovertemplate="t=%{x:.3f} s<br>real=%{y:.5g}<extra></extra>"),
+                     row=1, col=1)
+    _estilo(figura, 1, "tiempo (s)", "f(t)")
 
-    eje2.plot(t, derivada, color="tab:red", lw=0.8, label="derivada de la señal medida")
-    eje2.plot(t, exacta_derivada, "k--", lw=1.6, label="derivada exacta")
-    _estilo(eje2, "2) Derivar: el ruido se multiplica y tapa la curva", "tiempo (s)", "f'(t)")
-    eje2.legend(fontsize=8, loc="upper right")
+    figura.add_trace(go.Scatter(x=t, y=derivada, mode="lines", name="derivada de la señal medida",
+                                line=dict(color="#d62728", width=1),
+                                hovertemplate="t=%{x:.3f} s<br>derivada=%{y:.5g}<extra></extra>"),
+                     row=2, col=1)
+    figura.add_trace(go.Scatter(x=t, y=exacta_derivada, mode="lines", name="derivada exacta",
+                                line=dict(color="black", width=2, dash="dash"),
+                                hovertemplate="t=%{x:.3f} s<br>exacta=%{y:.5g}<extra></extra>"),
+                     row=2, col=1)
+    _estilo(figura, 2, "tiempo (s)", "f'(t)")
 
-    eje3.plot(t, integral, "b-", lw=2, label="integral de la señal medida")
-    eje3.plot(t, exacta_integral, "k--", lw=1.6, label="integral exacta")
-    _estilo(eje3, "3) Integrar: las dos curvas se pegan", "tiempo (s)", "integral acumulada")
-    eje3.legend(fontsize=8, loc="upper left")
+    figura.add_trace(go.Scatter(x=t, y=integral, mode="lines", name="integral de la señal medida",
+                                line=dict(color="#1f77b4", width=2.5),
+                                hovertemplate="t=%{x:.3f} s<br>integral=%{y:.5g}<extra></extra>"),
+                     row=3, col=1)
+    figura.add_trace(go.Scatter(x=t, y=exacta_integral, mode="lines", name="integral exacta",
+                                line=dict(color="black", width=2, dash="dash"),
+                                hovertemplate="t=%{x:.3f} s<br>exacta=%{y:.5g}<extra></extra>"),
+                     row=3, col=1)
+    _estilo(figura, 3, "tiempo (s)", "integral acumulada")
 
-    figura.tight_layout()
-    plt.show()
+    _mostrar(figura)
 
     mostrar(
         f"**Ruido en la señal:** `{ruido_medido:.4f}` (desviación estándar de lo "

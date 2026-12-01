@@ -588,5 +588,45 @@ class TestPresentacion(unittest.TestCase):
         self.assertNotIn("p01_error_al_reducir_h", califica.RESPUESTAS)
 
 
+class TestLaboratoriosInteractivos(unittest.TestCase):
+    """Los laboratorios dibujan figuras de Plotly, no imágenes."""
+
+    CASOS = (
+        ("derivada_atras", None),
+        ("derivada_centrada", None),
+        ("filtrado", {"ventana": 7, "ruido": 0.02}),
+        ("rectangulos", None),
+        ("trapecio_simpson", {"n": 8}),
+        ("ruido", None),
+    )
+
+    def test_cada_laboratorio_produce_una_figura_de_tres_paneles(self):
+        import graficos
+
+        capturadas = []
+        with mock.patch.object(graficos, "hay_cuaderno", return_value=True), \
+             mock.patch.object(graficos.go.Figure, "show",
+                               lambda figura, *a, **k: capturadas.append(figura)):
+            for clave, ejemplo in self.CASOS:
+                with self.subTest(laboratorio=clave):
+                    graficos.laboratorio(clave, ejemplo)
+
+        self.assertEqual(len(capturadas), len(self.CASOS))
+        for figura in capturadas:
+            self.assertGreaterEqual(len(figura.data), 2, "una figura sin trazas no enseña nada")
+            titulos = [a.text for a in figura.layout.annotations if a.text]
+            self.assertGreaterEqual(len(titulos), 3, "faltan los títulos de los tres paneles")
+
+    def test_las_figuras_son_de_plotly_y_no_de_matplotlib(self):
+        import graficos
+        import plotly.graph_objects as go
+
+        capturadas = []
+        with mock.patch.object(graficos, "hay_cuaderno", return_value=True), \
+             mock.patch.object(go.Figure, "show", lambda figura, *a, **k: capturadas.append(figura)):
+            graficos.laboratorio("derivada_centrada")
+        self.assertIsInstance(capturadas[0], go.Figure)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
