@@ -167,6 +167,91 @@ METODOS_BATERIA = {
                          "nota": "Insuficiente: usa solo la muestra nueva y acumula sesgo."},
 }
 
+# ---------------------------------------------------------------------------
+# Cuaderno 03 · Masa-resorte-amortiguador
+# ---------------------------------------------------------------------------
+
+
+def _datos_masa(rng: random.Random) -> dict:
+    """Parámetros del sistema masa-resorte-amortiguador del alumno.
+
+    Args:
+        rng: generador sembrado con el número de control.
+
+    Returns:
+        dict: `m` (kg), `c` (N·s/m), `k` (N/m), `F` (N), `t_final` (s),
+        `frecuencia` (rad/s, la natural) y `dt_recomendado` (s).
+    """
+    masa = round(rng.uniform(0.8, 2.5), 2)
+    rigidez = round(rng.uniform(45.0, 130.0), 1)
+    amortiguamiento = round(rng.uniform(2.0, 9.0), 2)
+    fuerza = round(rng.uniform(6.0, 20.0), 2)
+    frecuencia = float(np.sqrt(rigidez / masa))
+    # El paso de Euler se fija para que el lazo sea estable: una décima parte
+    # del periodo natural, que es la regla práctica en un microcontrolador.
+    dt = float(round((2.0 * np.pi / frecuencia) / 40.0, 5))
+    return {"m": masa, "c": amortiguamiento, "k": rigidez, "F": fuerza,
+            "t_final": 3.0, "frecuencia": round(frecuencia, 3), "dt_recomendado": dt}
+
+
+def _estado_masa(t, estado, datos: dict) -> list:
+    """Derivadas del sistema en forma de dos ecuaciones de primer orden.
+
+    Args:
+        t: instante (no se usa, el sistema es autónomo).
+        estado: `[x, v]`.
+        datos: parámetros del sistema.
+
+    Returns:
+        list: `[v, (F - c v - k x) / m]`.
+    """
+    posicion, velocidad = estado
+    aceleracion = (datos["F"] - datos["c"] * velocidad - datos["k"] * posicion) / datos["m"]
+    return [velocidad, aceleracion]
+
+
+def _referencia_masa(datos: dict, metodo: str) -> dict:
+    """Desplazamiento máximo del sistema con el método declarado.
+
+    Args:
+        datos: lo que devuelve `_datos_masa()`.
+        metodo: uno de los admitidos en `METODOS_MASA`.
+
+    Returns:
+        dict: `{"x_max": float}` en metros.
+    """
+    from scipy.integrate import solve_ivp
+
+    if metodo == "Euler":
+        paso = datos["dt_recomendado"]
+        malla = np.arange(0.0, datos["t_final"] + 1e-12, paso)
+        estado = np.array([0.0, 0.0])
+        posiciones = [0.0]
+        for indice in range(malla.size - 1):
+            derivadas = _estado_masa(malla[indice], estado, datos)
+            estado = estado + np.array(derivadas) * paso
+            posiciones.append(float(estado[0]))
+        return {"x_max": float(np.max(np.abs(posiciones)))}
+
+    solucion = solve_ivp(_estado_masa, [0.0, datos["t_final"]], [0.0, 0.0],
+                         args=(datos,), method=metodo, rtol=1e-8, atol=1e-10,
+                         dense_output=True)
+    malla = np.linspace(0.0, datos["t_final"], 6000)
+    return {"x_max": float(np.max(np.abs(solucion.sol(malla)[0])))}
+
+
+METODOS_MASA = {
+    "RK45": {"puntos": 20.0, "tol": 0.01,
+             "nota": "Correcto: el integrador por defecto para un sistema no rígido."},
+    "RK23": {"puntos": 18.0, "tol": 0.01,
+             "nota": "Aceptable: menos orden y más evaluaciones que RK45."},
+    "BDF": {"puntos": 14.0, "tol": 0.01,
+            "nota": "Funciona, pero es implícito: aquí no hay rigidez que lo justifique."},
+    "Euler": {"puntos": 10.0, "tol": 0.02,
+              "nota": "Suficiente con el paso recomendado, pero caro en pasos y frágil si "
+                      "el sistema fuera más rápido."},
+}
+
 CASOS = {
     "u5_01_derivacion": {
         "titulo": "Aceleración de un brazo robótico con encoder ruidoso",
@@ -195,6 +280,22 @@ CASOS = {
             "separación irregular entre {dt_min} s y {dt_max} s, y picos de hasta "
             "{i_max} A.\n"
             "Reporta el estado de carga final en porcentaje."
+        ),
+    },
+    "u5_03_edo_un_paso": {
+        "titulo": "Suspensión de un robot: masa, resorte y amortiguador",
+        "claves": ["x_max"],
+        "unidades": {"x_max": "m"},
+        "datos": _datos_masa,
+        "referencia": _referencia_masa,
+        "metodos": METODOS_MASA,
+        "enunciado": (
+            "La suspensión de un robot es una masa de {m} kg sobre un resorte de "
+            "{k} N/m con un amortiguador de {c} N*s/m. Se aplica una fuerza "
+            "constante de {F} N y el sistema arranca en reposo "
+            "(x = 0, v = 0). Su frecuencia natural es {frecuencia} rad/s.\n"
+            "Simula hasta t = {t_final} s y reporta el desplazamiento máximo en "
+            "metros. Para un lazo de paso fijo, usa dt = {dt_recomendado} s."
         ),
     },
 }

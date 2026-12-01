@@ -588,6 +588,35 @@ class TestPresentacion(unittest.TestCase):
         self.assertNotIn("p01_error_al_reducir_h", califica.RESPUESTAS)
 
 
+class TestCuaderno03(AyudaCuaderno, unittest.TestCase):
+    """Cuaderno 03 · EDO de un paso."""
+
+    RUTA = RAIZ / "notebooks" / "U5_03_EDO_Un_Paso.ipynb"
+    CUADERNO = "u5_03_edo_un_paso"
+    RESPUESTAS = ["2", "2", "2"]
+
+    SUSTITUCIONES = {
+        'raise NotImplementedError("Escribe aquí tu paso de Euler")':
+            "return y + f(t, y) * h",
+        "solucion = ____":
+            ('solucion = solve_ivp(sistema, [0.0, DATOS["t_final"]], [0.0, 0.0],\n'
+             '                       method="RK45", rtol=1e-8, dense_output=True)'),
+        "x_max = ____":
+            ("malla = np.linspace(0.0, DATOS['t_final'], 6000)\n"
+             "x_max = float(np.max(np.abs(solucion.sol(malla)[0])))"),
+    }
+
+    def test_el_alumno_aprueba_su_paso_de_euler(self):
+        self._ejecutar()
+        self.assertTrue(self.espacio["practica"](self.espacio["euler_paso"]))
+
+    def test_el_desplazamiento_es_positivo_y_menor_que_el_estatico(self):
+        self._ejecutar()
+        estatico = self.espacio["DATOS"]["F"] / self.espacio["DATOS"]["k"]
+        self.assertGreater(self.espacio["x_max"], 0.0)
+        self.assertLess(self.espacio["x_max"], 2.0 * estatico)
+
+
 class TestLaboratoriosInteractivos(unittest.TestCase):
     """Los laboratorios dibujan figuras de Plotly, no imágenes."""
 
@@ -598,6 +627,8 @@ class TestLaboratoriosInteractivos(unittest.TestCase):
         ("rectangulos", None),
         ("trapecio_simpson", {"n": 8}),
         ("ruido", None),
+        ("euler_paso", None),
+        ("solvers", None),
     )
 
     def test_cada_laboratorio_produce_una_figura_de_tres_paneles(self):

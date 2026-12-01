@@ -1197,9 +1197,414 @@ pregunta(3)
     return cuaderno
 
 
+# ---------------------------------------------------------------------------
+# Cuaderno 03 · EDO de un paso
+# ---------------------------------------------------------------------------
+
+TITULO_03 = """
+# 🧮 Cuaderno 03 · Ecuaciones diferenciales de un paso
+
+Un motor que arranca, una suspensión que absorbe un bache, un tanque que se
+llena: todos se describen con una ecuación diferencial y todos se resuelven
+**avanzando paso a paso**. En este cuaderno vas a dar un paso de Euler con tus
+manos y con código, y a decidir qué integrador usar para el resto.
+
+> Las preguntas valen 20 puntos cada una y el caso vale 40. Las actividades a
+> mano no restan: son evidencia de que seguiste el procedimiento.
+"""
+
+INTRO_03 = """
+## 2.1 · Avanzar un paso y equivocarse poco
+
+Una EDO de primer orden dice cómo cambia una cantidad: $\\frac{\\mathrm{d}y}{\\mathrm{d}t} = f(t, y)$.
+Conocido el valor en $t_i$, el valor en $t_{i+1}$ se estima avanzando con una
+pendiente. La diferencia entre métodos está en **qué pendiente se usa**:
+
+- **Euler** usa la pendiente del punto de partida. Es la más barata y la más
+  burda: un solo cálculo por paso.
+- **Heun** promedia la pendiente del inicio con la del final, que estima con
+  Euler. Dos cálculos y un orden más.
+- **RK4** sondea cuatro pendientes dentro del paso y las combina con pesos.
+
+### Figura 25.9 · Heun, predictor y corrector
+
+![Figura 25.9](@FIGURAS@fig25_9_heun.png)
+
+*Qué muestra*: en el panel a) se predice con Euler hasta el final del intervalo
+y se evalúa ahí la pendiente otra vez; en el b) la recta definitiva usa el
+promedio de las dos.
+
+*Qué concluye*: con dos evaluaciones se gana un orden, y la corrección siempre
+va en la dirección de la curva real.
+
+*Qué limitación tiene*: el promedio sigue siendo una recta; si la solución se
+curva mucho dentro del paso, el error se nota.
+
+### Figura 25.15 · las cuatro pendientes de RK4
+
+![Figura 25.15](@FIGURAS@fig25_15_rk4.png)
+
+*Qué muestra*: cuatro pendientes de sondeo, $k_1$ al inicio, $k_2$ y $k_3$ en el
+punto medio, $k_4$ al final, y la pendiente efectiva $(k_1+2k_2+2k_3+k_4)/6$.
+
+*Qué concluye*: sondeando el interior del paso se consigue un error de orden
+cuatro sin derivar la función.
+
+*Qué limitación tiene*: cuatro evaluaciones por paso, y el costo se nota cuando
+cada evaluación es cara.
+
+| Si necesitas… | Usa | Porque |
+|---|---|---|
+| Correr en un microcontrolador | Euler | Un cálculo por paso y paso fijo |
+| Un resultado que se va a reportar | RK4 o el solver | El error de Euler se acumula |
+| No sabes si el sistema es difícil | el solver | Elige el paso solo |
+"""
+
+TEORIA_03 = """
+## 3.1 · Euler y el lazo de control
+
+Euler, ecuación (25.2) del libro:
+
+$$
+y_{i+1} = y_i + f(t_i, y_i)\\, h
+$$
+
+Con datos no hay magia: se evalúa la pendiente en el punto donde estás y se
+avanza $h$ en esa dirección. Su error local es $O(h^2)$, pero al sumar muchos
+pasos el error del resultado es $O(h)$: por eso se dice que es de **primer
+orden**.
+
+Es el método que corre en un lazo de control porque cabe en una línea y usa un
+solo cálculo de la pendiente. Su precio es que hay que elegir el paso a mano: si
+es grande, el resultado se va; si es chico, el lazo no alcanza a terminar.
+
+**Lo que se te pide**: escribir un solo paso. La función recibe la pendiente, el
+instante, el valor actual y el paso, y devuelve el valor siguiente. El bucle lo
+escribe el cuaderno del caso.
+"""
+
+CONTRATO_03 = """
+### 3.3 · Programa un paso de Euler
+
+Completa la función de la celda siguiente **sin cambiar su nombre ni sus
+parámetros**. Después ejecútala con `practica(...)`: se compara con la referencia
+en dos casos del libro y en tu propio caso sembrado con tu número de control.
+
+- **Entra**: `f` (la pendiente, una función de `t` e `y`), `t` (instante actual),
+  `y` (valor actual) y `h` (tamaño del paso).
+- **Sale**: un `float` con el valor en `t + h`.
+- **Casos raros**: si el paso no es positivo, la función debe avisar con
+  `ValueError`.
+
+<details><summary>Pista 1 · dónde está en el libro</summary>
+
+Es la ecuación (25.2), la primera del capítulo 25.
+
+</details>
+
+<details><summary>Pista 2 · qué forma tiene la respuesta</summary>
+
+No hay bucle: es **un** paso. El valor nuevo es el actual más la pendiente
+evaluada en el punto actual, multiplicada por el paso.
+
+</details>
+
+<details><summary>Pista 3 · qué propiedad del problema mirar</summary>
+
+Si la pendiente es cero, el valor no debe cambiar. Si el paso es el doble, el
+cambio también debe ser el doble: la fórmula es lineal en `h`.
+
+</details>
+"""
+
+OBSERVA_03 = """
+### 3.4 · Qué observar en el laboratorio de un paso
+
+1. **Panel 1.** La recta de Euler sale del punto inicial con la pendiente de
+   ahí y no se dobla. La curva exacta sí: por eso, al final del intervalo, los
+   dos valores están separados. Esa separación **es** el error del método.
+2. **Panel 2.** Con el mismo paso, Heun queda mucho más cerca y RK4 casi
+   encima. Los tres usan la misma información: la función de pendiente.
+3. **Panel 3.** Es la prueba de los órdenes. Al reducir el paso a la mitad,
+   Euler divide su error entre 2, Heun entre 4 y RK4 entre 16. En escala
+   logarítmica son tres rectas de pendiente 1, 2 y 4.
+
+> **Cuidado con la lectura.** El panel 3 mide el error de **un** paso. El error
+> del resultado final, después de muchos pasos, baja un orden menos: es la
+> pregunta 1 de este cuaderno.
+"""
+
+CATALOGO_03 = """
+## 4.1 · Lo que no se programa, pero sí se elige
+
+Ya tienes un paso de Euler. Los demás métodos del capítulo 25 y los integradores
+de la librería no se escriben a mano: se configuran. Lo que hay que saber es cuál
+pedir y qué cuesta cada uno.
+
+- **Heun** (ecuaciones 25.15 y 25.16). Predictor con Euler y corrección con el
+  promedio de pendientes. Dos evaluaciones por paso, error de segundo orden.
+- **Punto medio** (ecuación 25.27). Sondea en el centro del intervalo en vez del
+  final. Igual orden que Heun, una evaluación menos de corrección.
+- **RK4** (ecuación 25.40). Cuatro sondeos y error de cuarto orden. Es el
+  equilibrio entre trabajo y precisión para sistemas no rígidos.
+- **Los integradores de la librería** eligen el paso solos, comparando el error
+  estimado con la tolerancia que se les da. Por eso hay que pasarles `rtol`.
+- **El paso fijo es una decisión de ingeniería**, no un detalle: en un lazo de
+  control el paso lo impone el reloj del microcontrolador.
+
+## 4.2 · Cómo se llaman en Python y en MATLAB
+
+| Necesitas | Python | MATLAB |
+|---|---|---|
+| Un paso de Euler | `y + f(t, y) * h` | `y + f(t,y)*h` |
+| Un paso de Heun | a mano, con dos evaluaciones | a mano |
+| Un paso de RK4 | a mano, con cuatro evaluaciones | a mano |
+| Resolver el PVI completo | `solve_ivp(f, [t0, tf], [y0], method="RK45")` | `ode45(@f, [t0 tf], y0)` |
+| Controlar la tolerancia | `rtol=1e-6, atol=1e-9` | `odeset('RelTol', 1e-6)` |
+| Guardar la solución en instantes fijos | `t_eval=` | `odeset('Refine')` |
+| Contar el trabajo | `sol.nfev` | `odeset('Stats', 'on')` |
+| Interfaz antigua | `scipy.integrate.odeint(f, y0, t)` | `ode45` |
+"""
+
+EJEMPLOS_MD_03 = """
+### 4.3 · Cada opción, con su documentación
+
+| Opción | Documentación | Qué recibe |
+|---|---|---|
+| `solve_ivp(f, [t0, tf], [y0])` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | la pendiente, el intervalo y el estado inicial |
+| `method="RK45"` | [SciPy: métodos de solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | el integrador por defecto: no rígido, paso adaptativo |
+| `method="RK23"` | lo mismo | menos orden, más evaluaciones |
+| `odeint(f, y0, t)` | [SciPy: odeint](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.odeint.html) | interfaz antigua, sin control del método |
+| `ode45(@f, [t0 tf], y0)` | [MATLAB: ode45](https://www.mathworks.com/help/matlab/ref/ode45.html) | el equivalente en MATLAB |
+| `odeset(...)` | [MATLAB: odeset](https://www.mathworks.com/help/matlab/ref/odeset.html) | tolerancias y estadísticas |
+
+La celda siguiente resuelve el **mismo** problema con un paso de Euler, con
+`solve_ivp` y con la solución exacta. Los valores son fijos: sirven para
+comprobar que entendiste la llamada, no para tu caso.
+"""
+
+EJEMPLOS_03 = '''
+#@title 🧰 4.3 · Las tres formas de resolver el mismo problema
+import numpy as np
+from scipy.integrate import solve_ivp
+
+# y' = 4 e^(0.8 t) - 0.5 y,  y(0) = 2  (ejemplo 25.5 del libro)
+f = lambda t, y: 4 * np.exp(0.8 * t) - 0.5 * y
+
+# La solución exacta, para comparar
+exacta = lambda t: (4 / 1.3) * (np.exp(0.8 * t) - np.exp(-0.5 * t)) + 2 * np.exp(-0.5 * t)
+
+# 1) Un paso de Euler, escrito a mano
+t0, y0, h = 0.0, 2.0, 1.0
+print(f"exacta en t=1        {exacta(1.0):.6f}")
+print(f"un paso de Euler     {y0 + f(t0, y0) * h:.6f}")
+
+# 2) El PVI completo con el integrador: devuelve instantes y estados
+solucion = solve_ivp(f, [0.0, 1.0], [2.0], method="RK45", t_eval=[1.0], rtol=1e-8)
+print(f"solve_ivp RK45       {solucion.y[0][-1]:.6f}   ({solucion.nfev} evaluaciones)")
+
+# 3) La solución en instantes fijos: t_eval decide dónde queda guardada
+solucion = solve_ivp(f, [0.0, 1.0], [2.0], method="RK45", t_eval=np.linspace(0, 1, 5))
+print("instantes guardados:", np.round(solucion.t, 2))
+print("valores            :", np.round(solucion.y[0], 4))
+
+# Cambia method a "RK23" y compara: mismo resultado, más evaluaciones.
+'''
+
+CONFIGURA_03 = '''
+#@title 🔧 4.4 · Configúralo tú (no lo programes)
+# Cambia el paso de Euler y vuelve a ejecutar: la trayectoria gris se separa o se
+# pega a la exacta, y el panel 3 cambia el número de evaluaciones.
+PASO = 0.05          # paso fijo de Euler, en segundos
+COMPARACION = laboratorio("solvers", {"paso": PASO})
+'''
+
+OBSERVA_SOLVERS_03 = """
+### 4.5 · Qué observar en el laboratorio de los integradores
+
+1. **Panel 1.** Euler con paso fijo se separa de la solución exacta y no vuelve.
+   RK23 y RK45 se pegan tanto que parecen la misma línea.
+2. **Panel 2.** El error en escala logarítmica. El de Euler crece con el tiempo
+   —se acumula— mientras el de los otros dos se queda plano en valores
+   diminutos.
+3. **Panel 3.** El costo: cuántas veces se evaluó la pendiente. Es el número que
+   permite comparar de verdad.
+
+> **La decisión.** Con 80 evaluaciones, Euler comete un error de casi una unidad
+> y RK45 comete un error de una diezmilésima. Cuesta lo mismo y no es lo mismo.
+> Ese es el argumento completo para elegir un integrador y no escribir el bucle.
+"""
+
+CASO_03 = """
+## 5.1 · Caso de ingeniería: la suspensión de un robot
+
+Una masa sobre un resorte con amortiguador recibe una fuerza constante. La
+ecuación es de **segundo** orden, así que hay que convertirla en un sistema de
+dos ecuaciones de primer orden antes de integrarla.
+
+Ejecuta la celda siguiente: te da **tus** parámetros (masa, rigidez,
+amortiguamiento y fuerza) y la lista de métodos admitidos con lo que vale cada
+uno. Elige tú.
+
+<details><summary>Pista 1 · por dónde empezar</summary>
+
+Introduce la velocidad como segunda incógnita. El estado pasa a ser `[x, v]` y
+la aceleración se despeja de la ecuación del sistema.
+
+</details>
+
+<details><summary>Pista 2 · qué forma tiene la respuesta</summary>
+
+Un solo número, el desplazamiento máximo en metros y en valor absoluto, dentro
+de un diccionario con la clave `"x_max"`.
+
+</details>
+
+<details><summary>Pista 3 · qué propiedad del problema mirar</summary>
+
+`solve_ivp` devuelve `sol.t` y `sol.y`: una fila por incógnita. La posición es la
+fila 0. Si eliges Euler, el paso está en el enunciado y el bucle lo escribes tú.
+
+</details>
+"""
+
+ESQUELETO_03 = """
+### 5.1.1 · Tu solución
+
+Completa los huecos. La ecuación del sistema y el vector de estado ya están
+escritos; lo que falta es tu integración.
+"""
+
+CODIGO_CASO_03 = '''
+#@title 🛠️ 5.1.1 · Solución del caso
+import numpy as np
+from scipy.integrate import solve_ivp
+
+DATOS = CASO["datos"]
+m, c, k, F = DATOS["m"], DATOS["c"], DATOS["k"], DATOS["F"]
+
+
+def sistema(t, estado):
+    """Derivadas del sistema: [velocidad, aceleración]."""
+    x, v = estado
+    return [v, (F - c * v - k * x) / m]
+
+
+# Paso 1: resuelve el PVI con el integrador. El estado inicial es [0, 0].
+solucion = ____
+
+# Paso 2: la posición es la fila 0 de solucion.y; reporta su máximo absoluto.
+x_max = ____
+
+print(f"Desplazamiento máximo: {x_max:.5f} m")
+print(f"Evaluaciones: {solucion.nfev}")
+'''
+
+REVISA_03 = '''
+#@title ✅ 5.1.2 · Revisar el caso
+# Declara el método que usaste y entrega tu número.
+VEREDICTO = caso_revisar(metodo="RK45", resultados={"x_max": x_max})
+'''
+
+CIERRE_MD_03 = """
+## 6 · Cierre
+
+`calificar()` suma tus tres preguntas y el caso, y normaliza a 100. El resultado
+queda en `NOTA` y `TOPE`, por si quieres consultarlo después.
+
+`enviar()` manda el resultado al backend del curso y `consultar_calificacion()`
+te dice lo que quedó guardado. Sin conexión, `enviar()` avisa y no falla.
+
+Si te quedó duda de algún método que no programaste, la
+[guía de EDO de un paso](@DOCS@guias/catalogo_03_edo_un_paso.md) tiene la tabla
+de decisión y los nombres en Python y en MATLAB.
+"""
+
+
+def cuaderno_03():
+    """Arma el cuaderno U5_03 completo."""
+    cuaderno = _nuevo("EDO de un paso")
+    celdas = [
+        _md(_rellena(TITULO_03)),
+        _py(_entorno("u5_03_edo_un_paso")),
+        _py(CUENTA),
+        _md(_rellena(INTRO_03)),
+        _py("""
+#@title 🧪 2.2 · Pregunta 1
+pregunta(1)
+"""),
+        _md(TEORIA_03),
+        _py("""
+#@title ✍️ 3.2 · Tu ejercicio a mano
+MANO = mano_enunciado("euler_paso")
+"""),
+        _py("""
+#@title ✍️ 3.2 · Comprueba tu resultado
+# Escribe aquí el número que calculaste (con 4 decimales).
+ACIERTO = mano_comprueba("euler_paso", 0.0)
+"""),
+        _md(CONTRATO_03),
+        _py('''
+#@title 💻 3.3 · Programa un paso de Euler
+def euler_paso(f, t, y, h):
+    """Un paso del método de Euler.
+
+    Args:
+        f: función f(t, y) que devuelve la pendiente.
+        t: instante actual.
+        y: valor actual de la solución.
+        h: tamaño del paso, positivo.
+
+    Returns:
+        float: el valor estimado en t + h.
+
+    Raises:
+        ValueError: si h no es positivo.
+    """
+    raise NotImplementedError("Escribe aquí tu paso de Euler")
+'''),
+        _py("""
+#@title ▶️ 3.3 · Compárala con la referencia
+APROBADA_EULER = practica(euler_paso)
+"""),
+        _py("""
+#@title 📊 3.4 · Laboratorio de un paso
+UN_PASO = laboratorio("euler_paso")
+"""),
+        _md(OBSERVA_03),
+        _py("""
+#@title 🧪 3.5 · Pregunta 2
+pregunta(2)
+"""),
+        _md(_rellena(CATALOGO_03)),
+        _md(_rellena(EJEMPLOS_MD_03)),
+        _py(EJEMPLOS_03),
+        _py(CONFIGURA_03),
+        _md(OBSERVA_SOLVERS_03),
+        _md(CASO_03),
+        _py("""
+#@title 🏭 5.1 · Tus datos y los métodos admitidos
+CASO = caso()
+"""),
+        _md(ESQUELETO_03),
+        _py(CODIGO_CASO_03),
+        _py(REVISA_03),
+        _py("""
+#@title 🧪 5.1.3 · Pregunta 3
+pregunta(3)
+"""),
+        _md(_rellena(CIERRE_MD_03)),
+    ]
+    celdas.extend(_preguntas_del_cierre())
+    cuaderno["cells"] = celdas
+    marcar(cuaderno)
+    return cuaderno
+
+
 CUADERNOS = {
     "01": ("U5_01_Derivacion_Numerica.ipynb", cuaderno_01),
     "02": ("U5_02_Integracion_Numerica.ipynb", cuaderno_02),
+    "03": ("U5_03_EDO_Un_Paso.ipynb", cuaderno_03),
 }
 
 
