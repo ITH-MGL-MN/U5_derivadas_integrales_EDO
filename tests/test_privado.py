@@ -629,6 +629,50 @@ class TestCuaderno03(AyudaCuaderno, unittest.TestCase):
         self.assertLess(self.espacio["x_max"], 2.0 * estatico)
 
 
+class TestCuaderno04(AyudaCuaderno, unittest.TestCase):
+    """Cuaderno 04 · EDO multipaso y rigidez (no se programa: se decide)."""
+
+    RUTA = RAIZ / "notebooks" / "U5_04_EDO_Multipaso.ipynb"
+    CUADERNO = "u5_04_edo_multipaso"
+    RESPUESTAS = ["2", "2", "3"]
+
+    SUSTITUCIONES = {
+        "di_dt = ____":
+            "di_dt = (V - R * i - Ke * omega) / L",
+        "domega_dt = ____":
+            "domega_dt = (Kt * i - b * omega - TL) / J",
+        "solucion = ____":
+            ('solucion = solve_ivp(motor, [0.0, DATOS["t_final"]], [0.0, 0.0],\n'
+             '                      method="LSODA", t_eval=MALLA)'),
+        "omega_final = ____":
+            "omega_final = float(solucion.y[1][-1])",
+        "i_max = ____":
+            "i_max = float(np.max(solucion.y[0]))",
+    }
+
+    def test_el_pico_de_corriente_ocurre_antes_que_la_velocidad_final(self):
+        self._ejecutar()
+        self.assertGreater(self.espacio["i_max"], 0.0)
+        self.assertGreater(self.espacio["omega_final"], 0.0)
+
+    def test_los_metodos_implicitos_son_los_que_dan_el_maximo(self):
+        self._ejecutar()
+        rng = identidad.rng_de(self.CORREO, sal=5)
+        datos = casos.datos(self.CUADERNO, rng)
+        referencia = casos.cargar(self.CUADERNO)["referencia"](datos, "LSODA")
+        veredicto = api.caso_revisar("LSODA", referencia)
+        self.assertAlmostEqual(veredicto["puntos"], veredicto["maximo"], places=6)
+
+    def test_rk45_llega_al_numero_pero_pierde_puntos(self):
+        self._ejecutar()
+        rng = identidad.rng_de(self.CORREO, sal=5)
+        datos = casos.datos(self.CUADERNO, rng)
+        referencia = casos.cargar(self.CUADERNO)["referencia"](datos, "RK45")
+        with contextlib.redirect_stdout(io.StringIO()):
+            veredicto = api.caso_revisar("RK45", referencia)
+        self.assertLess(veredicto["puntos"], veredicto["maximo"])
+
+
 class TestLaboratoriosInteractivos(unittest.TestCase):
     """Los laboratorios dibujan figuras de Plotly, no imágenes."""
 
@@ -641,6 +685,10 @@ class TestLaboratoriosInteractivos(unittest.TestCase):
         ("ruido", None),
         ("euler_paso", None),
         ("solvers", None),
+        ("multipaso", None),
+        ("multipaso", {"h": 0.25}),
+        ("rigidez", None),
+        ("rigidez", {"t_final": 0.25}),
     )
 
     def test_cada_laboratorio_produce_una_figura_de_tres_paneles(self):

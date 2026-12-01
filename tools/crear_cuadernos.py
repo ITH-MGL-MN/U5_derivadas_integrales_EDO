@@ -964,7 +964,7 @@ from scipy import integrate
 
 # Función de prueba y sus nueve muestras en [0, 2]
 f = lambda x: 2 + 1.5 * x - 0.4 * x**2 + np.exp(-x)
-x = np.linspace(0.0, 2.0, 9)
+x = np.linspace(0.0, 2.0, 9)    # 9 muestras equiespaciadas en [0, 2]
 y = f(x)
 
 # El valor exacto, para comparar (la primitiva, calculada a mano)
@@ -1705,10 +1705,574 @@ pregunta(3)
     return cuaderno
 
 
+# ---------------------------------------------------------------------------
+# Cuaderno 04 · EDO multipaso y rigidez
+# ---------------------------------------------------------------------------
+
+TITULO_04 = """
+# 🔁 Cuaderno 04 · EDO multipaso y rigidez
+
+Este cuaderno **no se programa**: se decide. Los métodos multipaso y los
+integradores para sistemas rígidos ya están escritos y probados en cualquier
+librería; lo que hay que saber es cuál pedir y cuánto te va a costar.
+
+Al terminar vas a poder:
+
+1. Explicar por qué un multipaso gasta menos evaluaciones y por qué no desplazó
+   a los métodos de un paso.
+2. Reconocer un **sistema rígido** mirando sus dos escalas de tiempo.
+3. Elegir el integrador correcto para él y justificarlo con números.
+
+**Lo que se califica**: tres preguntas de 20 puntos y el caso de ingeniería de
+40. Los pesos los reparte `calificar()` al final.
+"""
+
+INTRO_04 = r"""
+## 2.1 · Por qué existen los multipaso
+
+Todos los métodos que viste hasta ahora son de **un paso**: para calcular el
+valor en $t_{i+1}$ miran solo lo que pasa entre $t_i$ y $t_{i+1}$. Euler evalúa
+la pendiente al inicio, Heun la evalúa al inicio y al final, RK4 la evalúa
+cuatro veces dentro del intervalo. Ninguno necesita acordarse de $t_{i-1}$.
+
+Un método **multipaso** hace lo contrario: se apoya en lo que ya calculó. Para
+avanzar hasta $t_{i+1}$ combina las pendientes de los últimos nodos:
+
+$$y_{i+1} = y_i + h\left(\beta_0 f_i + \beta_1 f_{i-1} + \beta_2 f_{i-2} + \cdots\right)$$
+
+Las pendientes de los nodos viejos ya están calculadas: no cuestan nada. Por eso
+un multipaso alcanza un orden alto con **una sola evaluación nueva por paso**,
+mientras RK4 necesita cuatro. El precio es que arrastra historia, y al empezar
+no la tiene.
+
+### Figura 26.6 · la idea del multipaso
+
+![Figura 26.6](@FIGURAS@fig26_6_multipaso.png)
+
+*Qué muestra*: tres paneles a), b) y c) de la misma curva, con los nodos ya
+conocidos marcados con un círculo y un punto marcado con × que hay que estimar.
+El rótulo "Interpolación" señala el nodo que se obtiene combinando a sus vecinos.
+
+*Qué concluye*: lo que cambia entre un método y otro es **cuántos nodos
+anteriores usa y con qué pesos los combina**. Con más nodos, el mismo tramo de
+curva se describe con más información y el error baja sin evaluar la función de
+nuevo.
+
+*Qué limitación tiene*: la figura no trae escala ni fórmula. Enseña cómo se
+elige la información, no cuánto se gana; eso se mide con números, y se mide más
+abajo.
+
+### El otro problema del capítulo: la rigidez
+
+Hay ecuaciones que no fallan por falta de orden sino por tener **dos ritmos
+dentro del mismo sistema**: una parte que cambia en microsegundos y otra que
+tarda segundos. Ahí el método explícito no puede dar pasos grandes aunque la
+solución se vea lenta, porque se inestabiliza. Eso es la rigidez, y es el tema
+de la sección 4.
+
+| Si el problema es… | Lo que decide |
+|---|---|
+| Suave y sin escalas muy distintas | el orden: RK4 o un integrador adaptativo |
+| Con muchas evaluaciones que evitar | el ahorro: multipaso |
+| Con dos ritmos muy distintos | la estabilidad: integrador implícito |
+"""
+
+MULTIPASO_MD_04 = r"""
+## 3.1 · Adams-Bashforth y Adams-Moulton
+
+La familia de **Adams-Bashforth** es explícita: el valor nuevo se calcula con
+las pendientes de los nodos anteriores. La de **Adams-Moulton** es implícita:
+usa también la pendiente del nodo que se está calculando.
+
+Con dos nodos, Adams-Bashforth (segundo orden) es:
+
+$$y_{i+1} = y_i + \frac{h}{2}\left(3f_i - f_{i-1}\right)$$
+
+Con cuatro nodos (cuarto orden, ecuación 26.44 del libro) es:
+
+$$y_{i+1} = y_i + \frac{h}{24}\left(55f_i - 59f_{i-1} + 37f_{i-2} - 9f_{i-3}\right)$$
+
+El corrector de Adams-Moulton de cuatro nodos (ecuación 26.45), que usa la
+pendiente nueva, es:
+
+$$y_{i+1} = y_i + \frac{h}{24}\left(9f_{i+1} + 19f_i - 5f_{i-1} + f_{i-2}\right)$$
+
+El corrector es implícito: $f_{i+1}$ depende de $y_{i+1}$, que es lo que se
+quiere calcular. La salida práctica es no iterar: se **predice** con
+Adams-Bashforth y se **corrige** una sola vez con Adams-Moulton usando la
+pendiente del valor predicho. Eso se llama predictor-corrector, cuesta dos
+evaluaciones nuevas por paso y gana un orden de precisión frente a Bashforth
+solo.
+
+**Lo que cuesta cada uno.** Todos usan el mismo $h$; la diferencia está en
+cuántas veces se evalúa la pendiente:
+
+| Método | Orden global | Evaluaciones nuevas por paso | Para arrancar |
+|---|---|---|---|
+| Euler | 1 | 1 | — |
+| Adams-Bashforth 2 nodos | 2 | 1 | 1 paso de otro método |
+| Adams-Bashforth 3 nodos | 3 | 1 | 2 pasos |
+| Adams-Bashforth 4 nodos | 4 | 1 | 3 pasos |
+| Adams-Bashforth 4 + corrector | 4 | 2 | 3 pasos |
+| RK4 | 4 | 4 | — |
+
+**El problema del arranque.** En $t_0$ solo hay un valor: la condición inicial.
+Un método de cuatro nodos necesita cuatro. Se resuelve sembrando los primeros
+pasos con un método de un paso (RK4 con el mismo $h$, que es lo habitual) y
+guardando las pendientes conforme se calculan. Ese arranque cuesta evaluaciones
+y, peor, obliga a volver a sembrar cada vez que el paso cambia: por eso los
+integradores adaptativos prefieren métodos de un paso, o cargan con la
+administración de la historia como hace `ode113` en MATLAB.
+"""
+
+TABLA_04 = """
+## 3.2 · Cómo se llaman en Python y en MATLAB
+
+| Necesitas | Python (`scipy.integrate`) | MATLAB |
+|---|---|---|
+| Un paso de Adams-Bashforth | a mano: las pendientes guardadas en un arreglo y los coeficientes de arriba | igual |
+| Un paso de predictor-corrector | a mano: predecir, evaluar y corregir una vez | igual |
+| Un multipaso ya hecho, de orden y paso variables | no hay nombre propio: `solve_ivp(method="BDF")` es multipaso, pero implícito | `ode113` (Adams-Bashforth-Moulton) |
+| Un integrador adaptativo de un paso | `solve_ivp(method="RK45")` | `ode45` |
+| Contar el trabajo | `sol.nfev` | `odeset('Stats', 'on')` |
+
+En Python no existe un Adams-Bashforth listo para usar, y no es un descuido: los
+integradores serios que se usan en la práctica son adaptativos, y ahí el
+multipaso explícito pierde contra un Runge-Kutta con control de paso. Escribirlo
+a mano sirve para entender el ahorro; para entregar un resultado, se usa el
+solver.
+"""
+
+EJEMPLOS_MD_04 = """
+### 3.3 · Cada opción, con su documentación
+
+| Opción | Documentación | Qué recibe |
+|---|---|---|
+| `solve_ivp(..., method="BDF")` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | un multipaso implícito de orden variable: para sistemas rígidos |
+| `solve_ivp(..., method="LSODA")` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | cambia solo entre Adams (no rígido) y BDF (rígido) |
+| `solve_ivp(..., method="Radau")` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | Runge-Kutta implícito de orden 5: caro por paso, muy estable |
+| `sol.nfev` | [SciPy: clase OdeResult](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | cuántas veces se evaluó la pendiente: la factura |
+| `ode113(@f, [t0 tf], y0)` | [MATLAB: ode113](https://www.mathworks.com/help/matlab/ref/ode113.html) | el multipaso de orden variable de MATLAB |
+| `odeset(...)` | [MATLAB: odeset](https://www.mathworks.com/help/matlab/ref/odeset.html) | tolerancias, estadísticas y eventos |
+
+La celda siguiente hace la cuenta con valores fijos: el mismo problema que el
+laboratorio, resuelto con un paso de $h = 0.5$, para que veas de dónde salen los
+coeficientes y cuánto se ahorra. Los valores son fijos a propósito; no son tu
+caso.
+"""
+
+EJEMPLOS_04 = r'''
+#@title 📋 3.3 · La cuenta con valores fijos
+import numpy as np
+
+
+def f(t, y):
+    return 4.0 * np.exp(0.8 * t) - 0.5 * y
+
+
+def exacta(t):
+    return (4.0 / 1.3) * (np.exp(0.8 * t) - np.exp(-0.5 * t)) + 2.0 * np.exp(-0.5 * t)
+
+
+H = 0.5
+T_FINAL = 4.0
+N = int(round(T_FINAL / H))
+t = np.linspace(0.0, T_FINAL, N + 1)
+
+# --- Arranque con RK4: guarda en p[] la pendiente de cada nodo ya conocido ----
+y = np.zeros(N + 1)
+y[0] = 2.0
+p = np.zeros(N + 1)
+for i in range(3):
+    k1 = f(t[i], y[i])
+    k2 = f(t[i] + H / 2, y[i] + k1 * H / 2)
+    k3 = f(t[i] + H / 2, y[i] + k2 * H / 2)
+    k4 = f(t[i] + H, y[i] + k3 * H)
+    y[i + 1] = y[i] + (k1 + 2 * k2 + 2 * k3 + k4) * H / 6
+    p[i] = k1
+p[3] = f(t[3], y[3])                 # el nodo que falta, una evaluación
+
+print("Nodos del arranque (t, y, pendiente):")
+for i in range(4):
+    print(f"  t = {t[i]:.1f}   y = {y[i]:9.5f}   f = {p[i]:9.5f}")
+
+# --- Un paso de Adams-Bashforth de 4 nodos, con los números a la vista -------
+paso = H * (55 * p[3] - 59 * p[2] + 37 * p[1] - 9 * p[0]) / 24
+print()
+print("Un paso de AB4 desde t = 1.5 hasta t = 2.0:")
+print(f"  h*(55*f3 - 59*f2 + 37*f1 - 9*f0)/24 = {paso:.5f}")
+print(f"  y(2.0) estimada = {y[3]:.5f} + {paso:.5f} = {y[3] + paso:.5f}")
+print(f"  y(2.0) exacta   = {exacta(2.0):.5f}")
+
+# --- El intervalo completo con AB2 y con AB4 --------------------------------
+for nodos in (2, 4):
+    yb = np.zeros(N + 1)
+    yb[0] = 2.0
+    pb = np.zeros(N + 1)
+    arranque = nodos - 1
+    for i in range(arranque):
+        k1 = f(t[i], yb[i])
+        k2 = f(t[i] + H / 2, yb[i] + k1 * H / 2)
+        k3 = f(t[i] + H / 2, yb[i] + k2 * H / 2)
+        k4 = f(t[i] + H, yb[i] + k3 * H)
+        yb[i + 1] = yb[i] + (k1 + 2 * k2 + 2 * k3 + k4) * H / 6
+        pb[i] = k1
+    pb[arranque] = f(t[arranque], yb[arranque])
+    for i in range(arranque, N):
+        if nodos == 2:
+            yb[i + 1] = yb[i] + H * (3 * pb[i] - pb[i - 1]) / 2
+        else:
+            yb[i + 1] = yb[i] + H * (55 * pb[i] - 59 * pb[i - 1]
+                                     + 37 * pb[i - 2] - 9 * pb[i - 3]) / 24
+        pb[i + 1] = f(t[i + 1], yb[i + 1])
+    print(f"AB{nodos}: y(4) = {yb[-1]:9.5f}   error = {abs(yb[-1] - exacta(T_FINAL)):.3e}")
+
+print(f"exacta: y(4) = {exacta(T_FINAL):9.5f}")
+
+CUENTA_FIJA = {"y_2_0": float(y[3] + paso), "exacta_2_0": float(exacta(2.0))}
+'''
+
+CONFIGURA_04 = '''
+#@title 📊 3.4 · Laboratorio de multipaso
+# Cambia el paso y vuelve a ejecutar: con la mitad del paso, cada método divide
+# su error, y el panel 3 se mueve hacia abajo y a la izquierda.
+PASO = 0.5
+MULTIPASO = laboratorio("multipaso", {"h": PASO})
+'''
+
+OBSERVA_04 = """
+### 3.4 · Qué observar en el laboratorio de multipaso
+
+1. **Panel 1.** Con el mismo paso, todas las curvas se parecen. La de Euler es
+   la que se separa; con AB4 y con AB4 más corrector hay que ampliar para ver la
+   diferencia.
+2. **Panel 2.** El error a lo largo del tiempo. Euler abre la brecha desde el
+   principio y no la cierra. Los multipaso crecen poco, pero arrastran el error
+   del arranque: mira los primeros pasos, donde el método todavía no tiene
+   historia.
+3. **Panel 3.** El par que decide: error final contra evaluaciones. Ahí se ve el
+   argumento completo del capítulo: por el mismo trabajo, AB4 llega mucho más
+   abajo que Euler, y con un tercio de las evaluaciones de RK4.
+
+> **La lectura de ingeniería.** Si el paso es fijo y el problema es suave, el
+> multipaso gana. Si el paso tiene que adaptarse —que es lo normal cuando no
+> conoces la escala del problema— el multipaso se complica y el método de un
+> paso con control de error recupera la delantera.
+"""
+
+RIGIDEZ_MD_04 = r"""
+## 4.1 · Rigidez: dos ritmos en el mismo sistema
+
+Un motor de corriente directa tiene dos partes. La eléctrica responde en
+milisegundos porque la inductancia es chica; la mecánica tarda segundos porque
+la inercia es grande. Las dos constantes de tiempo son:
+
+$$\tau_e = \frac{L}{R}$$
+
+$$\tau_m = \frac{J}{b}$$
+
+Cuando $\tau_m / \tau_e$ es del orden de miles, el sistema es **rígido**. La
+regla no es un capricho: la solución tiene un transitorio violento al principio
+y después se aplana, y cualquier método explícito está obligado a respetar el
+ritmo rápido aunque el tramo que le interesa sea el lento.
+
+### Por qué el paso no lo pone la precisión
+
+Para el método de Euler, la estabilidad de un sistema lineal exige:
+
+$$h < \frac{2}{\left|\lambda_{\max}\right|}$$
+
+donde $\lambda_{\max}$ es el autovalor más rápido del sistema. Un motor con
+$\tau_e = 0.1$ ms tiene $\left|\lambda_{\max}\right| \approx 1/\tau_e = 10^4$, así
+que el paso tiene que ser menor que $2 \times 10^{-4}$ s. Con $h = 10^{-3}$ s el
+método no es "poco exacto": **explota**, y lo hace en milisegundos, cuando el
+número de pasos todavía es chiquito.
+
+Eso es lo que hay que entender de la rigidez. El paso deja de ser una decisión
+de precisión y se vuelve una decisión de **estabilidad**. Un método implícito
+—BDF, Radau, LSODA— no tiene esa restricción y avanza con pasos grandes donde la
+solución ya es suave.
+
+### Cómo se diagnostica sin resolver nada
+
+Se escriben las ecuaciones en forma matricial $\dfrac{\mathrm{d}\mathbf{x}}{\mathrm{d}t} = A\mathbf{x} + \mathbf{b}$ y se miran los autovalores de $A$. Si el cociente entre el más rápido y el más lento es grande, el sistema es rígido y hay que pedir un integrador implícito. La celda siguiente lo hace con los datos del motor del laboratorio.
+"""
+
+RIGIDEZ_EJEMPLO_MD_04 = """
+### 4.1.1 · El diagnóstico, con números
+
+La celda siguiente arma la matriz del motor, saca sus dos autovalores y decide.
+No resuelve nada: solo mira el problema. Es el paso que se hace **antes** de
+elegir el integrador.
+"""
+
+EJEMPLO_RIGIDEZ_04 = r'''
+#@title 🩺 4.1.1 · El diagnóstico del motor
+import numpy as np
+
+# Datos del motor del laboratorio (los tuyos vienen en la celda del caso).
+R, L, Ke, Kt = 2.0, 2.0e-4, 0.05, 0.05
+J, b = 1.0e-3, 1.0e-3
+
+# El sistema, en forma matricial: d[x]/dt = A x + c
+A = np.array([[-R / L, -Ke / L],
+              [Kt / J, -b / J]])
+autovalores = np.linalg.eigvals(A)
+
+tau_e = L / R
+tau_m = J / b
+razon = abs(autovalores.real.max()) / abs(autovalores.real.min())
+
+print(f"tau electrica  L/R = {tau_e:.3e} s")
+print(f"tau mecanica   J/b = {tau_m:.3e} s")
+print(f"autovalores         = {np.round(autovalores.real, 4)}")
+print(f"cociente |lambda_max| / |lambda_min| = {razon:,.0f}")
+print(f"paso maximo de Euler 2/|lambda_max|  = {2 / abs(autovalores.real.max()):.3e} s")
+print()
+print("Cociente mayor que 1000 -> sistema RIGIDO: pide un integrador implicito.")
+DIAGNOSTICO = {"tau_electrica": tau_e, "tau_mecanica": tau_m, "razon": float(razon)}
+'''
+
+TABLA_RIGIDEZ_04 = """
+## 4.2 · Cómo se llaman en Python y en MATLAB
+
+| Necesitas | Python (`scipy.integrate`) | MATLAB |
+|---|---|---|
+| Rígido, el estándar | `solve_ivp(..., method="BDF")` | `ode15s` |
+| Rígido, muy estable | `solve_ivp(..., method="Radau")` | `ode23s` |
+| Que elija solo | `solve_ivp(..., method="LSODA")` | `ode15s` ya lo hace |
+| No rígido | `solve_ivp(..., method="RK45")` | `ode45` |
+| Interfaz antigua | `odeint(...)` usa LSODA por dentro | — |
+
+El nombre `LSODA` viene de *Livermore Solver for Ordinary Differential Equations
+with Automatic method switching*: es el único de la lista que decide en cada
+paso si el problema se comporta como no rígido (usa Adams) o como rígido (usa
+BDF). Por eso es el que se pide cuando no se sabe de antemano.
+"""
+
+EJEMPLOS_RIGIDEZ_MD_04 = """
+### 4.3 · Cada opción, con su documentación
+
+| Opción | Documentación | Qué recibe |
+|---|---|---|
+| `method="BDF"` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | multipaso implícito de orden variable: la opción por omisión para rígidos |
+| `method="Radau"` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | Runge-Kutta implícito: más estable, más caro por paso |
+| `method="LSODA"` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | cambia de familia solo, según lo que encuentre |
+| `rtol` y `atol` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | el error que toleras; en un rígido, bajarlos casi no cuesta |
+| `ode15s` | [MATLAB: ode15s](https://www.mathworks.com/help/matlab/ref/ode15s.html) | el rígido de MATLAB |
+| `odeset('Stats','on')` | [MATLAB: odeset](https://www.mathworks.com/help/matlab/ref/odeset.html) | cuenta pasos y evaluaciones como `sol.nfev` |
+
+La celda siguiente resuelve un motor rígido con los cuatro integradores y cuenta
+lo que costó cada uno. Los datos son fijos; los tuyos vienen en el caso.
+"""
+
+EJEMPLOS_RIGIDEZ_04 = r'''
+#@title 🧰 4.3 · El mismo motor con cuatro integradores
+import numpy as np
+from scipy.integrate import solve_ivp
+
+
+def motor(t, estado):
+    """Derivadas de un motor de CD: [di/dt, domega/dt]."""
+    i, omega = estado
+    return [(12.0 - 2.0 * i - 0.05 * omega) / 2.0e-4,
+            (0.05 * i - 1.0e-3 * omega - 0.01) / 1.0e-3]
+
+
+print("El mismo problema, cuatro maneras de resolverlo:")
+print(f"{'metodo':7s} {'omega(0.5)':>12s} {'nfev':>7s} {'pasos':>7s}")
+filas = {}
+for metodo in ("RK45", "BDF", "Radau", "LSODA"):
+    filas[metodo] = solve_ivp(motor, [0.0, 0.5], [0.0, 0.0], method=metodo)
+    print(f"{metodo:7s} {filas[metodo].y[1][-1]:12.4f} "
+          f"{filas[metodo].nfev:7d} {filas[metodo].t.size:7d}")
+
+print()
+print("RK45 llega al mismo numero, pero con dos ordenes de magnitud mas trabajo.")
+
+COMPARACION_RIGIDA = {"evaluaciones": {metodo: int(filas[metodo].nfev) for metodo in filas}}
+'''
+
+CONFIGURA_RIGIDEZ_04 = '''
+#@title 📊 4.4 · Laboratorio de rigidez
+# Cambia el extremo del intervalo y vuelve a ejecutar: la escala rapida sigue
+# igual de rapida y el costo de RK45 no baja.
+T_FINAL = 0.5
+RIGIDEZ = laboratorio("rigidez", {"t_final": T_FINAL})
+'''
+
+OBSERVA_RIGIDEZ_04 = """
+### 4.4 · Qué observar en el laboratorio de rigidez
+
+1. **Panel 1.** La corriente en los primeros milisegundos: sube de golpe por la
+   inductancia y se acomoda en la constante eléctrica, marcada con la línea
+   punteada. Esa es la escala rápida.
+2. **Panel 2.** La velocidad hasta el final del intervalo. Las cuatro curvas se
+   encima: todos los métodos llegan al mismo número. La diferencia no está en el
+   resultado, está en el costo.
+3. **Panel 3.** Las evaluaciones. RK45 hace más de diez mil para dar la misma
+   respuesta que BDF consigue con un centenar: el paso lo está imponiendo la
+   parte eléctrica, no la precisión que se le pidió.
+
+> **La decisión.** Un sistema con dos ritmos distintos no se resuelve bajando la
+> tolerancia ni afinando el método explícito: se cambia de familia. El implícito
+> resuelve en cada paso una ecuación (cuesta más por paso), y a cambio puede dar
+> pasos cien veces más grandes.
+"""
+
+CASO_04 = """
+## 5.1 · Caso de ingeniería: el motor de corriente directa
+
+Un motor de CD arranca con un escalón de tensión. Tiene dos ecuaciones acopladas
+—corriente y velocidad— y dos constantes de tiempo muy distintas. Ejecuta la
+celda siguiente: te da **tus** parámetros, tus dos escalas de tiempo y la lista
+de métodos admitidos con lo que vale cada uno. Elige tú.
+
+<details><summary>Pista 1 · por dónde empezar</summary>
+
+El vector de estado es `[i, omega]`. Las dos derivadas ya vienen despejadas en el
+enunciado: cópialas tal cual, en ese orden. Si las inviertes, la simulación se
+cae.
+
+</details>
+
+<details><summary>Pista 2 · qué forma tiene la respuesta</summary>
+
+Dos números en un diccionario: `"omega_final"` (rad/s, la velocidad al final del
+intervalo) y `"i_max"` (A, el pico de corriente del arranque).
+
+</details>
+
+<details><summary>Pista 3 · qué propiedad del problema mirar</summary>
+
+El pico de corriente dura menos de un milisegundo. Si le pides al integrador
+pocos instantes, se lo salta: pide una malla fina con `t_eval` (miles de
+puntos) o usa `dense_output=True`. Y elige el método pensando en las dos
+constantes de tiempo que te dieron, no en la precisión.
+
+</details>
+"""
+
+ESQUELETO_04 = """
+### 5.1.1 · Tu solución
+
+El esqueleto trae el nombre de la función, el vector de estado y el paso donde
+se reporta el resultado. Te faltan la malla de instantes, las dos derivadas del
+vector de estado —que salen del enunciado— y la llamada al integrador con el
+método que elegiste.
+"""
+
+CODIGO_CASO_04 = '''
+#@title 🛠️ 5.1.1 · Solución del caso
+import numpy as np
+from scipy.integrate import solve_ivp
+
+DATOS = CASO["datos"]
+R, L, Ke, Kt = DATOS["R"], DATOS["L"], DATOS["Ke"], DATOS["Kt"]
+J, b, V, TL = DATOS["J"], DATOS["b"], DATOS["V"], DATOS["TL"]
+
+
+def motor(t, estado):
+    """Derivadas del motor: [di/dt, domega/dt]."""
+    i, omega = estado
+    di_dt = ____
+    domega_dt = ____
+    return [di_dt, domega_dt]
+
+
+# Paso 1: los instantes donde quieres la solución. El pico de corriente vive en
+# el primer milisegundo: con pocos puntos te lo pierdes.
+MALLA = np.linspace(0.0, DATOS["t_final"], 5000)
+
+# Paso 2: resuelve con el método que elegiste.
+solucion = ____
+
+# Paso 3: lee los dos números que te piden.
+omega_final = ____
+i_max = ____
+
+print(f"Velocidad final: {omega_final:.4f} rad/s")
+print(f"Corriente máxima: {i_max:.4f} A")
+print(f"Evaluaciones:    {solucion.nfev}")
+'''
+
+REVISA_04 = '''
+#@title ✅ 5.1.2 · Revisar el caso
+# Declara el método que usaste y entrega tus números.
+VEREDICTO = caso_revisar(metodo="LSODA",
+                         resultados={"omega_final": omega_final, "i_max": i_max})
+'''
+
+CIERRE_MD_04 = """
+## 6 · Cierre
+
+`calificar()` suma tus tres preguntas y el caso, y normaliza a 100. El resultado
+queda en `NOTA` y `TOPE`, por si quieres consultarlo después.
+
+`enviar()` manda el resultado al backend del curso y `consultar_calificacion()`
+te dice lo que quedó guardado. Sin conexión, `enviar()` avisa y no falla.
+
+Este cuaderno era el de decidir. Si te quedó duda de qué pedir en cada caso, la
+[guía de EDO multipaso y rigidez](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/catalogo_04_edo_multipaso.md)
+tiene la tabla de decisión y los nombres en Python y en MATLAB.
+"""
+
+
+def cuaderno_04():
+    """Arma el cuaderno U5_04 completo."""
+    cuaderno = _nuevo("EDO multipaso y rigidez")
+    celdas = [
+        _md(_rellena(TITULO_04)),
+        _py(_entorno("u5_04_edo_multipaso")),
+        _py(CUENTA),
+        _md(_rellena(INTRO_04)),
+        _py("""
+#@title 🧪 2.2 · Pregunta 1
+pregunta(1)
+"""),
+        _md(_rellena(MULTIPASO_MD_04)),
+        _md(_rellena(TABLA_04)),
+        _md(_rellena(EJEMPLOS_MD_04)),
+        _py(EJEMPLOS_04),
+        _py(CONFIGURA_04),
+        _md(OBSERVA_04),
+        _py("""
+#@title 🧪 3.5 · Pregunta 2
+pregunta(2)
+"""),
+        _md(_rellena(RIGIDEZ_MD_04)),
+        _md(RIGIDEZ_EJEMPLO_MD_04),
+        _py(EJEMPLO_RIGIDEZ_04),
+        _md(_rellena(TABLA_RIGIDEZ_04)),
+        _md(_rellena(EJEMPLOS_RIGIDEZ_MD_04)),
+        _py(EJEMPLOS_RIGIDEZ_04),
+        _py(CONFIGURA_RIGIDEZ_04),
+        _md(OBSERVA_RIGIDEZ_04),
+        _md(CASO_04),
+        _py("""
+#@title 🏭 5.1 · Tus datos y los métodos admitidos
+CASO = caso()
+"""),
+        _md(ESQUELETO_04),
+        _py(CODIGO_CASO_04),
+        _py(REVISA_04),
+        _py("""
+#@title 🧪 5.1.3 · Pregunta 3
+pregunta(3)
+"""),
+        _md(_rellena(CIERRE_MD_04)),
+    ]
+    celdas.extend(_preguntas_del_cierre())
+    cuaderno["cells"] = celdas
+    marcar(cuaderno)
+    return cuaderno
+
+
 CUADERNOS = {
     "01": ("U5_01_Derivacion_Numerica.ipynb", cuaderno_01),
     "02": ("U5_02_Integracion_Numerica.ipynb", cuaderno_02),
     "03": ("U5_03_EDO_Un_Paso.ipynb", cuaderno_03),
+    "04": ("U5_04_EDO_Multipaso.ipynb", cuaderno_04),
 }
 
 

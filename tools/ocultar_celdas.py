@@ -31,8 +31,12 @@ RAIZ = Path(__file__).resolve().parent.parent
 OCULTAS = (
     "⚙️ 1.1 · Entorno",
     "🪪 1.2 · Cuenta",
+    "📋 3.3 · La cuenta con valores fijos",
     "📊 3.4 · Laboratorio",
     "📊 3.5 · Laboratorio",
+    "🩺 4.1.1 · El diagnóstico del motor",
+    "🧰 4.3 · El mismo motor",
+    "📊 4.4 · Laboratorio",
     "🏭 5.1 · Tus datos",
     "🧮 6.1 · Calificar",
     "📤 6.2 · Enviar",

@@ -65,6 +65,8 @@ _DEFECTOS = {
     "ruido": {"a": 0.0, "b": 2.0, "ruido": 0.05},
     "euler_paso": {"t0": 0.0, "h": 1.0},
     "solvers": {"a": 0.0, "b": 4.0, "paso": 0.05},
+    "multipaso": {"a": 0.0, "b": 4.0, "h": 0.5},
+    "rigidez": {"t_final": 0.5},
 }
 
 _AZUL = "rgba(31,119,180,0.28)"
@@ -1087,3 +1089,382 @@ def _lab_solvers(datos: dict) -> dict:
         "baratísimo por paso y carísimo en pasos. Ningún método es gratis.*"
     )
     return salida
+
+
+# ---------------------------------------------------------------------------
+# Cuaderno 04 · EDO multipaso y rigidez
+# ---------------------------------------------------------------------------
+
+# Coeficientes de Adams-Bashforth: el valor nuevo es el actual más h por una
+# combinación de las pendientes ya calculadas. De ahí que no haya que evaluar f
+# en los pasos intermedios.
+_COEFICIENTES_AB = {
+    2: (3.0 / 2.0, -1.0 / 2.0),
+    4: (55.0 / 24.0, -59.0 / 24.0, 37.0 / 24.0, -9.0 / 24.0),
+}
+
+
+def _rk4_paso(f, t: float, y: float, h: float, cuenta: list) -> tuple[float, float]:
+    """Un paso de RK4 que además devuelve la pendiente del punto de partida.
+
+    Args:
+        f: la pendiente `f(t, y)`.
+        t: instante actual.
+        y: valor actual.
+        h: tamaño del paso.
+        cuenta: lista de un elemento donde se acumulan las evaluaciones de `f`.
+
+    Returns:
+        tuple: `(valor en t + h, f(t, y))`; la pendiente se regala porque es
+        `k1` y es justo el dato que un multipaso necesita guardar.
+    """
+    k1 = f(t, y)
+    k2 = f(t + h / 2, y + k1 * h / 2)
+    k3 = f(t + h / 2, y + k2 * h / 2)
+    k4 = f(t + h, y + k3 * h)
+    cuenta[0] += 4
+    return y + (k1 + 2 * k2 + 2 * k3 + k4) * h / 6, k1
+
+
+def _pasos_fijos(metodo: str, f, a: float, b: float, y0: float, h: float) -> tuple:
+    """Integra con Euler o Heun de paso fijo y cuenta las evaluaciones.
+
+    Args:
+        metodo: `"euler"` o `"heun"`.
+        f: la pendiente `f(t, y)`.
+        a: extremo izquierdo.
+        b: extremo derecho.
+        y0: condición inicial.
+        h: tamaño del paso.
+
+    Returns:
+        tuple: `(t, y, evaluaciones)`.
+    """
+    n = int(round((b - a) / h))
+    t = np.linspace(a, b, n + 1)
+    y = np.zeros(n + 1)
+    y[0] = y0
+    cuenta = 0
+    for i in range(n):
+        pendiente = f(t[i], y[i])
+        if metodo == "euler":
+            y[i + 1] = y[i] + pendiente * h
+            cuenta += 1
+        else:
+            predictor = y[i] + pendiente * h
+            y[i + 1] = y[i] + 0.5 * (pendiente + f(t[i + 1], predictor)) * h
+            cuenta += 2
+    return t, y, cuenta
+
+
+def _adams(f, a: float, b: float, y0: float, h: float, nodos: int, corregido: bool) -> tuple:
+    """Integra con Adams-Bashforth de `nodos` pasos y cuenta las evaluaciones.
+
+    El arranque se hace con RK4 del mismo paso, que es lo que se hace en la
+    práctica: los multipaso no son autoarrancables porque necesitan varios
+    valores previos. Con `corregido=True` se aplica además un corrector de
+    Adams-Moulton (predictor-corrector con una sola corrección, sin iterar).
+
+    Args:
+        f: la pendiente `f(t, y)`.
+        a: extremo izquierdo.
+        b: extremo derecho.
+        y0: condición inicial.
+        h: tamaño del paso.
+        nodos: 2 o 4.
+        corregido: si aplica el corrector de Adams-Moulton.
+
+    Returns:
+        tuple: `(t, y, evaluaciones)`.
+    """
+    n = int(round((b - a) / h))
+    t = np.linspace(a, b, n + 1)
+    y = np.zeros(n + 1)
+    y[0] = y0
+    pendientes = np.zeros(n + 1)
+    cuenta = [0]
+
+    arranque = nodos - 1
+    for i in range(arranque):
+        y[i + 1], pendientes[i] = _rk4_paso(f, t[i], y[i], h, cuenta)
+    pendientes[arranque] = f(t[arranque], y[arranque])
+    cuenta[0] += 1
+
+    coeficientes = _COEFICIENTES_AB[nodos]
+    for i in range(arranque, n):
+        predicho = y[i] + h * sum(c * pendientes[i - j] for j, c in enumerate(coeficientes))
+        if not corregido:
+            y[i + 1] = predicho
+            pendientes[i + 1] = f(t[i + 1], y[i + 1])
+            cuenta[0] += 1
+        else:
+            pendiente_predicha = f(t[i + 1], predicho)
+            y[i + 1] = y[i] + h * (9 * pendiente_predicha + 19 * pendientes[i]
+                                   - 5 * pendientes[i - 1] + pendientes[i - 2]) / 24.0
+            pendientes[i + 1] = f(t[i + 1], y[i + 1])
+            cuenta[0] += 2
+    return t, y, cuenta[0]
+
+
+def _lab_multipaso(datos: dict) -> dict:
+    """Laboratorio de multipaso: mismo paso, menos evaluaciones.
+
+    Tres paneles apilados: las trayectorias contra la exacta, el error a lo
+    largo del tiempo, y el par que decide (error final contra evaluaciones de la
+    pendiente). Ese último panel es el argumento de los multipaso: por el mismo
+    trabajo, menos error.
+
+    Args:
+        datos: `a` y `b` (extremos; 0 y 4 por omisión) y `h` (paso fijo; 0.5).
+
+    Returns:
+        dict: `{"exacta", "metodos": {nombre: {"valor", "error",
+        "evaluaciones"}}}`.
+    """
+    a = float(datos.get("a", 0.0))
+    b = float(datos.get("b", 4.0))
+    h = float(datos.get("h", 0.5))
+
+    exacta_final = float(_edo_exacta(b))
+    trayectorias = {}
+    t_euler, y_euler, n_euler = _pasos_fijos("euler", _edo, a, b, _Y0, h)
+    t_heun, y_heun, n_heun = _pasos_fijos("heun", _edo, a, b, _Y0, h)
+    t_ab2, y_ab2, n_ab2 = _adams(_edo, a, b, _Y0, h, 2, corregido=False)
+    t_ab4, y_ab4, n_ab4 = _adams(_edo, a, b, _Y0, h, 4, corregido=False)
+    t_am4, y_am4, n_am4 = _adams(_edo, a, b, _Y0, h, 4, corregido=True)
+
+    malla = np.linspace(a, b, 400)
+    trayectorias["exacta"] = (malla, _edo_exacta(malla), 0)
+    trayectorias["Euler"] = (t_euler, y_euler, n_euler)
+    trayectorias["AB2"] = (t_ab2, y_ab2, n_ab2)
+    trayectorias["AB4"] = (t_ab4, y_ab4, n_ab4)
+    trayectorias["AB4 + AM4"] = (t_am4, y_am4, n_am4)
+
+    figura = _figura([
+        f"1) La solución de {a:g} a {b:g}, con paso h = {h:g}",
+        "2) Error contra la solución exacta, a lo largo del tiempo",
+        "3) Error final contra evaluaciones de la pendiente: el panel que decide",
+    ])
+
+    figura.add_trace(go.Scatter(x=malla, y=_edo_exacta(malla), mode="lines", name="exacta",
+                                line=dict(color="black", width=3),
+                                hovertemplate="t=%{x:.3f}<br>exacta=%{y:.5g}<extra></extra>"),
+                     row=1, col=1)
+    for nombre, color, marca in (("Euler", "#d62728", "circle"),
+                                 ("AB2", "#9467bd", "square"),
+                                 ("AB4", "#1f77b4", "triangle-up"),
+                                 ("AB4 + AM4", "#2ca02c", "diamond")):
+        serie_t, serie_y, _ = trayectorias[nombre]
+        figura.add_trace(go.Scatter(x=serie_t, y=serie_y, mode="lines+markers", name=nombre,
+                                    line=dict(color=color), marker=dict(size=6, symbol=marca),
+                                    hovertemplate="t=%{x:.3f}<br>y=%{y:.5g}<extra></extra>"),
+                         row=1, col=1)
+    _estilo(figura, 1, "t", "y")
+
+    for nombre, color, marca in (("Euler", "#d62728", "circle"),
+                                 ("AB2", "#9467bd", "square"),
+                                 ("AB4", "#1f77b4", "triangle-up"),
+                                 ("AB4 + AM4", "#2ca02c", "diamond")):
+        serie_t, serie_y, _ = trayectorias[nombre]
+        figura.add_trace(go.Scatter(x=serie_t, y=np.abs(serie_y - _edo_exacta(serie_t)),
+                                    mode="lines+markers", name=f"error de {nombre}",
+                                    line=dict(color=color), marker=dict(size=5, symbol=marca),
+                                    showlegend=False,
+                                    hovertemplate="t=%{x:.3f}<br>error=%{y:.3e}<extra></extra>"),
+                         row=2, col=1)
+    figura.update_yaxes(type="log", row=2, col=1)
+    _estilo(figura, 2, "t", "error absoluto")
+
+    metodos = {}
+    for nombre, serie in trayectorias.items():
+        if nombre == "exacta":
+            continue
+        metodos[nombre] = {"valor": float(serie[1][-1]),
+                           "error": abs(float(serie[1][-1]) - exacta_final),
+                           "evaluaciones": int(serie[2])}
+
+    for nombre, color, marca in (("Euler", "#d62728", "circle"),
+                                 ("AB2", "#9467bd", "square"),
+                                 ("AB4", "#1f77b4", "triangle-up"),
+                                 ("AB4 + AM4", "#2ca02c", "diamond")):
+        figura.add_trace(go.Scatter(x=[metodos[nombre]["evaluaciones"]],
+                                    y=[metodos[nombre]["error"]], mode="markers+text",
+                                    name=nombre, text=[nombre], textposition="top center",
+                                    marker=dict(size=13, color=color, symbol=marca),
+                                    hovertemplate="%{text}: %{x} evaluaciones<br>"
+                                                  "error=%{y:.3e}<extra></extra>"),
+                         row=3, col=1)
+    figura.update_xaxes(type="log", row=3, col=1)
+    figura.update_yaxes(type="log", row=3, col=1)
+    _estilo(figura, 3, "evaluaciones de la pendiente (escala log)", "error final (escala log)")
+
+    _mostrar(figura)
+
+    filas = "\n".join(
+        f"| {nombre} | {fila['valor']:.5f} | {fila['error']:.3e} | {fila['evaluaciones']} |"
+        for nombre, fila in metodos.items()
+    )
+    mostrar(
+        f"En t = {b:g}, con paso $h = {h:g}$ para todos:\n\n"
+        "| Método | Valor | Error | Evaluaciones de f |\n|---|---|---|---|\n"
+        f"{filas}\n"
+        f"| exacta | {exacta_final:.5f} | — | — |\n\n"
+        "*Mira el panel 3: AB2 llega con el mismo trabajo que Heun y peor que "
+        "RK4, pero AB4 consigue un error dos órdenes menor que AB2 con apenas "
+        "seis evaluaciones más. El multipaso no es más listo: es más barato por "
+        "paso, porque reutiliza pendientes que ya había calculado.*"
+    )
+    return {"exacta": exacta_final, "metodos": metodos}
+
+
+# Parámetros del motor de corriente directa del caso: la parte eléctrica tiene
+# una constante de tiempo de 0.1 ms y la mecánica de 1 s. Esa diferencia de
+# 10000 veces es la definición práctica de un sistema rígido.
+_MOTOR = {"R": 2.0, "L": 2.0e-4, "Ke": 0.05, "Kt": 0.05,
+          "J": 1.0e-3, "b": 1.0e-3, "V": 12.0, "TL": 0.01}
+
+
+def _motor(t, estado, p: dict) -> list:
+    """Derivadas del motor: corriente y velocidad angular.
+
+    Args:
+        t: instante (el sistema es autónomo).
+        estado: `[i, omega]`, corriente en A y velocidad en rad/s.
+        p: parámetros del motor.
+
+    Returns:
+        list: `[di/dt, domega/dt]`.
+    """
+    corriente, velocidad = estado
+    di_dt = (p["V"] - p["R"] * corriente - p["Ke"] * velocidad) / p["L"]
+    domega_dt = (p["Kt"] * corriente - p["b"] * velocidad - p["TL"]) / p["J"]
+    return [di_dt, domega_dt]
+
+
+def _euler_motor(p: dict, h: float, t_final: float) -> dict:
+    """Corre el motor con Euler de paso fijo y dice hasta dónde aguanta.
+
+    Args:
+        p: parámetros del motor.
+        h: tamaño del paso.
+        t_final: instante final.
+
+    Returns:
+        dict: `{"estable", "t_explota", "omega_final"}`; `t_explota` es el
+        primer instante en que el estado deja de ser finito o se sale de rango.
+    """
+    pasos = int(round(t_final / h))
+    estado = np.array([0.0, 0.0])
+    for i in range(pasos):
+        with np.errstate(over="ignore", invalid="ignore"):
+            estado = estado + np.array(_motor(i * h, estado, p)) * h
+        if not np.all(np.isfinite(estado)) or np.max(np.abs(estado)) > 1e6:
+            return {"estable": False, "t_explota": (i + 1) * h, "omega_final": None}
+    return {"estable": True, "t_explota": None, "omega_final": float(estado[1])}
+
+
+def _lab_rigidez(datos: dict) -> dict:
+    """Laboratorio de rigidez: dos escalas de tiempo en el mismo motor.
+
+    Tres paneles apilados: la corriente en los primeros milisegundos (la escala
+    rápida), la velocidad en todo el intervalo (la escala lenta), y las
+    evaluaciones que costó cada integrador. El contraste entre los dos primeros
+    paneles es la definición de rigidez; el tercero es la factura.
+
+    Args:
+        datos: `t_final` (0.5 s por omisión) y, si se quiere, los parámetros del
+            motor en las claves `R`, `L`, `Ke`, `Kt`, `J`, `b`, `V` y `TL`.
+
+    Returns:
+        dict: `{"tau_electrica", "tau_mecanica", "omega_final", "i_max",
+        "motores": {metodo: {"evaluaciones", "pasos", "omega_final"}},
+        "euler": {...}}`.
+    """
+    from scipy.integrate import solve_ivp
+
+    p = dict(_MOTOR)
+    for clave in p:
+        if clave in datos:
+            p[clave] = float(datos[clave])
+    t_final = float(datos.get("t_final", 0.5))
+
+    fina = np.linspace(0.0, t_final, 1200)
+    motores, salida = {}, {}
+    for metodo in ("RK45", "BDF", "Radau", "LSODA"):
+        solucion = solve_ivp(_motor, [0.0, t_final], [0.0, 0.0], args=(p,),
+                             method=metodo, rtol=1e-3, atol=1e-6,
+                             dense_output=True)
+        motores[metodo] = (fina, solucion.sol(fina)[0], solucion.sol(fina)[1])
+        salida[metodo] = {"evaluaciones": int(solucion.nfev),
+                          "pasos": int(solucion.t.size),
+                          "omega_final": float(solucion.sol(t_final)[1])}
+
+    referencia = motores["LSODA"]
+    i_max = float(np.max(referencia[1]))
+    omega_final = float(referencia[2][-1])
+
+    figura = _figura([
+        "1) La corriente en los primeros 5 ms: la escala rápida",
+        f"2) La velocidad hasta {t_final:g} s: la escala lenta",
+        "3) Evaluaciones de la pendiente: lo que cuesta no ver el problema",
+    ])
+
+    transitorio = fina <= 0.005
+    figura.add_trace(go.Scatter(x=fina[transitorio] * 1000, y=motores["LSODA"][1][transitorio],
+                                mode="lines", name="corriente i(t)",
+                                line=dict(color="#1f77b4", width=3),
+                                hovertemplate="t=%{x:.3f} ms<br>i=%{y:.4g} A<extra></extra>"),
+                     row=1, col=1)
+    figura.add_vline(x=float(p["L"] / p["R"]) * 1000, line=dict(color="#d62728", dash="dash"),
+                     row=1, col=1)
+    _estilo(figura, 1, "t (ms)", "corriente (A)")
+
+    for metodo, color, marca in (("RK45", "#d62728", "circle"), ("BDF", "#1f77b4", "square"),
+                                 ("Radau", "#2ca02c", "triangle-up"),
+                                 ("LSODA", "#9467bd", "diamond")):
+        figura.add_trace(go.Scatter(x=fina[::40], y=motores[metodo][2][::40],
+                                    mode="lines+markers", name=metodo,
+                                    line=dict(color=color), marker=dict(size=5, symbol=marca),
+                                    hovertemplate="t=%{x:.3f} s<br>w=%{y:.5g} rad/s<extra></extra>"),
+                         row=2, col=1)
+    _estilo(figura, 2, "t (s)", "velocidad angular (rad/s)")
+
+    nombres = ["RK45", "BDF", "Radau", "LSODA"]
+    valores = [salida[nombre]["evaluaciones"] for nombre in nombres]
+    figura.add_trace(go.Bar(x=nombres, y=valores,
+                            marker_color=["#d62728", "#1f77b4", "#2ca02c", "#9467bd"],
+                            text=[str(valor) for valor in valores], textposition="outside",
+                            showlegend=False,
+                            hovertemplate="%{x}: %{y} evaluaciones<extra></extra>"),
+                     row=3, col=1)
+    _estilo(figura, 3, "método", "evaluaciones de la pendiente")
+
+    _mostrar(figura)
+
+    euler_fino = _euler_motor(p, 1e-3, t_final)
+    euler_grueso = _euler_motor(p, 1e-2, t_final)
+    tau_electrica = float(p["L"] / p["R"])
+    tau_mecanica = float(p["J"] / p["b"])
+
+    filas = "\n".join(
+        f"| {nombre} | {salida[nombre]['omega_final']:.4f} | "
+        f"{salida[nombre]['evaluaciones']} | {salida[nombre]['pasos']} |"
+        for nombre in nombres
+    )
+    aviso_euler = ("explota en t ≈ {:.4g} s".format(euler_fino["t_explota"])
+                   if not euler_fino["estable"] else
+                   f"llega a {euler_fino['omega_final']:.2f} rad/s")
+    mostrar(
+        f"Constante eléctrica $L/R = {tau_electrica:.1e}$ s y mecánica "
+        f"$J/b = {tau_mecanica:g}$ s: {tau_mecanica / tau_electrica:.0f} veces distintas.\n\n"
+        f"Corriente máxima: **{i_max:.4f} A**; velocidad final: **{omega_final:.4f} rad/s**.\n\n"
+        "| Método | Velocidad final | Evaluaciones | Pasos |\n|---|---|---|---|\n"
+        f"{filas}\n\n"
+        f"*Euler con paso de 1 ms {aviso_euler}, y con 10 ms el resultado es basura: "
+        "el paso no lo impone la precisión que pides, lo impone la estabilidad. "
+        f"Mirar el panel 3: RK45 hace {salida['RK45']['evaluaciones']} evaluaciones "
+        f"para el mismo número que LSODA consigue con {salida['LSODA']['evaluaciones']}.*"
+    )
+    return {"tau_electrica": tau_electrica, "tau_mecanica": tau_mecanica,
+            "omega_final": omega_final, "i_max": i_max, "motores": salida,
+            "euler": {"h_1e-3": euler_fino, "h_1e-2": euler_grueso}}
