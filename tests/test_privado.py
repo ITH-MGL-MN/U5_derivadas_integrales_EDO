@@ -667,5 +667,40 @@ class TestLaboratoriosInteractivos(unittest.TestCase):
         self.assertIsInstance(capturadas[0], go.Figure)
 
 
+class TestCasoConEcuacion(unittest.TestCase):
+    """El caso muestra la ecuación diferencial con los datos del alumno."""
+
+    CUADERNO = "u5_03_edo_un_paso"
+
+    def setUp(self):
+        ajustes.CUADERNO = self.CUADERNO
+        ajustes.TAREA_ID = "U5_03_EDO_Un_Paso"
+        califica.reiniciar()
+        with contextlib.redirect_stdout(io.StringIO()):
+            identidad.registrar("m16330887@hermosillo.tecnm.mx")
+
+    def tearDown(self):
+        ajustes.CUADERNO = ""
+        ajustes.TAREA_ID = ""
+        califica.reiniciar()
+
+    def test_el_caso_muestra_la_ecuacion_con_sus_numeros(self):
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            datos = api.caso()
+        texto = salida.getvalue()
+        self.assertNotIn("<<", texto, "quedó un hueco sin sustituir")
+        self.assertIn("\\frac{\\mathrm{d}^2x}{\\mathrm{d}t^2}", texto)
+        self.assertIn("x(0) = 0", texto)
+        self.assertIn(f"{datos['datos']['k']:g}", texto, "la ecuación debe llevar su rigidez")
+        self.assertIn("$$", texto, "la ecuación debe ir en bloque propio")
+
+    def test_el_diccionario_trae_la_ecuacion_ya_sustituida(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            datos = api.caso()
+        self.assertNotIn("<<", datos["ecuacion"], "la plantilla debe venir resuelta")
+        self.assertIn("\\frac", datos["ecuacion"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

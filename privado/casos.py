@@ -187,9 +187,9 @@ def _datos_masa(rng: random.Random) -> dict:
     amortiguamiento = round(rng.uniform(2.0, 9.0), 2)
     fuerza = round(rng.uniform(6.0, 20.0), 2)
     frecuencia = float(np.sqrt(rigidez / masa))
-    # El paso de Euler se fija para que el lazo sea estable: una décima parte
-    # del periodo natural, que es la regla práctica en un microcontrolador.
-    dt = float(round((2.0 * np.pi / frecuencia) / 40.0, 5))
+    # Paso fijo de 10 ms: es el que se usa en un lazo de control real y el que
+    # se le pide al alumno si elige Euler.
+    dt = 0.01
     return {"m": masa, "c": amortiguamiento, "k": rigidez, "F": fuerza,
             "t_final": 3.0, "frecuencia": round(frecuencia, 3), "dt_recomendado": dt}
 
@@ -289,6 +289,11 @@ CASOS = {
         "datos": _datos_masa,
         "referencia": _referencia_masa,
         "metodos": METODOS_MASA,
+        "ecuacion": (
+            "$$ <<m>>\\,\\frac{\\mathrm{d}^2x}{\\mathrm{d}t^2} = "
+            "<<F>> - <<c>>\\,\\frac{\\mathrm{d}x}{\\mathrm{d}t} - <<k>>\\,x, "
+            "\\qquad x(0) = 0,\\; v(0) = 0 $$"
+        ),
         "enunciado": (
             "La suspensión de un robot es una masa de {m} kg sobre un resorte de "
             "{k} N/m con un amortiguador de {c} N*s/m. Se aplica una fuerza "

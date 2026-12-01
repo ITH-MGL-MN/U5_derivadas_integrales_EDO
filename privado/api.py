@@ -283,13 +283,40 @@ def pregunta(numero: int, respuesta=None) -> bool | None:
     return bool(califica.RESPUESTAS.get(entrada["nombre"]))
 
 
+def _rellena_plantilla(plantilla: str, valores: dict) -> str:
+    """Sustituye los huecos `<<clave>>` de una plantilla de texto.
+
+    Se usa en la ecuación del caso, para que lleve los números del alumno. Los
+    números se escriben sin ceros de relleno (`:g`) y todo lo demás se deja tal
+    cual, así que las llaves de LaTeX no estorban.
+
+    Args:
+        plantilla: texto con huecos del tipo `<<m>>`.
+        valores: diccionario de valores escalares.
+
+    Returns:
+        str: el texto con los huecos sustituidos.
+    """
+    texto = plantilla
+    for clave, valor in valores.items():
+        if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+            texto = texto.replace("<<" + clave + ">>", f"{valor:g}")
+        else:
+            texto = texto.replace("<<" + clave + ">>", str(valor))
+    return texto
+
+
 def caso() -> dict:
     """Numeral n-1.1 · Plantea el caso de ingeniería personalizado.
 
+    El enunciado se arma con los datos del alumno. Si el caso define una
+    ecuación, se muestra con sus números en un bloque aparte, para que se lea
+    como lo que es y no como una frase más.
+
     Returns:
-        dict: `{"titulo", "enunciado", "metodos", "claves", "datos"}`. `datos`
-        trae las muestras del alumno (por ejemplo `t` y `theta`), para que
-        pueda calcular sin volver a pedirlas.
+        dict: `{"titulo", "enunciado", "ecuacion", "metodos", "claves",
+        "datos"}`. `datos` trae las muestras del alumno (por ejemplo `t` y
+        `theta`), para que pueda calcular sin volver a pedirlas.
     """
     if not casos.existe(ajustes.CUADERNO):
         raise RuntimeError(f"El cuaderno {ajustes.CUADERNO!r} todavía no tiene caso publicado.")
@@ -299,6 +326,7 @@ def caso() -> dict:
                  if not hasattr(valor, "__len__") or isinstance(valor, str)}
     enunciado = caso_actual["enunciado"].format(
         muestras=len(datos.get("t", [])), **escalares)
+    ecuacion = _rellena_plantilla(caso_actual.get("ecuacion", ""), escalares)
     filas = "\n".join(
         f"| `{nombre}` | {regla['puntos']:.0f} | {regla['nota']} |"
         for nombre, regla in caso_actual["metodos"].items()
@@ -306,12 +334,14 @@ def caso() -> dict:
     pantalla.titulo(f"🏭 Caso de ingeniería · {caso_actual['titulo']}")
     pantalla.mostrar(
         f"{enunciado}\n\n"
-        "**Métodos admitidos y lo que vale cada uno**\n\n"
+        + (f"{ecuacion}\n\n" if ecuacion else "")
+        + "**Métodos admitidos y lo que vale cada uno**\n\n"
         f"| Método | Puntos | Comentario |\n|---|---|---|\n{filas}\n\n"
         "Entrega con `caso_revisar(metodo='...', resultados={...})`, usando las "
         f"claves {list(caso_actual['claves'])}."
     )
     return {"titulo": caso_actual["titulo"], "enunciado": enunciado,
+            "ecuacion": ecuacion,
             "metodos": list(caso_actual["metodos"]), "claves": list(caso_actual["claves"]),
             "datos": datos}
 
