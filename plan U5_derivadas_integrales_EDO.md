@@ -628,7 +628,67 @@ temporal, para poder abrir los archivos a mano cuando algo falle.
 
 ---
 
-## 17. Supuestos que tomé
+## 17. Reglas para los cuadernos 03–05 (lo aprendido)
+
+Checklist que se aplica a cada cuaderno nuevo, salido de lo que ya se corrigió
+en el 01 y el 02. No es teoría: cada punto nació de un defecto real.
+
+**Presentación**
+
+1. **Los laboratorios son figuras de Plotly**, no imágenes: zoom, desplazamiento
+   y valores al pasar el dedo. Tres paneles **apilados** (nunca en fila), leyenda
+   arriba, plantilla clara. Fuera de un cuaderno no se abre ninguna ventana.
+2. **Una ecuación por bloque `$$`.** Nada de apilar dos o tres con `\qquad`.
+   Nunca `$$` ni `\tag{}` dentro de una celda de tabla.
+3. **Nada de notas para el autor** en el material del alumno: ni cómo se escribe
+   el markdown, ni qué hace Colab con las tablas.
+4. **Solo URLs absolutas** en los cuadernos: los enlaces relativos no funcionan
+   fuera de GitHub.
+5. **Toda figura del libro lleva su lectura**: qué muestra, qué concluye, qué
+   limitación tiene. Una figura sin esas tres cosas no entra.
+6. **Cada laboratorio va seguido de un "qué observar"** en markdown aparte, con
+   los paneles numerados. La gráfica no se explica sola.
+
+**Celdas**
+
+7. **Ninguna celda termina en una llamada desnuda**: el resultado se guarda en
+   una variable con nombre (`MANO = ...`, `NOTA, TOPE = ...`). En Jupyter la
+   última expresión muestra su `repr` y un diccionario suelto distrae.
+8. **Celdas de trámite ocultas** por metadatos (`tools/ocultar_celdas.py`): el
+   entorno, la cuenta, los laboratorios, los datos del caso y el cierre. Las que
+   el alumno edita se quedan a la vista. El generador lo aplica solo.
+9. **Los ids de celda salen del hash del contenido**, para que regenerar no
+   marque el cuaderno como modificado.
+10. **En la sección "decídelo": documentación + ejemplos fijos + laboratorio
+    dinámico.** Primero la tabla con el enlace oficial de cada función, luego una
+    celda con valores fijos que usa todas las opciones con la misma función (para
+    ver qué devuelve cada una), y al final el laboratorio con los datos del
+    alumno.
+
+**Pedagogía**
+
+11. **Una pregunta solo evalúa lo que ya apareció antes** en el cuaderno. Las de
+    la sección 2.2 son de la introducción, nunca del subtema programable.
+12. **Ocultar el algoritmo sin regalar la respuesta**: tres niveles de pista
+    (dónde, qué forma, qué propiedad). Prohibido el pseudocódigo y el número
+    correcto.
+13. **La función de prueba debe dejar medir el orden.** Un polinomio hace que
+    Simpson sea exacto y la gráfica de error salga plana: por eso lleva `e^(-t)`.
+14. **Calibrar el caso para que el método equivocado se equivoque de verdad.**
+    Si la diferencia es del 0.003 %, el castigo parece arbitrario: se ajusta la
+    señal (ondulación, saltos) hasta que el error sea visible (~2 %).
+
+**Verificación**
+
+15. **Cada cuaderno se ejecuta completo en una prueba** que sustituye sus huecos
+    por una solución correcta y exige 100/100.
+16. **Cada caso tiene su rúbrica por método**, con la referencia calculada con
+    ese mismo método y su propia tolerancia.
+17. Al publicar: **clon temporal en `%TEMP%`**, nunca cambiar de rama en la
+    carpeta de Drive (falla al borrar directorios). **Nunca `git checkout` sobre
+    un archivo del profesor**: descarta sus cambios sin avisar.
+
+## 18. Supuestos que tomé
 
 1. **01 programa dos funciones** (atrás y centrada) porque son las dos que se
    usan en un lazo causal; **02 programa tres** (izquierda, derecha, punto
