@@ -508,6 +508,11 @@ síntomas → causa → qué cambiar.
 - `lib/graficos.py`: una función `lab_<clave>()` completa por subtema (puede
   repetir el armado de la figura) y un despachador `laboratorio(clave)` de
   cinco líneas. `lib/robomat.py` no se toca.
+- **Los laboratorios son figuras de Plotly, no imágenes.** Se pueden ampliar,
+  desplazar y muestran el valor de cada punto al pasar el dedo, que es lo que
+  se necesita en un teléfono. Tres paneles apilados por laboratorio (nunca en
+  fila), con leyenda arriba y plantilla clara. Fuera de un cuaderno no se abre
+  ninguna ventana: el laboratorio devuelve su resumen y ya.
 - **Todo lo que se muestra pasa por `lib/pantalla.py`.** `mostrar(texto)` pinta
   markdown —con LaTeX y tablas— y `elegir(cantidad, al_responder)` pone los
   botones de opción. Nada que el alumno vea se imprime como texto plano: una
