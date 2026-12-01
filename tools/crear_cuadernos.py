@@ -765,6 +765,14 @@ En un microcontrolador se escribe como un acumulador, una línea por muestra:
 carga += corriente[k] * dt      # regla de la izquierda, dentro del lazo
 ```
 
+o lo que es lo mismo:
+
+```python
+carga = carga + corriente[k] * dt      # regla de la izquierda, dentro del lazo
+```
+
+notando que la carga se acumula en cada iteración.
+
 ### Por qué el trapecio es distinto
 
 El trapecio es exactamente el promedio de las reglas de izquierda y derecha:
@@ -921,15 +929,69 @@ instante y no solo el total.
 """
 
 CONFIGURA_02 = '''
-#@title 🔧 4.3 · Configúralo tú (no lo programes)
+#@title 🔧 4.4 · Configúralo tú (no lo programes)
 # Cambia N y vuelve a ejecutar. El laboratorio compara trapecio y Simpson sobre
 # la misma función y muestra cómo cae el error de cada uno al refinar.
 N = 8                # intervalos (Simpson necesita un número par)
 COMPARACION = laboratorio("trapecio_simpson", {"n": N})
 '''
 
+EJEMPLOS_MD_02 = """
+### 4.3 · Cada opción, con su documentación
+
+Cada fila de la tabla de arriba tiene su página oficial. Ábrela cuando quieras
+saber todos los parámetros: casi todas aceptan más de los que usa el cuaderno.
+
+| Opción | Documentación | Qué recibe |
+|---|---|---|
+| `np.trapezoid(y, x)` | [NumPy: trapezoid](https://numpy.org/doc/stable/reference/generated/numpy.trapezoid.html) | muestras y sus instantes |
+| `integrate.cumulative_trapezoid(y, x)` | [SciPy: cumulative_trapezoid](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.cumulative_trapezoid.html) | lo mismo, y devuelve un valor por muestra |
+| `integrate.simpson(y, x=x)` | [SciPy: simpson](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.simpson.html) | muestras, con paso uniforme |
+| `integrate.quad(f, a, b)` | [SciPy: quad](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.quad.html) | la **función**, no las muestras |
+| `trapz(t, y)` | [MATLAB: trapz](https://www.mathworks.com/help/matlab/ref/trapz.html) | el equivalente en MATLAB |
+| `cumtrapz(t, y)` | [MATLAB: cumtrapz](https://www.mathworks.com/help/matlab/ref/cumtrapz.html) | el acumulado |
+| `integral(@f, a, b)` | [MATLAB: integral](https://www.mathworks.com/help/matlab/ref/integral.html) | la función |
+
+La celda siguiente las usa todas con la **misma** función y las **mismas**
+muestras, para que se vea qué devuelve cada una. Los valores son fijos: sirven
+para comprobar que entendiste la llamada, no para tu caso.
+"""
+
+EJEMPLOS_02 = '''
+#@title 🧰 4.3 · Las cuatro opciones, con la misma función
+import numpy as np
+from scipy import integrate
+
+# Función de prueba y sus nueve muestras en [0, 2]
+f = lambda x: 2 + 1.5 * x - 0.4 * x**2 + np.exp(-x)
+x = np.linspace(0.0, 2.0, 9)
+y = f(x)
+
+# El valor exacto, para comparar (la primitiva, calculada a mano)
+primitiva = lambda t: 2 * t + 0.75 * t**2 - 0.4 * t**3 / 3 - np.exp(-t)
+exacta = primitiva(2.0) - primitiva(0.0)
+print(f"exacta                {exacta:.6f}")
+
+# 1) Trapecio: muestras y sus instantes. Acepta instantes irregulares.
+print(f"np.trapezoid          {np.trapezoid(y, x):.6f}")
+
+# 2) Trapecio acumulado: devuelve la integral en cada instante, no solo el total.
+acumulada = integrate.cumulative_trapezoid(y, x, initial=0)
+print(f"cumulative_trapezoid  {acumulada[-1]:.6f}   ({acumulada.size} valores)")
+
+# 3) Simpson: pide un número par de intervalos y separación uniforme.
+print(f"integrate.simpson     {integrate.simpson(y, x=x):.6f}")
+
+# 4) Cuadratura adaptativa: necesita la función, porque elige sus propios puntos.
+valor, error = integrate.quad(f, 0.0, 2.0)
+print(f"integrate.quad        {valor:.6f}   (error estimado {error:.1e})")
+
+# Compara: el trapecio se queda corto, Simpson acierta casi exacto y quad
+# elige cuántos puntos evaluar. Por eso quad no sirve para datos de un sensor.
+'''
+
 OBSERVA_SIMPSON_02 = """
-### 4.4 · Qué observar en el laboratorio de trapecio y Simpson
+### 4.5 · Qué observar en el laboratorio de trapecio y Simpson
 
 1. **El panel 1** une los nodos con rectas: eso es el trapecio. Con ocho
    intervalos la diferencia con la curva todavía se nota.
@@ -1111,6 +1173,8 @@ RUIDO_LAB = laboratorio("ruido")
 pregunta(2)
 """),
         _md(_rellena(CATALOGO_02)),
+        _md(_rellena(EJEMPLOS_MD_02)),
+        _py(EJEMPLOS_02),
         _py(CONFIGURA_02),
         _md(OBSERVA_SIMPSON_02),
         _md(CASO_02),
