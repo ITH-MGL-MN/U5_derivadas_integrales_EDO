@@ -139,6 +139,27 @@ def identificacion(email: str | None = None, nombre: str = "") -> dict:
     return alumno
 
 
+def _valor_legible(valor) -> str:
+    """Convierte un argumento del ejercicio a algo que se pueda leer.
+
+    Una función impresa como objeto (`&lt;function ...&gt;`) no dice nada. Si la
+    función trae el atributo `texto`, se muestra esa fórmula; si no, se dice que
+    es una función de `t` e `y`.
+
+    Args:
+        valor: el argumento recibido por la función del alumno.
+
+    Returns:
+        str: la representación para la tabla del enunciado.
+    """
+    if callable(valor):
+        texto = getattr(valor, "texto", None)
+        return f"`{texto}`" if texto else "una función de `t` e `y`"
+    if isinstance(valor, (list, tuple)):
+        return "[" + ", ".join(_valor_legible(item) for item in valor) + "]"
+    return f"{valor}"
+
+
 def mano_enunciado(metodo: str) -> dict:
     """Numeral 3.2 · Plantea el ejercicio a mano con los datos del alumno.
 
@@ -151,7 +172,7 @@ def mano_enunciado(metodo: str) -> dict:
     spec = _spec(metodo)
     argumentos = spec["caso_semilla"](identidad.rng_de(identidad.alumno_activo()["email"], sal=2))
     filas = "\n".join(
-        f"| `{nombre}` | {valor} |"
+        f"| `{nombre}` | {_valor_legible(valor)} |"
         for nombre, valor in zip(_nombres_de_argumentos(spec["firma"]), argumentos)
     )
     pantalla.titulo(f"✍️ A mano · {metodo}")

@@ -545,6 +545,14 @@ class TestPresentacion(unittest.TestCase):
             pantalla.mostrar("**negrita** y $x^2$")
         self.assertIn("**negrita** y $x^2$", salida.getvalue())
 
+    def test_el_enunciado_muestra_la_formula_y_no_el_objeto_funcion(self):
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida):
+            api.mano_enunciado("euler_paso")
+        texto = salida.getvalue()
+        self.assertNotIn("<function", texto)
+        self.assertIn("f(t, y) = 4t - 0.5y", texto)
+
     def test_sin_cuaderno_no_hay_botones(self):
         self.assertFalse(pantalla.hay_cuaderno())
         self.assertFalse(pantalla.elegir(4, lambda valor: None))

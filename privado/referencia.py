@@ -282,10 +282,29 @@ def _ref_euler_paso(f, t, y, h):
     return y + f(t, y) * h
 
 
+def _pendiente_del_caso(t, y):
+    """Pendiente del caso del alumno: f(t, y) = 4t - 0.5y.
+
+    Es una función con nombre y no una lambda, para que el enunciado pueda
+    mostrarla como fórmula en vez de imprimir el objeto función.
+
+    Args:
+        t: instante.
+        y: valor actual.
+
+    Returns:
+        float: la pendiente.
+    """
+    return 4.0 * t - 0.5 * y
+
+
+_pendiente_del_caso.texto = "f(t, y) = 4t - 0.5y"
+
+
 def _caso_euler_paso(rng: random.Random) -> tuple:
     """Caso con los datos del alumno para `euler_paso`.
 
-    La pendiente es una función anónima: el alumno no tiene que escribirla.
+    La pendiente es una función con nombre: el alumno no tiene que escribirla.
 
     Args:
         rng: generador ya sembrado con su número de control.
@@ -296,7 +315,7 @@ def _caso_euler_paso(rng: random.Random) -> tuple:
     h = rng.choice([0.1, 0.25, 0.5])
     y0 = round(rng.uniform(0.5, 2.0), 3)
     t0 = round(rng.uniform(0.0, 1.0), 2)
-    return (lambda t, y: -0.5 * y + 4.0 * t, t0, y0, h)
+    return (_pendiente_del_caso, t0, y0, h)
 
 
 # ---------------------------------------------------------------------------
