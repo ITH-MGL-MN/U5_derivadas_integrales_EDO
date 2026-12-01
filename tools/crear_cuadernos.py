@@ -1214,9 +1214,92 @@ manos y con código, y a decidir qué integrador usar para el resto.
 """
 
 INTRO_03 = """
-## 2.1 · Avanzar un paso y equivocarse poco
+## 2.1 · Qué es una ecuación diferencial
 
-Una EDO de primer orden dice cómo cambia una cantidad: $\\frac{\\mathrm{d}y}{\\mathrm{d}t} = f(t, y)$.
+En cálculo diferencial aprendiste que la derivada es una **razón de cambio**: si
+$x(t)$ es la posición de algo, $\\frac{\\mathrm{d}x}{\\mathrm{d}t}$ es su velocidad.
+Una **ecuación diferencial** es una ecuación donde la incógnita no es un número,
+sino una **función**, y donde aparece al menos una de sus derivadas.
+
+La diferencia con lo que ya has resuelto es el tipo de incógnita:
+
+| Ecuación | Incógnita | Lo que buscas |
+|---|---|---|
+| $3x + 5 = 11$ | un número | el valor de $x$ |
+| $A\\mathbf{x} = \\mathbf{b}$ | un vector de números | los valores de cada incógnita |
+| una ecuación diferencial | **una función** | la curva completa $x(t)$ |
+
+Un ejemplo de ingeniería: una masa que cae con fricción del aire. La segunda ley
+de Newton dice que la fuerza neta es masa por aceleración, y la aceleración es la
+derivada de la velocidad:
+
+$$
+m\\frac{\\mathrm{d}v}{\\mathrm{d}t} = mg - c\\,v
+$$
+
+Eso es una ecuación diferencial: relaciona la función $v(t)$ con su propia
+derivada. No se despeja $v$ como se despeja un número; lo que se busca es **la
+función** que cumple la igualdad en todo instante.
+
+**El orden** es el de la derivada más alta que aparece. La de arriba es de primer
+orden; la de una suspensión, que tiene aceleración, es de segundo orden. Cuando
+la incógnita depende de una sola variable se llama **ordinaria** (EDO); si
+depende de varias, **parcial**, y eso es otro curso.
+
+### La condición inicial
+
+Una EDO tiene infinitas soluciones, que se distinguen por una constante —la misma
+constante de integración del cálculo integral—. Para quedarse con una sola hay que
+saber por dónde pasa la curva: el valor de la función en un instante, por ejemplo
+$v(0) = 0$ si el sistema arranca en reposo. Ese par, ecuación más condición
+inicial, se llama **problema de valor inicial**.
+
+### Qué es un sistema de ecuaciones diferenciales
+
+Casi nunca hay una sola cosa cambiando. En la suspensión, la posición y la
+velocidad cambian a la vez y **cada una depende de la otra**: la derivada de la
+posición es la velocidad, y la derivada de la velocidad depende de la posición y
+de la velocidad. Eso es un sistema: varias funciones cuyas derivadas están
+acopladas.
+
+$$
+\\frac{\\mathrm{d}x}{\\mathrm{d}t} = v
+$$
+
+$$
+\\frac{\\mathrm{d}v}{\\mathrm{d}t} = \\frac{F - c\\,v - k\\,x}{m}
+$$
+
+Esto no es un objeto nuevo para ti: ya trabajaste con sistemas de ecuaciones
+lineales, donde varias incógnitas se resolvían juntas. La diferencia es que ahora
+las incógnitas son **funciones del tiempo** y el sistema dice cómo cambian. Si se
+escribe el estado como un vector $\\mathbf{x} = [x, v]$, el sistema se ve como una
+ecuación matricial, igual que las del curso de álgebra lineal, solo que con
+derivadas:
+
+$$
+\\frac{\\mathrm{d}\\mathbf{x}}{\\mathrm{d}t} = A\\,\\mathbf{x} + \\mathbf{b}
+$$
+
+Y funciona como en cálculo vectorial: se deriva **componente a componente**, y el
+estado es un vector que se mueve por el plano.
+
+> **Por qué esto sirve.** Una ecuación de segundo orden, como la de la
+> suspensión, siempre se puede escribir como un sistema de dos de primer orden
+> metiendo la velocidad como incógnita. Por eso los métodos que vas a ver
+> resuelven sistemas: con ellos resuelves también las de orden superior.
+
+### Por qué se resuelve a pasos
+
+De la ecuación diferencial no se obtiene una fórmula: se obtiene **una tabla de
+valores**. Se parte de la condición inicial y se avanza un poco en el tiempo para
+calcular el valor siguiente, y con ese el siguiente, y así. Cada método se
+distingue en cómo estima el cambio en ese intervalo. Además, la mayoría de las
+ecuaciones de la práctica no tienen solución exacta conocida, así que el método
+numérico no es un atajo: es la única salida.
+
+## 2.2 · Avanzar un paso y equivocarse poco
+
 Conocido el valor en $t_i$, el valor en $t_{i+1}$ se estima avanzando con una
 pendiente. La diferencia entre métodos está en **qué pendiente se usa**:
 
@@ -1530,7 +1613,7 @@ def cuaderno_03():
         _py(CUENTA),
         _md(_rellena(INTRO_03)),
         _py("""
-#@title 🧪 2.2 · Pregunta 1
+#@title 🧪 2.3 · Pregunta 1
 pregunta(1)
 """),
         _md(TEORIA_03),
