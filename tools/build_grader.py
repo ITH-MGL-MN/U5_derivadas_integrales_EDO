@@ -68,9 +68,9 @@ for numero in range(1, len(banco.nombres("@CUADERNO@")) + 1):
         califica.revisar_pregunta("@CUADERNO@", numero, correcta)
 
 if casos.existe("@CUADERNO@"):
-    metodo = next(iter(casos.CASOS["@CUADERNO@"]["metodos"]))
-    datos = casos.datos("@CUADERNO@", identidad.rng_de("@CORREO@", sal=5))
-    esperado = casos.CASOS["@CUADERNO@"]["referencia"](datos, metodo)
+    entrada = casos.cargar("@CUADERNO@")
+    metodo = next(iter(entrada["metodos"]))
+    esperado = entrada["referencia"](entrada["datos"](identidad.rng_de("@CORREO@", sal=5)), metodo)
     with contextlib.redirect_stdout(io.StringIO()):
         califica.registrar_caso(metodo, esperado)
 
@@ -95,6 +95,9 @@ def _archivos_del_paquete(cuaderno: str) -> list[Path]:
     if not carpeta_preguntas.is_dir():
         raise FileNotFoundError(f"No existe el banco de preguntas de {cuaderno!r}: {carpeta_preguntas}")
     archivos += list(carpeta_preguntas.glob("*.md"))
+    carpeta_caso = RAIZ / "privado" / "casos" / cuaderno
+    if carpeta_caso.is_dir():
+        archivos += list(carpeta_caso.glob("*.md"))
     for relativa in INCLUIR_SIEMPRE:
         ruta = RAIZ / relativa
         if ruta.exists():

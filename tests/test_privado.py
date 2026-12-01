@@ -249,14 +249,14 @@ class TestMotorCompleto(unittest.TestCase):
     def test_caso_con_el_metodo_recomendado_da_el_maximo(self):
         self._silencioso(api.caso)
         datos = casos.datos(self.CUADERNO, identidad.rng_de(self.CORREO, sal=5))
-        esperado = casos.CASOS[self.CUADERNO]["referencia"](datos, "derivada_centrada")
+        esperado = casos.cargar(self.CUADERNO)["referencia"](datos, "derivada_centrada")
         veredicto = self._silencioso(
             api.caso_revisar, "derivada_centrada", {"velocidad_max": esperado["velocidad_max"]})
         self.assertAlmostEqual(veredicto["puntos"], veredicto["maximo"], places=6)
 
     def test_metodo_debil_pierde_puntos_aunque_el_numero_sea_bueno(self):
         datos = casos.datos(self.CUADERNO, identidad.rng_de(self.CORREO, sal=5))
-        esperado = casos.CASOS[self.CUADERNO]["referencia"](datos, "np.diff")
+        esperado = casos.cargar(self.CUADERNO)["referencia"](datos, "np.diff")
         veredicto = self._silencioso(
             api.caso_revisar, "np.diff", {"velocidad_max": esperado["velocidad_max"]})
         self.assertLess(veredicto["puntos"], veredicto["maximo"])
@@ -269,7 +269,7 @@ class TestMotorCompleto(unittest.TestCase):
         for numero in (1, 2, 3):
             self._silencioso(api.pregunta, numero, respuesta=2)
         datos = casos.datos(self.CUADERNO, identidad.rng_de(self.CORREO, sal=5))
-        esperado = casos.CASOS[self.CUADERNO]["referencia"](datos, "derivada_centrada")
+        esperado = casos.cargar(self.CUADERNO)["referencia"](datos, "derivada_centrada")
         self._silencioso(api.caso_revisar, "derivada_centrada",
                          {"velocidad_max": esperado["velocidad_max"]})
         nota, tope = self._silencioso(api.calificar)
@@ -606,6 +606,10 @@ class TestCuaderno03(AyudaCuaderno, unittest.TestCase):
     SUSTITUCIONES = {
         'raise NotImplementedError("Escribe aquí tu paso de Euler")':
             "return y + f(t, y) * h",
+        "dx_dt = ____":
+            "dx_dt = v",
+        "dv_dt = ____":
+            "dv_dt = (F - c * v - k * x) / m",
         "solucion = ____":
             ('solucion = solve_ivp(sistema, [0.0, DATOS["t_final"]], [0.0, 0.0],\n'
              '                       method="RK45", rtol=1e-8, dense_output=True)'),
@@ -668,7 +672,7 @@ class TestLaboratoriosInteractivos(unittest.TestCase):
 
 
 class TestCasoConEcuacion(unittest.TestCase):
-    """El caso muestra la ecuación diferencial con los datos del alumno."""
+    """El caso del cuaderno 03 vive en su .md y explica el espacio de estados."""
 
     CUADERNO = "u5_03_edo_un_paso"
 
@@ -684,31 +688,37 @@ class TestCasoConEcuacion(unittest.TestCase):
         ajustes.TAREA_ID = ""
         califica.reiniciar()
 
+    def test_el_enunciado_esta_en_su_propio_archivo_markdown(self):
+        ruta = RAIZ / "privado" / "casos" / self.CUADERNO / "caso01_suspension.md"
+        self.assertTrue(ruta.is_file(), "el enunciado del caso debe ser un .md aparte")
+        self.assertIn("\\frac{\\mathrm{d}^2x}{\\mathrm{d}t^2}",
+                      ruta.read_text(encoding="utf-8"))
+
     def test_el_caso_muestra_la_ecuacion_con_sus_numeros(self):
         salida = io.StringIO()
         with contextlib.redirect_stdout(salida):
             datos = api.caso()
         texto = salida.getvalue()
-        self.assertNotIn("<<", texto, "quedó un hueco sin sustituir")
+        self.assertNotIn("{{", texto, "quedó un hueco sin sustituir")
         self.assertIn("\\frac{\\mathrm{d}^2x}{\\mathrm{d}t^2}", texto)
         self.assertIn("x(0) = 0", texto)
-        self.assertIn(f"{datos['datos']['k']:g}", texto, "los datos del alumno deben aparecer")
+        self.assertIn(f"{datos['datos']['k']}", texto, "los datos del alumno deben aparecer")
         self.assertIn("$$", texto, "la ecuación debe ir en bloque propio")
+
+    def test_el_texto_explica_el_paso_a_espacio_de_estados(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            texto = api.caso()["texto"]
+        self.assertIn("Espacio de Estados", texto)
+        self.assertIn("\\frac{\\mathrm{d}v}{\\mathrm{d}t}", texto)
+        self.assertIn("bmatrix", texto, "falta el sistema en forma matricial")
 
     def test_la_ecuacion_va_en_simbolos_y_los_valores_en_el_texto(self):
         with contextlib.redirect_stdout(io.StringIO()):
             datos = api.caso()
-        ecuacion = datos["ecuacion"]
-        self.assertNotIn(str(datos["datos"]["k"]), ecuacion,
-                         "la ecuación se muestra en símbolos, no con los números")
-        for simbolo in ("m", "c", "k", "F"):
-            self.assertIn(simbolo, ecuacion)
-
-    def test_el_diccionario_trae_la_ecuacion_ya_sustituida(self):
-        with contextlib.redirect_stdout(io.StringIO()):
-            datos = api.caso()
-        self.assertNotIn("<<", datos["ecuacion"], "la plantilla debe venir resuelta")
-        self.assertIn("\\frac", datos["ecuacion"])
+        texto = datos["texto"]
+        for simbolo in ("m\\,\\frac", "c\\,\\frac", "k\\,x", "F - c"):
+            self.assertIn(simbolo, texto, "la ecuación se muestra en símbolos")
+        self.assertIn(f"${datos['datos']['m']}\\ \\text{{kg}}$", texto)
 
 
 if __name__ == "__main__":

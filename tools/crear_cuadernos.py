@@ -1213,28 +1213,31 @@ manos y con código, y a decidir qué integrador usar para el resto.
 > mano no restan: son evidencia de que seguiste el procedimiento.
 """
 
-INTRO_03 = """
+INTRO_03 = r"""
 ## 2.1 · Qué es una ecuación diferencial
 
 En cálculo diferencial aprendiste que la derivada es una **razón de cambio**: si
-$x(t)$ es la posición de algo, $\\frac{\\mathrm{d}x}{\\mathrm{d}t}$ es su velocidad.
-Una **ecuación diferencial** es una ecuación donde la incógnita no es un número,
-sino una **función**, y donde aparece al menos una de sus derivadas.
+$x(t)$ es la posición en el tiempo, $\frac{\mathrm{d}x}{\mathrm{d}t}$ es la velocidad;
+si $P(h)$ es la presión atmosférica según la altura, $\frac{\mathrm{d}P}{\mathrm{d}h}$
+indica cómo cambia con la altitud. Una **ecuación diferencial** es una ecuación donde
+la incógnita no es un número, sino una **función**, y donde aparece al menos una de sus
+derivadas. Es el lenguaje base con el que la física y la ingeniería modelan sistemas
+que varían de forma continua respecto a una o más variables.
 
 La diferencia con lo que ya has resuelto es el tipo de incógnita:
 
 | Ecuación | Incógnita | Lo que buscas |
 |---|---|---|
-| $3x + 5 = 11$ | un número | el valor de $x$ |
-| $A\\mathbf{x} = \\mathbf{b}$ | un vector de números | los valores de cada incógnita |
-| una ecuación diferencial | **una función** | la curva completa $x(t)$ |
+| $$3x + 5 = 11$$ | un número | el valor de $x$ |
+| $$A\mathbf{x} = \mathbf{b}$$ | un vector de números | los valores de cada incógnita |
+| $$m\frac{\mathrm{d}v}{\mathrm{d}t} = mg - c\,v$$ | **una función** | la curva completa $v(t)$ |
 
 Un ejemplo de ingeniería: una masa que cae con fricción del aire. La segunda ley
 de Newton dice que la fuerza neta es masa por aceleración, y la aceleración es la
 derivada de la velocidad:
 
 $$
-m\\frac{\\mathrm{d}v}{\\mathrm{d}t} = mg - c\\,v
+m\frac{\mathrm{d}v}{\mathrm{d}t} = mg - c\,v
 $$
 
 Eso es una ecuación diferencial: relaciona la función $v(t)$ con su propia
@@ -1245,14 +1248,15 @@ función** que cumple la igualdad en todo instante.
 orden; la de una suspensión, que tiene aceleración, es de segundo orden. Cuando
 la incógnita depende de una sola variable se llama **ordinaria** (EDO); si
 depende de varias, **parcial**, y eso es otro curso.
+"""
 
+SISTEMAS_03 = r"""
 ### La condición inicial
 
-Una EDO tiene infinitas soluciones, que se distinguen por una constante —la misma
-constante de integración del cálculo integral—. Para quedarse con una sola hay que
-saber por dónde pasa la curva: el valor de la función en un instante, por ejemplo
-$v(0) = 0$ si el sistema arranca en reposo. Ese par, ecuación más condición
-inicial, se llama **problema de valor inicial**.
+Una EDO tiene infinitas soluciones, que se distinguen por una constante: la misma
+constante de integración del cálculo integral que a veces olvidas poner. Para quedarse con una sola hay que
+saber por dónde pasa la curva: el valor de la función en un instante, por ejemplo, $v(0) = 0$ (si un sistema $v(t)$ arranca en $t=0$ en reposo o $v=0$). Ese par, ecuación más condición
+inicial, se llama **problema de valor inicial (PVI)**.
 
 ### Qué es un sistema de ecuaciones diferenciales
 
@@ -1263,33 +1267,33 @@ de la velocidad. Eso es un sistema: varias funciones cuyas derivadas están
 acopladas.
 
 $$
-\\frac{\\mathrm{d}x}{\\mathrm{d}t} = v
+\frac{\mathrm{d}x}{\mathrm{d}t} = v
 $$
 
 $$
-\\frac{\\mathrm{d}v}{\\mathrm{d}t} = \\frac{F - c\\,v - k\\,x}{m}
+\frac{\mathrm{d}v}{\mathrm{d}t} = \frac{F - c\,v - k\,x}{m}
 $$
 
 Esto no es un objeto nuevo para ti: ya trabajaste con sistemas de ecuaciones
 lineales, donde varias incógnitas se resolvían juntas. La diferencia es que ahora
 las incógnitas son **funciones del tiempo** y el sistema dice cómo cambian. Si se
-escribe el estado como un vector $\\mathbf{x} = [x, v]$, el sistema se ve como una
+escribe el estado como un vector $\mathbf{x} = [x, v]$, el sistema se ve como una
 ecuación matricial, igual que las del curso de álgebra lineal, solo que con
 derivadas:
 
 $$
-\\frac{\\mathrm{d}\\mathbf{x}}{\\mathrm{d}t} = A\\,\\mathbf{x} + \\mathbf{b}
+\frac{\mathrm{d}\mathbf{x}}{\mathrm{d}t} = A\,\mathbf{x} + \mathbf{b}
 $$
 
 Y funciona como en cálculo vectorial: se deriva **componente a componente**, y el
 estado es un vector que se mueve por el plano.
 
-> **Por qué esto sirve.** Una ecuación de segundo orden, como la de la
+> **Por qué sirve esto.** Una ecuación de segundo orden, como la de la
 > suspensión, siempre se puede escribir como un sistema de dos de primer orden
 > metiendo la velocidad como incógnita. Por eso los métodos que vas a ver
 > resuelven sistemas: con ellos resuelves también las de orden superior.
 
-### Por qué se resuelve a pasos
+### Por qué se resuelve a pasos con métodos numéricos
 
 De la ecuación diferencial no se obtiene una fórmula: se obtiene **una tabla de
 valores**. Se parte de la condición inicial y se avanza un poco en el tiempo para
@@ -1307,7 +1311,7 @@ pendiente. La diferencia entre métodos está en **qué pendiente se usa**:
   burda: un solo cálculo por paso.
 - **Heun** promedia la pendiente del inicio con la del final, que estima con
   Euler. Dos cálculos y un orden más.
-- **RK4** sondea cuatro pendientes dentro del paso y las combina con pesos.
+- **RK4 (Runge Kutta de cuarto orden)** sondea cuatro pendientes dentro del paso y las combina con pesos.
 
 ### Figura 25.9 · Heun, predictor y corrector
 
@@ -1353,12 +1357,12 @@ y_{i+1} = y_i + f(t_i, y_i)\\, h
 $$
 
 Con datos no hay magia: se evalúa la pendiente en el punto donde estás y se
-avanza $h$ en esa dirección. Su error local es $O(h^2)$, pero al sumar muchos
+avanza un paso $h$ en esa dirección. Su error local es $O(h^2)$, pero al sumar muchos
 pasos el error del resultado es $O(h)$: por eso se dice que es de **primer
 orden**.
 
 Es el método que corre en un lazo de control porque cabe en una línea y usa un
-solo cálculo de la pendiente. Su precio es que hay que elegir el paso a mano: si
+solo cálculo de la pendiente. Su precio es que hay que elegir el tamaño del paso a mano: si $h$
 es grande, el resultado se va; si es chico, el lazo no alcanza a terminar.
 
 **Lo que se te pide**: escribir un solo paso. La función recibe la pendiente, el
@@ -1421,48 +1425,56 @@ CATALOGO_03 = """
 ## 4.1 · Lo que no se programa, pero sí se elige
 
 Ya tienes un paso de Euler. Los demás métodos del capítulo 25 y los integradores
-de la librería no se escriben a mano: se configuran. Lo que hay que saber es cuál
-pedir y qué cuesta cada uno.
+de la librería no se escriben a mano para producción: se configuran. Lo que hay
+que saber es cuál pedir y qué costo computacional tiene cada uno.
 
 - **Heun** (ecuaciones 25.15 y 25.16). Predictor con Euler y corrección con el
-  promedio de pendientes. Dos evaluaciones por paso, error de segundo orden.
-- **Punto medio** (ecuación 25.27). Sondea en el centro del intervalo en vez del
-  final. Igual orden que Heun, una evaluación menos de corrección.
-- **RK4** (ecuación 25.40). Cuatro sondeos y error de cuarto orden. Es el
-  equilibrio entre trabajo y precisión para sistemas no rígidos.
-- **Los integradores de la librería** eligen el paso solos, comparando el error
-  estimado con la tolerancia que se les da. Por eso hay que pasarles `rtol`.
+  promedio de pendientes en los extremos. Dos evaluaciones de $f$ por paso,
+  error global de segundo orden, $O(h^2)$.
+- **Punto medio** (ecuación 25.27). Sondea la pendiente en el centro del
+  intervalo ($t + h/2$) en vez del final. Igual orden que Heun ($O(h^2)$) y
+  mismo costo (dos evaluaciones de $f$), pero con distinto error de truncamiento.
+- **RK4** (ecuación 25.40). Cuatro sondeos por paso y error de cuarto orden,
+  $O(h^4)$. Es el equilibrio estándar entre trabajo y precisión para sistemas
+  no rígidos.
+- **Los integradores de la librería** eligen el tamaño de paso solos, comparando
+  el error estimado contra las tolerancias que se les dan (`rtol` para error
+  relativo y `atol` para error absoluto, indispensable cuando $y$ cruza por cero).
 - **El paso fijo es una decisión de ingeniería**, no un detalle: en un lazo de
-  control el paso lo impone el reloj del microcontrolador.
+  control embebido el paso lo impone el reloj del microcontrolador, no un
+  algoritmo adaptativo.
+"""
 
+TABLA_03 = """
 ## 4.2 · Cómo se llaman en Python y en MATLAB
 
-| Necesitas | Python | MATLAB |
+| Necesitas | Python (`scipy.integrate`) | MATLAB |
 |---|---|---|
-| Un paso de Euler | `y + f(t, y) * h` | `y + f(t,y)*h` |
-| Un paso de Heun | a mano, con dos evaluaciones | a mano |
-| Un paso de RK4 | a mano, con cuatro evaluaciones | a mano |
+| Un paso de Euler | `y + f(t, y) * h` | `y + f(t, y) * h` |
+| Un paso de Heun | a mano, con dos evaluaciones | a mano, con dos evaluaciones |
+| Un paso de RK4 | a mano, con cuatro evaluaciones | a mano, con cuatro evaluaciones |
 | Resolver el PVI completo | `solve_ivp(f, [t0, tf], [y0], method="RK45")` | `ode45(@f, [t0 tf], y0)` |
-| Controlar la tolerancia | `rtol=1e-6, atol=1e-9` | `odeset('RelTol', 1e-6)` |
-| Guardar la solución en instantes fijos | `t_eval=` | `odeset('Refine')` |
+| Controlar la tolerancia | `rtol=1e-6, atol=1e-9` | `odeset('RelTol', 1e-6, 'AbsTol', 1e-9)` |
+| Guardar la solución en instantes fijos | `t_eval=t_puntos` | `ode45(@f, t_puntos, y0)` |
 | Contar el trabajo | `sol.nfev` | `odeset('Stats', 'on')` |
-| Interfaz antigua | `scipy.integrate.odeint(f, y0, t)` | `ode45` |
+| Interfaz antigua (legado) | `odeint(f, y0, t_puntos)` | `ode45` |
 """
 
 EJEMPLOS_MD_03 = """
 ### 4.3 · Cada opción, con su documentación
 
-| Opción | Documentación | Qué recibe |
+| Opción | Documentación | Qué recibe / para qué sirve |
 |---|---|---|
-| `solve_ivp(f, [t0, tf], [y0])` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | la pendiente, el intervalo y el estado inicial |
-| `method="RK45"` | [SciPy: métodos de solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | el integrador por defecto: no rígido, paso adaptativo |
-| `method="RK23"` | lo mismo | menos orden, más evaluaciones |
-| `odeint(f, y0, t)` | [SciPy: odeint](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.odeint.html) | interfaz antigua, sin control del método |
-| `ode45(@f, [t0 tf], y0)` | [MATLAB: ode45](https://www.mathworks.com/help/matlab/ref/ode45.html) | el equivalente en MATLAB |
-| `odeset(...)` | [MATLAB: odeset](https://www.mathworks.com/help/matlab/ref/odeset.html) | tolerancias y estadísticas |
+| `solve_ivp(f, [t0, tf], [y0])` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | la función pendiente, el intervalo y el estado inicial |
+| `method="RK45"` | [SciPy: métodos de solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | el integrador por defecto: sistemas no rígidos, paso adaptativo |
+| `method="RK23"` | lo mismo | menor orden (2/3), útil si la tolerancia es holgada |
+| `method="Radau"` / `"BDF"` | lo mismo | métodos implícitos para sistemas **rígidos** (*stiff*) |
+| `odeint(f, y0, t_puntos)` | [SciPy: odeint](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.odeint.html) | interfaz antigua (nota: pide `f(y, t)` con argumentos invertidos) |
+| `ode45(@f, [t0 tf], y0)` | [MATLAB: ode45](https://www.mathworks.com/help/matlab/ref/ode45.html) | el equivalente directo en MATLAB (`ode15s` si es rígido) |
+| `odeset(...)` | [MATLAB: odeset](https://www.mathworks.com/help/matlab/ref/odeset.html) | configuración de tolerancias, eventos y estadísticas |
 
-La celda siguiente resuelve el **mismo** problema con un paso de Euler, con
-`solve_ivp` y con la solución exacta. Los valores son fijos: sirven para
+La celda siguiente resuelve el **mismo** problema con un paso fijo de Euler,
+con `solve_ivp` y con la solución exacta. Los valores son fijos: sirven para
 comprobar que entendiste la llamada, no para tu caso.
 """
 
@@ -1531,8 +1543,9 @@ uno. Elige tú.
 
 <details><summary>Pista 1 · por dónde empezar</summary>
 
-Introduce la velocidad como segunda incógnita. El estado pasa a ser `[x, v]` y
-la aceleración se despeja de la ecuación del sistema.
+El sistema ya viene resuelto en el enunciado: `dx_dt` y `dv_dt` se copian de
+ahí, en el mismo orden en que el vector de estado los recibe. Si el orden se
+invierte, la simulación se cae.
 
 </details>
 
@@ -1545,8 +1558,10 @@ de un diccionario con la clave `"x_max"`.
 
 <details><summary>Pista 3 · qué propiedad del problema mirar</summary>
 
-`solve_ivp` devuelve `sol.t` y `sol.y`: una fila por incógnita. La posición es la
-fila 0. Si eliges Euler, el paso está en el enunciado y el bucle lo escribes tú.
+`solve_ivp` recibe la función, el intervalo, el estado inicial y el método. Si no
+le pasas `t_eval`, guarda solo los instantes que él eligió: para dibujar hace
+falta pedirlos, y para el máximo absoluto alcanza pedir una malla densa o usar
+`dense_output=True`.
 
 </details>
 """
@@ -1554,8 +1569,10 @@ fila 0. Si eliges Euler, el paso está en el enunciado y el bucle lo escribes t�
 ESQUELETO_03 = """
 ### 5.1.1 · Tu solución
 
-Completa los huecos. La ecuación del sistema y el vector de estado ya están
-escritos; lo que falta es tu integración.
+El esqueleto trae el nombre del sistema, el vector de estado y el paso donde se
+reporta el resultado. Te faltan tres huecos: las dos derivadas del vector de
+estado —que salen de la sección de espacio de estados del enunciado— y la
+llamada al integrador. Usa `DATOS`, que ya tiene tus parámetros.
 """
 
 CODIGO_CASO_03 = '''
@@ -1568,12 +1585,14 @@ m, c, k, F = DATOS["m"], DATOS["c"], DATOS["k"], DATOS["F"]
 
 
 def sistema(t, estado):
-    """Derivadas del sistema: [velocidad, aceleración]."""
+    """Derivadas del vector de estado: [dx/dt, dv/dt]."""
     x, v = estado
-    return [v, (F - c * v - k * x) / m]
+    dx_dt = ____
+    dv_dt = ____
+    return [dx_dt, dv_dt]
 
 
-# Paso 1: resuelve el PVI con el integrador. El estado inicial es [0, 0].
+# Paso 1: resuelve el PVI de 0 a 3.0 s con el integrador. El estado inicial es [0, 0].
 solucion = ____
 
 # Paso 2: la posición es la fila 0 de solucion.y; reporta su máximo absoluto.
@@ -1612,6 +1631,7 @@ def cuaderno_03():
         _py(_entorno("u5_03_edo_un_paso")),
         _py(CUENTA),
         _md(_rellena(INTRO_03)),
+        _md(_rellena(SISTEMAS_03)),
         _py("""
 #@title 🧪 2.3 · Pregunta 1
 pregunta(1)
@@ -1660,6 +1680,7 @@ UN_PASO = laboratorio("euler_paso")
 pregunta(2)
 """),
         _md(_rellena(CATALOGO_03)),
+        _md(_rellena(TABLA_03)),
         _md(_rellena(EJEMPLOS_MD_03)),
         _py(EJEMPLOS_03),
         _py(CONFIGURA_03),
