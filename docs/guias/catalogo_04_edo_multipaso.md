@@ -26,12 +26,16 @@ ya están calculadas.
 
 ![Figura 26.6: estrategia multipaso](../figuras/libro/fig26_6_multipaso.png)
 
-El panel a) muestra el problema del arranque: la fórmula necesita varios puntos
-previos, y al principio no existen, así que el primer tramo se obtiene
-interpolando o con un método de un paso. El panel b) muestra la solución ya
-calculada, y el c) los pocos nodos que hay que conservar para aplicar la
-fórmula y predecir el siguiente. Ese es el ahorro: menos evaluaciones por paso,
-al precio de arrastrar historia y de tener que arrancar con otro método.
+Tres paneles de la misma curva. Los círculos son los nodos ya conocidos y la
+cruz es el punto que hay que estimar; el rótulo "Interpolación" señala el nodo
+que se obtiene combinando a sus vecinos, y las líneas verticales proyectan los
+nodos del panel a) sobre los de b) y c). Lo que cambia entre un método y otro es
+**cuántos nodos anteriores se usan y con qué pesos**: el panel a) usa tres, el
+b) siete y el c) tres. Con más nodos, el mismo tramo se describe con más
+información y el error baja sin evaluar la función de nuevo. El ahorro tiene
+precio: al principio no hay nodos previos y hay que arrancar con un método de un
+paso. La figura no trae escala ni fórmula: dice cómo se elige la información, no
+cuánto se gana.
 
 ## Qué método, en Python y en MATLAB
 
