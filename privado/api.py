@@ -327,6 +327,7 @@ def caso() -> dict:
     enunciado = caso_actual["enunciado"].format(
         muestras=len(datos.get("t", [])), **escalares)
     ecuacion = _rellena_plantilla(caso_actual.get("ecuacion", ""), escalares)
+    tarea = (caso_actual.get("tarea", "") or "").format(**escalares) if caso_actual.get("tarea") else ""
     filas = "\n".join(
         f"| `{nombre}` | {regla['puntos']:.0f} | {regla['nota']} |"
         for nombre, regla in caso_actual["metodos"].items()
@@ -335,13 +336,14 @@ def caso() -> dict:
     pantalla.mostrar(
         f"{enunciado}\n\n"
         + (f"{ecuacion}\n\n" if ecuacion else "")
+        + (f"{tarea}\n\n" if tarea else "")
         + "**Métodos admitidos y lo que vale cada uno**\n\n"
         f"| Método | Puntos | Comentario |\n|---|---|---|\n{filas}\n\n"
         "Entrega con `caso_revisar(metodo='...', resultados={...})`, usando las "
         f"claves {list(caso_actual['claves'])}."
     )
     return {"titulo": caso_actual["titulo"], "enunciado": enunciado,
-            "ecuacion": ecuacion,
+            "ecuacion": ecuacion, "tarea": tarea,
             "metodos": list(caso_actual["metodos"]), "claves": list(caso_actual["claves"]),
             "datos": datos}
 

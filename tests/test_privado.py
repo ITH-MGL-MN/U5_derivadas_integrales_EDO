@@ -692,8 +692,17 @@ class TestCasoConEcuacion(unittest.TestCase):
         self.assertNotIn("<<", texto, "quedó un hueco sin sustituir")
         self.assertIn("\\frac{\\mathrm{d}^2x}{\\mathrm{d}t^2}", texto)
         self.assertIn("x(0) = 0", texto)
-        self.assertIn(f"{datos['datos']['k']:g}", texto, "la ecuación debe llevar su rigidez")
+        self.assertIn(f"{datos['datos']['k']:g}", texto, "los datos del alumno deben aparecer")
         self.assertIn("$$", texto, "la ecuación debe ir en bloque propio")
+
+    def test_la_ecuacion_va_en_simbolos_y_los_valores_en_el_texto(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            datos = api.caso()
+        ecuacion = datos["ecuacion"]
+        self.assertNotIn(str(datos["datos"]["k"]), ecuacion,
+                         "la ecuación se muestra en símbolos, no con los números")
+        for simbolo in ("m", "c", "k", "F"):
+            self.assertIn(simbolo, ecuacion)
 
     def test_el_diccionario_trae_la_ecuacion_ya_sustituida(self):
         with contextlib.redirect_stdout(io.StringIO()):

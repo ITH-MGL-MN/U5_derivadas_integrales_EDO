@@ -290,17 +290,21 @@ CASOS = {
         "referencia": _referencia_masa,
         "metodos": METODOS_MASA,
         "ecuacion": (
-            "$$ <<m>>\\,\\frac{\\mathrm{d}^2x}{\\mathrm{d}t^2} = "
-            "<<F>> - <<c>>\\,\\frac{\\mathrm{d}x}{\\mathrm{d}t} - <<k>>\\,x, "
+            "$$ m\\,\\frac{\\mathrm{d}^2x}{\\mathrm{d}t^2} = "
+            "F - c\\,\\frac{\\mathrm{d}x}{\\mathrm{d}t} - k\\,x, "
             "\\qquad x(0) = 0,\\; v(0) = 0 $$"
         ),
         "enunciado": (
             "La suspensión de un robot es una masa de {m} kg sobre un resorte de "
             "{k} N/m con un amortiguador de {c} N*s/m. Se aplica una fuerza "
-            "constante de {F} N y el sistema arranca en reposo "
-            "(x = 0, v = 0). Su frecuencia natural es {frecuencia} rad/s.\n"
-            "Simula hasta t = {t_final} s y reporta el desplazamiento máximo en "
-            "metros. Para un lazo de paso fijo, usa dt = {dt_recomendado} s."
+            "constante de {F} N y el sistema arranca en reposo. Su frecuencia "
+            "natural es {frecuencia} rad/s.\n"
+            "En la ecuación, $m$ es la masa, $c$ el amortiguamiento, $k$ la "
+            "rigidez y $F$ la fuerza aplicada: esos son tus valores."
+        ),
+        "tarea": (
+            "Simula hasta {t_final} s y reporta el desplazamiento máximo en metros. "
+            "Para un lazo de paso fijo, usa un paso de {dt_recomendado} s."
         ),
     },
 }
