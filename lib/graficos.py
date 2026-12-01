@@ -52,6 +52,21 @@ _EJEMPLO_LIBRO = {
 
 _MALLAS = (4, 8, 16, 32, 64, 128)
 
+# Datos por omisión de cada laboratorio. Antes se mezclaba siempre el ejemplo del
+# libro, y eso le pasaba a los de integración un intervalo (0.2, 1.2) que no era
+# el suyo; además, la EDO del laboratorio de solvers arranca en t = 0 y con el
+# intervalo del libro la solución exacta ya no coincidía.
+_DEFECTOS = {
+    "derivada_atras": _EJEMPLO_LIBRO,
+    "derivada_centrada": _EJEMPLO_LIBRO,
+    "filtrado": {"ventana": 7, "ruido": 0.02},
+    "rectangulos": {"a": 0.0, "b": 2.0, "n": 8},
+    "trapecio_simpson": {"a": 0.0, "b": 2.0, "n": 8},
+    "ruido": {"a": 0.0, "b": 2.0, "ruido": 0.05},
+    "euler_paso": {"t0": 0.0, "h": 1.0},
+    "solvers": {"a": 0.0, "b": 4.0, "paso": 0.05},
+}
+
 _AZUL = "rgba(31,119,180,0.28)"
 _VERDE = "rgba(44,160,44,0.28)"
 
@@ -87,7 +102,7 @@ def laboratorio(clave: str, ejemplo: dict | None = None) -> dict:
             f"No hay laboratorio para {clave!r}. Los disponibles son: "
             + ", ".join(sorted(nombre[5:] for nombre in disponible))
         )
-    datos = dict(_EJEMPLO_LIBRO)
+    datos = dict(_DEFECTOS.get(clave, _EJEMPLO_LIBRO))
     datos.update(ejemplo or {})
     return funcion(datos)
 
@@ -837,3 +852,238 @@ def _lab_ruido(datos: dict) -> dict:
     )
     return {"ruido": ruido_medido, "error_derivada": error_derivada,
             "error_integral": error_integral}
+
+
+# ---------------------------------------------------------------------------
+# Cuaderno 03 · EDO de un paso
+# ---------------------------------------------------------------------------
+
+# Problema de valor inicial del libro (ejemplo 25.5):
+#   y' = 4 e^(0.8 t) - 0.5 y,  y(0) = 2
+# con solución exacta conocida, para poder medir el error de verdad.
+_Y0 = 2.0
+
+
+def _edo(t, y):
+    """Pendiente del PVI del libro en el instante t."""
+    return 4.0 * np.exp(0.8 * t) - 0.5 * y
+
+
+def _edo_exacta(t):
+    """Solución exacta del PVI del libro."""
+    return (4.0 / 1.3) * (np.exp(0.8 * t) - np.exp(-0.5 * t)) + _Y0 * np.exp(-0.5 * t)
+
+
+def _un_paso(metodo: str, t0: float, y0: float, h: float) -> float:
+    """Da un solo paso con el método pedido.
+
+    Args:
+        metodo: `"euler"`, `"heun"` o `"rk4"`.
+        t0: instante inicial.
+        y0: valor inicial.
+        h: tamaño del paso.
+
+    Returns:
+        float: el valor estimado en `t0 + h`.
+    """
+    if metodo == "euler":
+        return y0 + _edo(t0, y0) * h
+    if metodo == "heun":
+        predictor = y0 + _edo(t0, y0) * h
+        return y0 + 0.5 * (_edo(t0, y0) + _edo(t0 + h, predictor)) * h
+    k1 = _edo(t0, y0)
+    k2 = _edo(t0 + h / 2, y0 + k1 * h / 2)
+    k3 = _edo(t0 + h / 2, y0 + k2 * h / 2)
+    k4 = _edo(t0 + h, y0 + k3 * h)
+    return y0 + (k1 + 2 * k2 + 2 * k3 + k4) * h / 6
+
+
+def _lab_euler_paso(datos: dict) -> dict:
+    """Laboratorio de un paso: Euler, Heun y RK4 sobre el mismo intervalo.
+
+    Tres paneles apilados: la recta de Euler contra la curva exacta, el valor
+    que da cada método con el mismo paso, y el error de un paso contra el
+    tamaño del paso (donde se ven las pendientes 1, 2 y 4).
+
+    Args:
+        datos: `t0` (0 por omisión) y `h` (1 por omisión), el paso del primer
+            panel.
+
+    Returns:
+        dict: `{"euler", "heun", "rk4", "exacta"}` en `t0 + h`.
+    """
+    t0 = float(datos.get("t0", 0.0))
+    h = float(datos.get("h", 1.0))
+    t1 = t0 + h
+
+    exacta_final = float(_edo_exacta(t1))
+    euler = _un_paso("euler", t0, _Y0, h)
+    heun = _un_paso("heun", t0, _Y0, h)
+    rk4 = _un_paso("rk4", t0, _Y0, h)
+
+    figura = _figura([
+        f"1) Un paso de h = {h:g}: la recta de Euler contra la curva exacta",
+        "2) El mismo paso con tres métodos",
+        "3) Error de un paso contra el tamaño del paso",
+    ])
+
+    curva_t = np.linspace(t0, t1, 200)
+    figura.add_trace(go.Scatter(x=curva_t, y=_edo_exacta(curva_t), mode="lines",
+                                name="solución exacta",
+                                line=dict(color="black", width=2.5),
+                                hovertemplate="t=%{x:.3f}<br>exacta=%{y:.5g}<extra></extra>"),
+                     row=1, col=1)
+    figura.add_trace(go.Scatter(x=[t0, t1], y=[_Y0, euler], mode="lines+markers",
+                                name="un paso de Euler",
+                                line=dict(color="#d62728", width=3), marker=dict(size=9),
+                                hovertemplate="t=%{x:.3f}<br>euler=%{y:.5g}<extra></extra>"),
+                     row=1, col=1)
+    figura.add_trace(go.Scatter(x=[t1], y=[exacta_final], mode="markers",
+                                name="valor exacto en t + h",
+                                marker=dict(color="black", size=12, symbol="x"),
+                                hovertemplate="t=%{x:.3f}<br>exacta=%{y:.5g}<extra></extra>"),
+                     row=1, col=1)
+    _estilo(figura, 1, "t", "y")
+
+    figura.add_trace(go.Scatter(x=["Euler", "Heun", "RK4", "exacta"],
+                                y=[euler, heun, rk4, exacta_final], mode="markers+text",
+                                text=[f"{v:.4f}" for v in (euler, heun, rk4, exacta_final)],
+                                textposition="top center", textfont=dict(size=11),
+                                marker=dict(size=12, color=["#d62728", "#1f77b4", "#2ca02c", "black"]),
+                                showlegend=False,
+                                hovertemplate="%{x}: %{y:.6g}<extra></extra>"),
+                     row=2, col=1)
+    _estilo(figura, 2, "método", f"valor en t = {t1:g}")
+
+    pasos = np.array([1.0, 0.5, 0.25, 0.125, 0.0625, 0.03125])
+    errores = {"euler": [], "heun": [], "rk4": []}
+    for tamano in pasos:
+        referencia = float(_edo_exacta(t0 + tamano))
+        for metodo in errores:
+            errores[metodo].append(abs(_un_paso(metodo, t0, _Y0, tamano) - referencia))
+
+    for metodo, color, marca in (("euler", "#d62728", "circle"),
+                                 ("heun", "#1f77b4", "square"),
+                                 ("rk4", "#2ca02c", "triangle-up")):
+        pendiente = _pendiente(1.0 / pasos, np.array(errores[metodo]))
+        figura.add_trace(go.Scatter(x=list(pasos), y=errores[metodo], mode="lines+markers",
+                                    name=f"{metodo} (pendiente ≈ {pendiente:.2f})",
+                                    line=dict(color=color), marker=dict(size=6, symbol=marca),
+                                    hovertemplate="h=%{x:.4f}<br>error=%{y:.3e}<extra></extra>"),
+                         row=3, col=1)
+    figura.update_xaxes(type="log", autorange="reversed", row=3, col=1)
+    figura.update_yaxes(type="log", row=3, col=1)
+    _estilo(figura, 3, "tamaño del paso h (se achica a la derecha)", "error de un paso")
+
+    _mostrar(figura)
+
+    mostrar(
+        f"**En t = {t1:g}**, con un solo paso de $h = {h:g}$:\n\n"
+        "| Método | Valor | Error |\n|---|---|---|\n"
+        f"| Euler | {euler:.4f} | {abs(euler - exacta_final):.4f} |\n"
+        f"| Heun | {heun:.4f} | {abs(heun - exacta_final):.4f} |\n"
+        f"| RK4 | {rk4:.4f} | {abs(rk4 - exacta_final):.4f} |\n"
+        f"| exacta | {exacta_final:.4f} | — |\n\n"
+        "*Mira el panel 3: al reducir el paso a la mitad, Euler divide su error entre "
+        "2, Heun entre 4 y RK4 entre 16. Eso es lo que significan los órdenes 1, 2 y 4.*"
+    )
+    return {"euler": euler, "heun": heun, "rk4": rk4, "exacta": exacta_final}
+
+
+def _lab_solvers(datos: dict) -> dict:
+    """Laboratorio de `solve_ivp`: trayectoria, error y número de evaluaciones.
+
+    Tres paneles apilados: la trayectoria de cada integrador contra la exacta,
+    el error a lo largo del tiempo, y cuántas veces se evaluó la pendiente en
+    cada uno. Es el panel que justifica elegir un método y no otro.
+
+    Args:
+        datos: `a` y `b` (extremos del intervalo; 0 y 4 por omisión) y `paso`
+            (paso fijo de Euler; 0.25 por omisión).
+
+    Returns:
+        dict: `{"evaluaciones_euler", "evaluaciones_rk45", "error_euler",
+        "error_rk45"}`.
+    """
+    from scipy.integrate import solve_ivp
+
+    a = float(datos.get("a", 0.0))
+    b = float(datos.get("b", 4.0))
+    paso = float(datos.get("paso", 0.05))
+
+    malla = np.arange(a, b + 1e-12, paso)
+    euler = np.zeros(malla.size)
+    euler[0] = _Y0
+    for indice in range(malla.size - 1):
+        euler[indice + 1] = euler[indice] + _edo(malla[indice], euler[indice]) * paso
+
+    salida = {}
+    trayectorias = {"Euler": (malla, euler)}
+    for metodo in ("RK23", "RK45"):
+        solucion = solve_ivp(_edo, [a, b], [_Y0], method=metodo, t_eval=malla,
+                             rtol=1e-6, atol=1e-9)
+        trayectorias[metodo] = (solucion.t, solucion.y[0])
+        salida[f"evaluaciones_{metodo.lower()}"] = int(solucion.nfev)
+    salida["evaluaciones_euler"] = int(malla.size - 1)
+
+    exacta = _edo_exacta(malla)
+    figura = _figura([
+        "1) La trayectoria: quién sigue a la solución exacta",
+        "2) Error a lo largo del tiempo",
+        "3) Evaluaciones de la pendiente: el costo de cada método",
+    ])
+
+    figura.add_trace(go.Scatter(x=malla, y=exacta, mode="lines", name="exacta",
+                                line=dict(color="black", width=3),
+                                hovertemplate="t=%{x:.3f}<br>exacta=%{y:.5g}<extra></extra>"),
+                     row=1, col=1)
+    for nombre, color, marca in (("Euler", "#d62728", "circle"),
+                                 ("RK23", "#1f77b4", "square"),
+                                 ("RK45", "#2ca02c", "triangle-up")):
+        figura.add_trace(go.Scatter(x=trayectorias[nombre][0], y=trayectorias[nombre][1],
+                                    mode="lines+markers", name=nombre,
+                                    line=dict(color=color), marker=dict(size=5, symbol=marca),
+                                    hovertemplate="t=%{x:.3f}<br>y=%{y:.5g}<extra></extra>"),
+                         row=1, col=1)
+    _estilo(figura, 1, "t", "y")
+
+    figura.add_trace(go.Scatter(x=malla, y=np.abs(euler - exacta), mode="lines+markers",
+                                name="error de Euler",
+                                line=dict(color="#d62728"), marker=dict(size=5),
+                                hovertemplate="t=%{x:.3f}<br>error=%{y:.3e}<extra></extra>"),
+                     row=2, col=1)
+    for nombre, color, marca in (("RK23", "#1f77b4", "square"), ("RK45", "#2ca02c", "triangle-up")):
+        figura.add_trace(go.Scatter(x=malla, y=np.abs(trayectorias[nombre][1] - exacta),
+                                    mode="lines+markers", name=f"error de {nombre}",
+                                    line=dict(color=color), marker=dict(size=5, symbol=marca),
+                                    hovertemplate="t=%{x:.3f}<br>error=%{y:.3e}<extra></extra>"),
+                         row=2, col=1)
+    figura.update_yaxes(type="log", row=2, col=1)
+    _estilo(figura, 2, "t", "error absoluto")
+
+    nombres = ["Euler", "RK23", "RK45"]
+    valores = [salida["evaluaciones_euler"], salida["evaluaciones_rk23"],
+               salida["evaluaciones_rk45"]]
+    figura.add_trace(go.Bar(x=nombres, y=valores, marker_color=["#d62728", "#1f77b4", "#2ca02c"],
+                            text=[str(v) for v in valores], textposition="outside",
+                            showlegend=False,
+                            hovertemplate="%{x}: %{y} evaluaciones<extra></extra>"),
+                     row=3, col=1)
+    _estilo(figura, 3, "método", "evaluaciones de la pendiente")
+
+    _mostrar(figura)
+
+    salida["error_euler"] = float(np.max(np.abs(euler - exacta)))
+    salida["error_rk45"] = float(np.max(np.abs(trayectorias["RK45"][1] - exacta)))
+    mostrar(
+        f"Entre {a:g} y {b:g} con paso de Euler $h = {paso:g}$:\n\n"
+        "| Método | Evaluaciones | Error máximo |\n|---|---|---|\n"
+        f"| Euler | {salida['evaluaciones_euler']} | {salida['error_euler']:.3e} |\n"
+        f"| RK23 | {salida['evaluaciones_rk23']} | "
+        f"{float(np.max(np.abs(trayectorias['RK23'][1] - exacta))):.3e} |\n"
+        f"| RK45 | {salida['evaluaciones_rk45']} | {salida['error_rk45']:.3e} |\n\n"
+        "*El panel 3 es el que decide: RK45 paga más evaluaciones por paso, pero "
+        "elige el paso solo y llega con un error mínimo. Euler con paso fijo es "
+        "baratísimo por paso y carísimo en pasos. Ningún método es gratis.*"
+    )
+    return salida
