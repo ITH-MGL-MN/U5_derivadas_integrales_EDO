@@ -1934,30 +1934,34 @@ CUENTA_FIJA = {"y_2_0": float(y[3] + paso), "exacta_2_0": float(exacta(2.0))}
 
 CONFIGURA_04 = '''
 #@title 📊 3.4 · Laboratorio de multipaso
-# Cambia el paso y vuelve a ejecutar: con la mitad del paso, cada método divide
-# su error, y el panel 3 se mueve hacia abajo y a la izquierda.
+# Cambia el paso y el extremo del intervalo y vuelve a ejecutar: cada método
+# divide su error al partir el paso, y el panel 3 se mueve.
 PASO = 0.5
-MULTIPASO = laboratorio("multipaso", {"h": PASO})
+EXTREMO = 4.0
+MULTIPASO = laboratorio("multipaso", {"h": PASO, "b": EXTREMO})
 '''
 
 OBSERVA_04 = """
 ### 3.4 · Qué observar en el laboratorio de multipaso
 
-1. **Panel 1.** Con el mismo paso, todas las curvas se parecen. La de Euler es
-   la que se separa; con AB4 y con AB4 más corrector hay que ampliar para ver la
-   diferencia.
-2. **Panel 2.** El error a lo largo del tiempo. Euler abre la brecha desde el
-   principio y no la cierra. Los multipaso crecen poco, pero arrastran el error
-   del arranque: mira los primeros pasos, donde el método todavía no tiene
-   historia.
-3. **Panel 3.** El par que decide: error final contra evaluaciones. Ahí se ve el
-   argumento completo del capítulo: por el mismo trabajo, AB4 llega mucho más
-   abajo que Euler, y con un tercio de las evaluaciones de RK4.
+1. **Panel 1.** Con el mismo paso, todas las curvas se pegan; la de Euler es la
+   que se separa. Para ver diferencias entre AB4, AB4 más corrector y RK4 hay que
+   ampliar.
+2. **Panel 2.** El error a lo largo del tiempo. Euler abre la brecha en los
+   primeros pasos y no la cierra. En los multipaso mira el arranque: los primeros
+   nodos los pone RK4, y ahí todavía no hay ningún ahorro.
+3. **Panel 3.** Cada punto es una corrida con otro paso, y el eje horizontal es
+   lo que costó. Euler queda fuera de la nube: barato por paso e inútil. Heun y
+   AB2 quedan parejos entre sí. AB4, AB4 más corrector y RK4 forman la frontera
+   de los métodos de orden 4, y entre esos tres la diferencia de error es de un
+   factor pequeño.
 
-> **La lectura de ingeniería.** Si el paso es fijo y el problema es suave, el
-> multipaso gana. Si el paso tiene que adaptarse —que es lo normal cuando no
-> conoces la escala del problema— el multipaso se complica y el método de un
-> paso con control de error recupera la delantera.
+> **La lectura de ingeniería.** El multipaso es más barato **por paso**, no más
+> exacto a igual paso: compra orden con pendientes que ya estaban calculadas. Su
+> precio es el arranque —los primeros nodos se pagan con un método de un paso— y
+> no poder cambiar el paso sin volver a sembrar. Por eso los integradores
+> adaptativos siguen prefiriendo un método de un paso, y el multipaso se queda
+> donde el paso es fijo y evaluar la pendiente es caro.
 """
 
 RIGIDEZ_MD_04 = r"""
