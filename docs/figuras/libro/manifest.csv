@@ -7,3 +7,6 @@ fig23_5_ruido_2.png,23,page_0006,1,23.5,"Paneles b) y d): los mismos datos con u
 fig25_9_heun.png,25,page_0009,0,25.9,"Metodo de Heun: a) predictor y b) corrector; en el libro la figura ocupa dos imagenes contiguas",U5_03
 fig25_15_rk4.png,25,page_0019,0,25.15,"Runge-Kutta de cuarto orden: las cuatro pendientes k1 a k4 y la pendiente efectiva",U5_03
 fig26_6_multipaso.png,26,page_0010,0,26.6,"Estrategia multipaso: interpolacion de arranque y reutilizacion de los puntos ya calculados",U5_04
+fig26_1_edo_rigida.png,26,page_0001,0,26.1,"Solucion de una EDO rigida: aunque la curva parece arrancar en y = 1, hay un transitorio rapido de y = 0 a 1 que dura menos de 0.005 unidades de tiempo",U5_04
+fig26_2a_euler_explicito.png,26,page_0002,0,26.2,"Euler explicito sobre la EDO rigida del ejemplo 26.1: con h = 0.0015 la solucion oscila, y con h mayor que 0.002 se vuelve inestable",U5_04
+fig26_2b_euler_implicito.png,26,page_0002,1,26.2,"Euler implicito sobre la misma EDO con h = 0.05: paso veinte veces mayor y sin embargo sigue a la solucion analitica",U5_04

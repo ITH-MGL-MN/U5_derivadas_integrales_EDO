@@ -22,6 +22,48 @@ La idea es simple: en lugar de evaluar la pendiente cuatro veces en el paso
 actual como RK4, se **reutilizan** las pendientes de los pasos anteriores, que
 ya están calculadas.
 
+## Figura 26.1 · una EDO rígida de una sola ecuación
+
+![Figura 26.1: solución de una EDO rígida](../figuras/libro/fig26_1_edo_rigida.png)
+
+El ejemplo del libro es una sola ecuación, la (26.1):
+
+$$
+\frac{\mathrm{d}y}{\mathrm{d}t} = -1000\,y + 3000 - 2000\,e^{-t}
+$$
+
+cuya solución analítica, con $y(0)=0$, es
+
+$$
+y = 3 - 0.998e^{-1000t} - 2.002e^{-t}
+$$
+
+La gráfica parece una curva que arranca en $y = 1$ y sube despacio hasta 3; el
+recuadro amplía los primeros 0.02 s y ahí aparece el salto real de 0 a 1, que
+dura menos de 0.005 s. Son dos exponenciales con ritmos separados por mil veces:
+el término rápido se agota en la primera milésima y después manda el lento. Esa
+convivencia es la rigidez, y es la razón de que haya que ampliar para verla.
+
+## Figura 26.2 · Euler explícito contra implícito
+
+![Figura 26.2a: Euler explícito](../figuras/libro/fig26_2a_euler_explicito.png)
+
+Con Euler explícito y $h = 0.0005$ s la curva numérica sigue a la exacta; con
+$h = 0.0015$ s salta a 1.5 en el primer paso, cae a 0.75, vuelve a subir a 1.13 y
+oscila alrededor del valor correcto. El factor que multiplica al error en cada
+paso es $1 - 1000h$: con $0.0005$ vale $0.5$, con $0.0015$ vale $-0.5$ (se apaga
+cambiando de signo) y con $0.0025$ vale $-1.5$, o sea que crece. El límite de
+estabilidad es $h = 2/1000 = 0.002$ s, y el paso que da precisión es menor aún.
+
+![Figura 26.2b: Euler implícito](../figuras/libro/fig26_2b_euler_implicito.png)
+
+La misma EDO con Euler implícito y $h = 0.05$ s, hasta $t = 0.4$ s: la poligonal
+numérica se encima con la exacta en todo el intervalo (acierta hasta el cuarto
+decimal) con un paso más de treinta veces mayor que el que hacía oscilar al
+explícito. Al mirar hacia adelante, el método amortigua justo lo que al explícito
+lo hacía explotar. El precio: cada paso cuesta resolver una ecuación (aquí un
+despeje; en un sistema, un sistema de ecuaciones) y el método es de primer orden.
+
 ## Figura 26.6 · cómo trabaja un multipaso
 
 ![Figura 26.6: estrategia multipaso](../figuras/libro/fig26_6_multipaso.png)
