@@ -41,6 +41,7 @@ OCULTAS = (
     "🏭 5.1 · Tus datos",
     "🏭 2.3 · El enunciado",
     "📊 3.4 · La comparación",
+    "📊 4.1 · La comparación",
     "🧮 6.1 · Calificar",
     "📤 6.2 · Enviar",
     "🔎 6.3 · Consultar",

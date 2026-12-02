@@ -681,12 +681,26 @@ class TestCuaderno05(AyudaCuaderno, unittest.TestCase):
     RESPUESTAS = ["2", "3", "3"]
 
     SUSTITUCIONES = {
+        '"R": ____,': '"R": ENUNCIADO["datos"]["R"],',
+        '"L": ____,': '"L": ENUNCIADO["datos"]["L"],',
+        '"Ke": ____,': '"Ke": ENUNCIADO["datos"]["Ke"],',
+        '"Kt": ____,': '"Kt": ENUNCIADO["datos"]["Kt"],',
+        '"J": ____,': '"J": ENUNCIADO["datos"]["J"],',
+        '"b": ____,': '"b": ENUNCIADO["datos"]["b"],',
+        '"V": ____,': '"V": ENUNCIADO["datos"]["V"],',
+        '"TL": ____,': '"TL": ENUNCIADO["datos"]["TL"],',
+        '"t_final": ____,': '"t_final": ENUNCIADO["datos"]["t_final"],',
+        '"dt": ____,': '"dt": ENUNCIADO["datos"]["dt"],',
+        "di_dt = ____":
+            "di_dt = (V - R * i - Ke * w) / L",
+        "domega_dt = ____":
+            "domega_dt = (Kt * i - b * w - TL) / J",
         'raise NotImplementedError("Escribe aquí tu paso de Euler")':
             "return y + f(t, y) * h",
         "corriente[n + 1] = ____":
-            "corriente[n + 1] = euler_paso(lambda _t, _i: di_dt, t[n], corriente[n], DT)",
+            "corriente[n + 1] = corriente[n] + di_dt * dt",
         "omega[n + 1] = ____":
-            "omega[n + 1] = euler_paso(lambda _t, _w: domega_dt, t[n], omega[n], DT)",
+            "omega[n + 1] = omega[n] + domega_dt * dt",
         "omega_causal = ____":
             "omega_causal = float(omega[-1])",
         "for k in ____]":
@@ -696,7 +710,7 @@ class TestCuaderno05(AyudaCuaderno, unittest.TestCase):
         "carga_mah = ____":
             "carga_mah = integral_derecha(t, corriente) / 3.6",
         "solucion = ____":
-            ('solucion = solve_ivp(motor, [0.0, DATOS["t_final"]], [0.0, 0.0],\n'
+            ('solucion = solve_ivp(motor, [0.0, t_final], [0.0, 0.0],\n'
              '                      method="RK45", t_eval=t)'),
         "omega_solver = ____":
             "omega_solver = float(solucion.y[1][-1])",

@@ -139,3 +139,193 @@ METODOS = {
     "Radau": {"puntos": 14.0, "tol": _TOLERANCIAS,
               "nota": "Funciona, pero es el más caro por paso y aquí no hacía falta."},
 }
+
+# ---------------------------------------------------------------------------
+# Revisión paso a paso del proyecto
+# ---------------------------------------------------------------------------
+
+# Cada paso se comprueba por separado para que el alumno avance con confianza:
+# primero copió bien sus datos, luego escribió bien la ecuación, luego el paso de
+# Euler, luego el lazo, luego los indicadores y al final el integrador. Las
+# comprobaciones son formativas: no dan puntos, y ninguna entrega el resultado
+# final ni la ecuación resuelta.
+PASOS = ("datos", "pendiente", "euler_paso", "lazo", "indicadores", "solver")
+
+# Puntos donde se evalúa la ecuación del alumno: (corriente, velocidad).
+_PRUEBAS_ECUACION = ((0.0, 0.0), (2.5, 40.0), (0.3, 120.0))
+
+
+def _cerca(valor, esperado: float, tolerancia: float) -> bool:
+    """Dice si un número cae dentro de la tolerancia relativa.
+
+    Args:
+        valor: el número del alumno (puede no ser numérico).
+        esperado: el valor de referencia.
+        tolerancia: error relativo aceptado.
+
+    Returns:
+        bool: `True` si coincide; `False` si falta o no es número.
+    """
+    try:
+        return abs(float(valor) - esperado) <= tolerancia * max(abs(esperado), 1e-12)
+    except (TypeError, ValueError):
+        return False
+
+
+def revisar_paso(paso: str, valor, datos: dict) -> dict:
+    """Comprueba un paso del proyecto sin regalar el resultado.
+
+    Args:
+        paso: uno de `PASOS`.
+        valor: lo que entregó el alumno en ese paso (diccionario, función o
+            número, según el paso).
+        datos: los parámetros del alumno.
+
+    Returns:
+        dict: `{"paso", "titulo", "ok", "detalle", "ayuda"}`; `detalle` es una
+        lista de `(etiqueta, acierto, nota)`.
+
+    Raises:
+        KeyError: si el paso no existe.
+    """
+    if paso not in PASOS:
+        raise KeyError(
+            f"El paso {paso!r} no existe. Los pasos del proyecto son: "
+            + ", ".join(PASOS)
+        )
+
+    if paso == "datos":
+        titulo = "los datos del motor"
+        nombres = ("R", "L", "Ke", "Kt", "J", "b", "V", "TL", "t_final", "dt")
+        detalle = []
+        for nombre in nombres:
+            acierto = _cerca((valor or {}).get(nombre), datos[nombre], 1e-9)
+            detalle.append((nombre, acierto, "" if acierto else "no coincide con tu enunciado"))
+        ayuda = ("Revisa las cifras del enunciado; no copies las de un compañero, "
+                 "cada semilla trae las suyas.")
+        faltan = [nombre for nombre, acierto, _ in detalle if not acierto]
+
+    elif paso == "pendiente":
+        titulo = "la ecuación del motor"
+        if not callable(valor):
+            return {"paso": paso, "titulo": titulo, "ok": False, "detalle": [],
+                    "ayuda": "Todavía no hay una función que probar: completa la celda y vuelve a ejecutarla."}
+        detalle = []
+        for corriente, velocidad in _PRUEBAS_ECUACION:
+            esperado = motor(0.0, [corriente, velocidad], datos)
+            try:
+                obtenido = list(valor(corriente, velocidad))
+            except Exception as error:                     # noqa: BLE001
+                detalle.append((f"en i = {corriente}, w = {velocidad}", False,
+                                f"la función falló: {error}"))
+                continue
+            acierto = (len(obtenido) == 2
+                       and _cerca(obtenido[0], esperado[0], 1e-6)
+                       and _cerca(obtenido[1], esperado[1], 1e-6))
+            detalle.append((f"en i = {corriente}, w = {velocidad}", acierto,
+                            "" if acierto else "no da lo que pide la ecuación"))
+        ayuda = ("Revisa tres cosas: el orden de los términos al restar, que la "
+                 "corriente se divida entre L y la velocidad entre J, y que cada "
+                 "derivada devuelva lo que le toca.")
+        faltan = [etiqueta for etiqueta, acierto, _ in detalle if not acierto]
+
+    elif paso == "euler_paso":
+        titulo = "el paso de Euler"
+        if not callable(valor):
+            return {"paso": paso, "titulo": titulo, "ok": False, "detalle": [],
+                    "ayuda": "Todavía no hay una función que probar: completa la celda y vuelve a ejecutarla."}
+        pendiente = lambda t, y: 4.0 * np.exp(0.8 * t) - 0.5 * y     # noqa: E731
+        pruebas = ((pendiente, 0.0, 2.0, 0.5), (pendiente, 1.0, 5.0, 0.25),
+                   (lambda t, y: 3.0, 0.0, 7.0, 0.1))
+        detalle = []
+        for funcion, t0, y0, h in pruebas:
+            esperado = y0 + funcion(t0, y0) * h
+            try:
+                obtenido = valor(funcion, t0, y0, h)
+            except Exception as error:                     # noqa: BLE001
+                detalle.append((f"y({t0} + {h})", False, f"la función falló: {error}"))
+                continue
+            acierto = _cerca(obtenido, esperado, 1e-9)
+            detalle.append((f"con y = {y0} y h = {h}", acierto,
+                            "" if acierto else "no aplica la fórmula del paso"))
+        try:
+            valor(lambda t, y: 1.0, 0.0, 1.0, 0.0)
+            avisa = False
+        except ValueError:
+            avisa = True
+        except Exception:                                  # noqa: BLE001
+            avisa = False
+        detalle.append(("avisa si el paso no es positivo", avisa,
+                        "" if avisa else "debe levantar ValueError"))
+        ayuda = "Un paso es el valor actual más la pendiente por el tamaño del paso."
+        faltan = [etiqueta for etiqueta, acierto, _ in detalle if not acierto]
+
+    elif paso == "lazo":
+        titulo = "el lazo de 1 ms"
+        mi_lazo = lazo_causal(datos)
+        detalle = []
+        for clave, etiqueta in (("omega", "velocidad final"),
+                                ("corriente", "corriente inicial")):
+            serie = (valor or {}).get(clave)
+            try:
+                if clave == "omega":
+                    obtenido = float(np.asarray(serie)[-1])
+                    esperado = mi_lazo["omega_causal"]
+                    acierto = _cerca(obtenido, esperado, 1e-4)
+                else:
+                    obtenido = float(np.asarray(serie)[0])
+                    acierto = _cerca(obtenido, 0.0, 1.0) and abs(obtenido) < 1e-12
+            except (TypeError, ValueError, IndexError):
+                detalle.append((etiqueta, False, "no llegó una serie de valores"))
+                continue
+            detalle.append((etiqueta, acierto, "" if acierto else "el lazo no coincide"))
+        renglones = {"estado": None, "largo": None}
+        try:
+            renglones["largo"] = int(np.asarray((valor or {}).get("omega")).size)
+            esperado_largo = int(round(datos["t_final"] / datos["dt"])) + 1
+            detalle.append(("número de pasos", renglones["largo"] == esperado_largo,
+                            "" if renglones["largo"] == esperado_largo
+                            else "el lazo debe cubrir todo el intervalo con el paso dado"))
+        except (TypeError, ValueError):
+            detalle.append(("número de pasos", False, "no llegó una serie de valores"))
+        ayuda = ("Si la velocidad final no cuadra, revisa el orden de las derivadas "
+                 "y el signo del par de carga; si el número de pasos no cuadra, el "
+                 "paso o el instante final no son los del enunciado.")
+        faltan = [etiqueta for etiqueta, acierto, _ in detalle if not acierto]
+
+    elif paso == "indicadores":
+        titulo = "los dos indicadores"
+        mi_lazo = lazo_causal(datos)
+        detalle = []
+        for clave, esperado, tolerancia in (
+                ("aceleracion_max", mi_lazo["aceleracion_max"], 0.05),
+                ("carga_mah", mi_lazo["carga_mah"], 0.01)):
+            acierto = _cerca((valor or {}).get(clave), esperado, tolerancia)
+            detalle.append((clave, acierto, "" if acierto else "no coincide con tu lazo"))
+        ayuda = ("La aceleración se busca en los puntos interiores de la malla, no en "
+                 "los extremos; la carga va en miliamperes-hora, no en amperes-hora.")
+        faltan = [etiqueta for etiqueta, acierto, _ in detalle if not acierto]
+
+    else:                                   # paso == "solver"
+        titulo = "el integrador"
+        esperado = referencia(datos, "RK45")["omega_solver"]
+        detalle = []
+        acierto = _cerca((valor or {}).get("omega_solver"), esperado, 0.002)
+        detalle.append(("velocidad final", acierto, "" if acierto else "no coincide"))
+        estado = (valor or {}).get("status")
+        detalle.append(("el solver terminó bien", estado == 0,
+                        "" if estado == 0 else "status distinto de cero: la integración no terminó"))
+        evaluaciones = (valor or {}).get("nfev")
+        try:
+            sensato = int(evaluaciones) > 0
+        except (TypeError, ValueError):
+            sensato = False
+        detalle.append(("reporta el número de evaluaciones", sensato,
+                        "" if sensato else "falta nfev"))
+        ayuda = ("Revisa el estado inicial, el intervalo y que le hayas pasado una "
+                 "función con la firma f(t, estado).")
+        faltan = [etiqueta for etiqueta, acierto, _ in detalle if not acierto]
+
+    return {"paso": paso, "titulo": titulo, "ok": not faltan, "detalle": detalle,
+            "ayuda": "" if not faltan else f"Todavía falta: {', '.join(faltan)}. {ayuda}"}
+

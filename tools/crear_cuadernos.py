@@ -2388,20 +2388,31 @@ TITULO_05 = """
 # 🧩 Cuaderno 05 · Proyecto integrador
 
 Este cuaderno no enseña nada nuevo: es el proyecto donde las tres herramientas
-de la unidad se usan **juntas** sobre el mismo sistema.
+de la unidad se usan **juntas** sobre el mismo sistema. Y se hace como se hace un
+proyecto de verdad: **por pasos**, con una comprobación después de cada uno.
 
 Un motor de corriente directa, un lazo de tiempo real a 1 ms, dos indicadores de
 ingeniería y un integrador con el método que tú elijas. Los cuatro números se
 califican contra la referencia de **tu mismo camino**, así que no hay una única
 respuesta correcta: hay caminos bien y mal elegidos.
 
-**Lo que se califica**: tres preguntas de 20 puntos y el proyecto de 40 (20 por
-el método que declares y 5 por cada uno de los cuatro números). `calificar()` lo
-normaliza a 100 al final.
+**Los seis pasos**
 
-**Lo que necesitas a la mano**: la
-[guía de la unidad](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/README.md)
-tiene la tabla de decisión y el enunciado largo del proyecto.
+| Paso | Qué escribes | Qué comprueba el cuaderno |
+|---|---|---|
+| 1 | Los datos de tu motor | que los copiaste bien |
+| 2 | La ecuación del motor | que la escribiste en el código |
+| 3 | El paso de Euler | que avanza un paso como debe |
+| 4 | El lazo de 1 ms | que el lazo llega al número correcto |
+| 5 | Los dos indicadores | que los sacaste de tu lazo |
+| 6 | El integrador | que resuelve el mismo sistema |
+
+Cada comprobación te dice **qué** revisar, no la respuesta. Si un paso sale en
+rojo, no sigas: el siguiente lo va a arrastrar.
+
+**Lo que se califica**: tres preguntas de 20 puntos y el proyecto de 40 (20 por
+el método que declares y 5 por cada uno de los cuatro números). Las
+comprobaciones por paso no dan puntos: son tu red de seguridad.
 """
 
 INTRO_05 = """
@@ -2413,118 +2424,328 @@ eléctrica tarda milisegundos y la mecánica segundos, pero con una diferencia q
 un lazo de 1 ms alcanza a cubrir. Eso importa: significa que aquí el problema es
 de **exactitud y de costo**, no de estabilidad.
 
-El proyecto se hace en cuatro partes, en este orden:
+El proyecto se hace en seis pasos, y cada uno tiene su celda de comprobación:
 
-| Parte | Qué haces | Con qué | Qué reportas |
+| Paso | Qué haces | Con qué | Qué queda en la variable |
 |---|---|---|---|
-| **A** | Correr el motor en un lazo de paso fijo de 1 ms | el paso de Euler del cuaderno 03 | `omega_causal` |
-| **B** | Sacar dos indicadores de esa solución | la diferencia centrada del cuaderno 01 y la regla de la derecha del cuaderno 02 | `aceleracion_max` y `carga_mah` |
-| **C** | Resolver el mismo sistema con `solve_ivp` | el método que elijas del cuaderno 04 | `omega_solver` y `nfev_solver` |
-| **D** | Comparar y concluir | tus cuatro números | la pregunta 3 |
+| **1** | Copias los datos de tu motor en un diccionario | el enunciado | `PARAMETROS` |
+| **2** | Escribes la ecuación del motor | lo que sabes del cuaderno 03 | `pendiente` |
+| **3** | Escribes un paso de Euler | la ecuación (25.2) | `euler_paso` |
+| **4** | Corres el lazo de 1 ms | los dos anteriores | `omega_causal` |
+| **5** | Sacas los indicadores de tu lazo | la centrada del 01 y la regla del 02 | `aceleracion_max`, `carga_mah` |
+| **6** | Resuelves el mismo sistema con la librería | el método que elijas del cuaderno 04 | `omega_solver`, `nfev_solver` |
 
-**La ruta de trabajo.** Ejecuta las celdas en orden: las partes B, C y D usan lo
-que produjo la parte A. Si una celda se queja de que falta una variable, es que
-no corriste la anterior.
+**La ruta de trabajo.** Ejecuta en orden. Cada comprobación termina con "puedes
+seguir" o con una pista: si está en rojo, corrige ahí antes de avanzar.
 
-**Si algo no cuadra**, esta es la tabla que evita perder la tarde:
+**Si algo no cuadra y la pista no alcanza:**
 
-| Síntoma | Causa probable | Qué cambiar |
+| Síntoma | Causa probable | Qué mirar |
 |---|---|---|
-| El lazo escupe `inf` o `nan` | el paso rebasó el límite de estabilidad de la parte rápida | revisa que el paso sea de 1 ms; el motor ya está elegido para que alcance |
-| La aceleración máxima sale negativa o diminuta | la estás evaluando en $t = 0$, donde la corriente todavía es cero | recorre los puntos interiores de la malla |
+| La comprobación de la ecuación falla sólo en un punto | un signo o un término cambiado | el orden de las restas y que cada derivada vaya con su incógnita |
+| El lazo escupe `inf` o `nan` | el paso rebasó la estabilidad | revisa que el paso sea de 1 ms |
+| La aceleración máxima sale diminuta | la estás evaluando en $t = 0$ | recorre los puntos interiores de la malla |
 | La carga sale del orden de 1e-6 | la reportaste en Ah en vez de mAh | la regla de la derecha se divide entre 3.6, no entre 3600 |
-| `omega_solver` se parece demasiado a `omega_causal` | es correcto: con este motor el lazo acierta; la diferencia está en el costo | compara `nfev` y la desviación, no solo el valor |
-| `caso_revisar` dice que falta una clave | el diccionario no usa exactamente los nombres del enunciado | cópialos del enunciado |
+| `omega_solver` no cuadra | el estado inicial o el intervalo | `[0.0, 0.0]` y el instante final del enunciado |
+| `caso_revisar` dice que falta una clave | el diccionario no usa los nombres del enunciado | cópialos del enunciado |
 
-**Las pistas** están dentro de cada parte, plegadas. Ábrelas solo cuando te
-atasques: el proyecto se califica por los números, pero la pregunta 3 se
-contesta con lo que entendiste.
+**Las pistas** están dentro de cada paso, plegadas. Ábrelas solo cuando te
+atasques.
 """
 
-PARTE_A_MD_05 = """
-## 3.1 · Parte A · el lazo causal
+PASO_1_MD_05 = """
+## 3.1 · Paso 1 · tus datos
 
-En un lazo de tiempo real no hay `solve_ivp`: hay un reloj que late cada
-milisegundo y una línea de código que avanza el estado. Esa línea es el paso de
-Euler que escribiste en el cuaderno 03.
+Lo primero de cualquier proyecto es dejar los datos en variables con nombre. El
+enunciado te dio diez números; escríbelos en el diccionario de la celda
+siguiente, cada uno en su lugar, con las unidades que dice el comentario.
 
-El lazo ya está escrito en la celda siguiente, con tus parámetros. Lo que falta
-es **la función** que da el paso —una línea— y los dos renglones que la usan.
-Después de correrlo, reporta la velocidad angular final en `omega_causal`.
+Cuando lo corras, el cuaderno revisa uno por uno y te dice cuáles no coinciden
+con tu semilla. No te dice el valor correcto: para eso está el enunciado.
+
+<details><summary>Pista 1 · dónde están tus números</summary>
+
+En el enunciado de la sección 2.3. Son **tuyos**: no sirven los de un compañero.
+
+</details>
+
+<details><summary>Pista 2 · qué unidades usa cada uno</summary>
+
+La inductancia va en henry (ojo con el prefijo mili) y el paso del lazo y el
+instante final en segundos.
+
+</details>
+
+<details><summary>Pista 3 · qué hacer si dos números no coinciden</summary>
+
+Vuelve al enunciado y compáralos cifra por cifra. La comprobación te dice
+**cuál** está mal, no cuánto debería valer.
+
+</details>
+"""
+
+CODIGO_PASO_1_05 = '''
+#@title 📋 3.1 · Paso 1 · tus datos
+# Copia del enunciado los diez números de TU motor. Sustituye cada ____.
+
+PARAMETROS = {
+    "R": ____,          # resistencia, en ohm
+    "L": ____,          # inductancia, en henry
+    "Ke": ____,         # constante de fuerza electromotriz
+    "Kt": ____,         # constante de par
+    "J": ____,          # inercia, en kg·m²
+    "b": ____,          # fricción viscosa
+    "V": ____,          # tensión del escalón, en volt
+    "TL": ____,         # par de carga, en N·m
+    "t_final": ____,    # instante final, en segundo
+    "dt": ____,         # paso del lazo, en segundo
+}
+
+PASO_DATOS = proyecto_paso("datos", PARAMETROS)
+'''
+
+PASO_2_MD_05 = """
+## 3.2 · Paso 2 · la ecuación del motor
+
+Ahora la física. La celda desempaca tus diez datos en variables con nombre y te
+deja el esqueleto de `pendiente(i, w)`: una función que recibe la corriente y la
+velocidad y devuelve las dos derivadas.
+
+Escríbelas tú, con las variables de arriba. Es la misma ecuación que usaste en
+el cuaderno 03, con dos incógnitas en vez de una.
+
+<details><summary>Pista 1 · de dónde sale cada derivada</summary>
+
+La primera ecuación del enunciado despeja la derivada de la corriente; la
+segunda, la de la velocidad. Cada una se divide entre su constante (la
+inductancia en una, la inercia en la otra).
+
+</details>
+
+<details><summary>Pista 2 · qué papel juega cada término</summary>
+
+La tensión empuja la corriente; la caída $R\\,i$ y la fuerza electromotriz se
+oponen. En la mecánica, el par del motor empuja y la fricción y el par de carga
+se oponen.
+
+</details>
+
+<details><summary>Pista 3 · cómo saber que ya quedó sin correrlo</summary>
+
+Si apagas la tensión y el par de carga y el motor está en reposo, las dos
+derivadas deben dar cero. Y si sólo cambias el signo de la velocidad, la primera
+derivada tiene que cambiar de signo por el término de la fuerza electromotriz.
+
+</details>
+"""
+
+CODIGO_PASO_2_05 = '''
+#@title ✍️ 3.2 · Paso 2 · la ecuación del motor
+# Los diez datos quedan como variables con nombre.
+R, L, Ke, Kt = PARAMETROS["R"], PARAMETROS["L"], PARAMETROS["Ke"], PARAMETROS["Kt"]
+J, b, V, TL = PARAMETROS["J"], PARAMETROS["b"], PARAMETROS["V"], PARAMETROS["TL"]
+t_final, dt = PARAMETROS["t_final"], PARAMETROS["dt"]
+
+
+def pendiente(i, w):
+    """Derivadas del motor en el punto (i, w): devuelve [di/dt, domega/dt].
+
+    Args:
+        i: corriente en el instante actual, en amperes.
+        w: velocidad angular en el instante actual, en rad/s.
+
+    Returns:
+        tuple[float, float]: la derivada de la corriente y la de la velocidad.
+
+    Escribe las dos ecuaciones del enunciado usando las variables de arriba.
+    """
+    di_dt = ____
+    domega_dt = ____
+    return di_dt, domega_dt
+
+
+PASO_ECUACION = proyecto_paso("pendiente", pendiente)
+'''
+
+PASO_3_MD_05 = """
+## 3.3 · Paso 3 · el paso de Euler
+
+Con la ecuación lista, el paso de tiempo real. `euler_paso` es la misma función
+que entregaste en el cuaderno 03, y aquí la vuelves a escribir porque es la
+pieza que convierte la ecuación en un lazo.
+
+Fíjate en el contrato del docstring: recibe la pendiente, el instante, el valor y
+el paso; si el paso no es positivo, avisa con `ValueError`.
 
 <details><summary>Pista 1 · dónde está en el libro</summary>
 
-Es la ecuación (25.2), la primera del capítulo 25, y la misma función que
-entregaste en el cuaderno 03.
+Ecuación (25.2), la primera del capítulo 25.
 
 </details>
 
-<details><summary>Pista 2 · qué forma tiene el paso</summary>
+<details><summary>Pista 2 · qué forma tiene la respuesta</summary>
 
-Un paso usa la pendiente en el punto donde estás y avanza el estado en esa
-dirección, multiplicada por el paso. Para un sistema, se hace componente a
-componente con las dos derivadas que ya te da la celda.
+No hay bucle: es **un** paso. El valor nuevo es el actual más la pendiente
+evaluada en el punto actual, multiplicada por el paso.
 
 </details>
 
-<details><summary>Pista 3 · qué mirar para no equivocarte</summary>
+<details><summary>Pista 3 · qué prueba la comprobación</summary>
 
-Si la corriente inicial es cero y la velocidad también, el primer paso no debe
-dar cero: la tensión ya está aplicada. Y si el paso es el doble, el avance del
-primer renglón también debe ser el doble.
+Tres casos con funciones conocidas y un paso inválido. Si dos salen bien y uno
+mal, el error está en cómo usas alguno de los argumentos.
 
 </details>
 """
 
-PARTE_B_MD_05 = """
-## 3.2 · Parte B · los indicadores
+CODIGO_PASO_3_05 = '''
+#@title ✍️ 3.3 · Paso 3 · tu paso de Euler
+def euler_paso(f, t, y, h):
+    """Un paso del método de Euler.
 
-De la solución del lazo se sacan dos cosas que un ingeniero reportaría:
+    Args:
+        f: función f(t, y) que devuelve la pendiente.
+        t: instante actual.
+        y: valor actual.
+        h: tamaño del paso, positivo.
 
-1. **La aceleración angular máxima**, en $\\text{rad/s}^2$. Se estima con la
-   diferencia centrada del cuaderno 01 sobre la malla de 1 ms.
-2. **La carga total**, en miliamperes-hora. Se integra la corriente con la regla
-   de la derecha del cuaderno 02 y se divide entre 3.6.
+    Returns:
+        float: el valor estimado en t + h.
 
-Las dos funciones ya están escritas en la celda (son las tuyas de los cuadernos
-01 y 02, copiadas aquí para que el proyecto se explique solo). Lo que decide el
-resultado es **dónde las aplicas**: la centrada necesita un punto antes y uno
-después, y el pico de aceleración no está al principio.
+    Raises:
+        ValueError: si h no es positivo.
+    """
+    raise NotImplementedError("Escribe aquí tu paso de Euler")
+
+
+PASO_EULER = proyecto_paso("euler_paso", euler_paso)
+'''
+
+PASO_4_MD_05 = """
+## 3.4 · Paso 4 · el lazo de 1 ms
+
+Aquí la ecuación y el paso se juntan. La celda ya reserva las dos series
+—corriente y velocidad— y el bucle; lo que falta son **los dos renglones que
+avanzan el estado** y el número final.
+
+Es el paso de Euler aplicado componente a componente: cada renglón usa la
+derivada que devuelve `pendiente` en el punto donde estás.
+
+<details><summary>Pista 1 · qué va en cada renglón</summary>
+
+El valor nuevo es el valor actual más la derivada en ese punto por el paso. Las
+dos series se avanzan con el **mismo** `n`, porque las dos se calculan con el
+estado del instante actual.
+
+</details>
+
+<details><summary>Pista 2 · cuántos pasos debe tener</summary>
+
+El lazo cubre todo el intervalo con el paso que copiaste: la comprobación revisa
+que el número de puntos sea el correcto.
+
+</details>
+
+<details><summary>Pista 3 · qué usa la comprobación para decir que está bien</summary>
+
+Corre el mismo lazo por dentro y compara tu velocidad final. Si no cuadra, el
+error está en el orden de las derivadas o en el signo del par de carga.
+
+</details>
+"""
+
+CODIGO_PASO_4_05 = '''
+#@title 🔁 3.4 · Paso 4 · el lazo de 1 ms
+import numpy as np
+
+PASOS = int(round(t_final / dt))
+t = np.arange(PASOS + 1) * dt
+corriente = np.zeros(PASOS + 1)
+omega = np.zeros(PASOS + 1)
+
+for n in range(PASOS):
+    di_dt, domega_dt = pendiente(corriente[n], omega[n])
+    corriente[n + 1] = ____
+    omega[n + 1] = ____
+
+omega_causal = ____
+
+PASO_LAZO = proyecto_paso("lazo", {"corriente": corriente, "omega": omega})
+print(f"Velocidad final: {omega_causal:.4f} rad/s")
+print(f"Corriente máxima: {corriente.max():.4f} A")
+'''
+
+PASO_5_MD_05 = """
+## 3.5 · Paso 5 · los indicadores
+
+De tu lazo salen dos cosas que un ingeniero reportaría. Las dos funciones ya
+están escritas (son las tuyas de los cuadernos 01 y 02, copiadas aquí para que
+el proyecto se explique solo). Lo que decides tú es **dónde las aplicas**.
+
+1. La **aceleración angular máxima**, en $\\text{rad/s}^2$, con la diferencia
+   centrada.
+2. La **carga total**, en miliamperes-hora, con la regla de la derecha.
 
 <details><summary>Pista 1 · cuántos puntos recorrer</summary>
 
-La centrada no se puede aplicar en los extremos de la malla: en el primero no
-hay punto anterior y en el último no hay punto siguiente. Se recorre de 1 a
-`len(t) - 2`.
+La centrada necesita un punto antes y uno después: se recorre desde el segundo
+punto hasta el penúltimo.
 
 </details>
 
 <details><summary>Pista 2 · el máximo, no el último</summary>
 
-La aceleración cambia de signo durante el arranque. Se pide el **máximo en valor
-absoluto**, así que hay que quedarse con el mayor de todos los valores de la
-lista, no con el del final.
+La aceleración cambia de signo durante el arranque. Se pide el máximo en valor
+absoluto, así que hay que quedarse con el mayor de la lista.
 
 </details>
 
 <details><summary>Pista 3 · las unidades</summary>
 
-La integral de corriente por tiempo da coulombs. Un amper-hora son 3600 C y un
-miliamper-hora son 3.6 C: por eso se divide entre 3.6 para reportar mAh.
+La integral de corriente por tiempo da coulombs. Un miliamper-hora son 3.6 C:
+por eso se divide entre 3.6.
 
 </details>
 """
 
-PARTE_C_MD_05 = """
-## 3.3 · Parte C · el integrador
+CODIGO_PASO_5_05 = '''
+#@title 🧮 3.5 · Paso 5 · los indicadores
+import numpy as np
 
-Ahora el mismo sistema, pero con la librería. Aquí decides tú: el método sale de
-la tabla de la sección 4 del cuaderno 04 y de las dos constantes de tiempo de tu
-motor, que están en el enunciado.
 
-Reporta la velocidad final (`omega_solver`) y el número de evaluaciones
-(`nfev_solver`). El segundo número no se califica, pero es la evidencia que usa
-la pregunta 3: sin él, la elección de método es una opinión.
+def derivada_centrada(t, y, i):
+    """Diferencia centrada del cuaderno 01: (y[i+1] - y[i-1]) / (t[i+1] - t[i-1])."""
+    return (y[i + 1] - y[i - 1]) / (t[i + 1] - t[i - 1])
+
+
+def integral_derecha(t, y):
+    """Regla de la derecha del cuaderno 02: suma de y[k+1] por el ancho del intervalo."""
+    return sum(y[k + 1] * (t[k + 1] - t[k]) for k in range(len(t) - 1))
+
+
+# Paso 1: la aceleración en cada punto donde la centrada se puede aplicar.
+aceleraciones = [derivada_centrada(t, omega, k) for k in ____]
+
+# Paso 2: el máximo en valor absoluto, no el último valor.
+aceleracion_max = ____
+
+# Paso 3: la carga total que entregó la fuente, en miliamperes-hora.
+carga_mah = ____
+
+PASO_INDICADORES = proyecto_paso(
+    "indicadores", {"aceleracion_max": aceleracion_max, "carga_mah": carga_mah})
+'''
+
+PASO_6_MD_05 = """
+## 3.6 · Paso 6 · el integrador
+
+Ahora el mismo sistema, pero con la librería, y aquí decides tú: el método sale
+de la tabla de la sección 4 del cuaderno 04 y de las dos constantes de tiempo de
+tu motor, que están en el enunciado.
+
+Reporta la velocidad final y el número de evaluaciones. El segundo no se
+califica, pero es la evidencia de la pregunta 3: sin él, la elección de método es
+una opinión.
 
 <details><summary>Pista 1 · qué método pedir</summary>
 
@@ -2551,116 +2772,16 @@ integración no terminó y el número no sirve.
 </details>
 """
 
-PARTE_D_MD_05 = """
-## 3.4 · Parte D · la conclusión
-
-La celda siguiente pone tus cuatro números lado a lado y calcula la desviación
-del lazo causal contra el integrador. No la tienes que escribir: léela.
-
-Lo que hay que mirar son tres cosas, en este orden:
-
-1. **Qué tan lejos quedó el lazo** en velocidad y en aceleración. Con este motor
-   el lazo acierta bastante: la diferencia se mide en centésimas de por ciento.
-2. **Cuánto costó cada camino**, en evaluaciones de la pendiente. Ahí está la
-   diferencia de verdad.
-3. **Qué se entrega y qué se reporta aparte.** El lazo no se descarta: es la
-   versión que cabría en un microcontrolador, y su número es la referencia de
-   cuánto se sacrifica por correr en tiempo real.
-
-Con eso contestas la pregunta 3, que va al final del cuaderno.
-"""
-
-CODIGO_A_05 = '''
-#@title 🔁 3.1 · Tu paso de Euler y el lazo de 1 ms
-import numpy as np
-
-DATOS = CASO["datos"]
-R, L, Ke, Kt = DATOS["R"], DATOS["L"], DATOS["Ke"], DATOS["Kt"]
-J, b, V, TL = DATOS["J"], DATOS["b"], DATOS["V"], DATOS["TL"]
-DT = DATOS["dt"]
-PASOS = int(round(DATOS["t_final"] / DT))
-t = np.arange(PASOS + 1) * DT
-
-
-def pendiente(i, w):
-    """Derivadas del motor en el punto (i, w): [di/dt, domega/dt]."""
-    di_dt = (V - R * i - Ke * w) / L
-    domega_dt = (Kt * i - b * w - TL) / J
-    return di_dt, domega_dt
-
-
-def euler_paso(f, t, y, h):
-    """Un paso del método de Euler.
-
-    Args:
-        f: función f(t, y) que devuelve la pendiente.
-        t: instante actual.
-        y: valor actual.
-        h: tamaño del paso, positivo.
-
-    Returns:
-        float: el valor estimado en t + h.
-    """
-    raise NotImplementedError("Escribe aquí tu paso de Euler")
-
-
-corriente = np.zeros(PASOS + 1)
-omega = np.zeros(PASOS + 1)
-for n in range(PASOS):
-    di_dt, domega_dt = pendiente(corriente[n], omega[n])
-    corriente[n + 1] = ____
-    omega[n + 1] = ____
-
-omega_causal = ____
-
-print(f"Lazo de {DT * 1000:.0f} ms: {PASOS} pasos")
-print(f"Velocidad final:    {omega_causal:.4f} rad/s")
-print(f"Corriente máxima:   {corriente.max():.4f} A")
-'''
-
-COMPRUEBA_A_05 = '''
-#@title ▶️ 3.1 · Comprueba tu paso de Euler
-APROBADA_EULER = practica(euler_paso)
-'''
-
-CODIGO_B_05 = '''
-#@title 🧮 3.2 · Los dos indicadores
-import numpy as np
-
-
-def derivada_centrada(t, y, i):
-    """Diferencia centrada del cuaderno 01: (y[i+1] - y[i-1]) / (t[i+1] - t[i-1])."""
-    return (y[i + 1] - y[i - 1]) / (t[i + 1] - t[i - 1])
-
-
-def integral_derecha(t, y):
-    """Regla de la derecha del cuaderno 02: suma de y[k+1] por el ancho del intervalo."""
-    return sum(y[k + 1] * (t[k + 1] - t[k]) for k in range(len(t) - 1))
-
-
-# Paso 1: la aceleración en cada punto donde la centrada se puede aplicar.
-aceleraciones = [derivada_centrada(t, omega, k) for k in ____]
-
-# Paso 2: el máximo en valor absoluto, no el último valor.
-aceleracion_max = ____
-
-# Paso 3: la carga total que entregó la fuente, en miliamperes-hora.
-carga_mah = ____
-
-print(f"Aceleración máxima: {aceleracion_max:.2f} rad/s²")
-print(f"Carga entregada:    {carga_mah:.4f} mAh")
-'''
-
-CODIGO_C_05 = '''
-#@title 🧰 3.3 · El integrador
+CODIGO_PASO_6_05 = '''
+#@title 🧰 3.6 · Paso 6 · el integrador
 import numpy as np
 from scipy.integrate import solve_ivp
 
 
 def motor(t, estado):
-    """Derivadas del motor: [di/dt, domega/dt]."""
+    """Derivadas del motor en espacio de estados: reusa TU ecuación."""
     i, w = estado
-    return [(V - R * i - Ke * w) / L, (Kt * i - b * w - TL) / J]
+    return list(pendiente(i, w))
 
 
 # Paso 1: elige el método pensando en las dos constantes de tiempo del enunciado.
@@ -2670,13 +2791,36 @@ solucion = ____
 omega_solver = ____
 nfev_solver = ____
 
+PASO_SOLVER = proyecto_paso(
+    "solver", {"omega_solver": omega_solver, "status": solucion.status,
+               "nfev": nfev_solver})
+
 print(f"Velocidad final: {omega_solver:.4f} rad/s")
 print(f"Evaluaciones:    {nfev_solver}")
-print(f"Estado del solver: {solucion.status} (0 = terminó bien)")
 '''
 
-CODIGO_D_05 = '''
-#@title 📊 3.4 · La comparación, con tus números
+PARTE_D_MD_05 = """
+## 4.1 · La conclusión
+
+Los seis pasos ya están. La celda siguiente pone tus números lado a lado y
+calcula la desviación del lazo causal contra el integrador. No la tienes que
+escribir: léela.
+
+Lo que hay que mirar, en este orden:
+
+1. **Qué tan lejos quedó el lazo** en velocidad. Con este motor el lazo acierta
+   bastante: la diferencia se mide en centésimas de por ciento.
+2. **Cuánto costó cada camino**, en evaluaciones de la pendiente. Ahí está la
+   diferencia de verdad.
+3. **Qué se entrega y qué se reporta aparte.** El lazo no se descarta: es la
+   versión que cabría en un microcontrolador, y su desviación es lo que se
+   sacrifica por correr en tiempo real.
+
+Con eso contestas la pregunta 3, que va al final del cuaderno.
+"""
+
+COMPARA_05 = '''
+#@title 📊 4.1 · La comparación, con tus números
 desviacion = abs(omega_causal - omega_solver) / abs(omega_solver) * 100
 
 print("| | Lazo causal (1 ms) | Integrador |")
@@ -2692,7 +2836,7 @@ COMPARACION_PROYECTO = {"desviacion_pct": float(desviacion), "nfev_solver": int(
 
 REVISA_05 = '''
 #@title ✅ 4.2 · Revisar el proyecto
-# Declara el método que usaste en la parte C y entrega tus cuatro números.
+# Declara el método que usaste en el paso 6 y entrega tus cuatro números.
 VEREDICTO = caso_revisar(metodo="RK45", resultados={
     "omega_causal": omega_causal,
     "aceleracion_max": aceleracion_max,
@@ -2702,7 +2846,7 @@ VEREDICTO = caso_revisar(metodo="RK45", resultados={
 '''
 
 CIERRE_MD_05 = """
-## 6 · Cierre
+## 5 · Cierre
 
 `calificar()` suma tus tres preguntas y el proyecto, y normaliza a 100. El
 resultado queda en `NOTA` y `TOPE`.
@@ -2731,24 +2875,29 @@ pregunta(1)
 """),
         _py("""
 #@title 🏭 2.3 · El enunciado y tus datos
-CASO = caso()
+ENUNCIADO = caso()
 """),
-        _md(PARTE_A_MD_05),
-        _py(CODIGO_A_05),
-        _py(COMPRUEBA_A_05),
-        _md(PARTE_B_MD_05),
-        _py(CODIGO_B_05),
+        _md(PASO_1_MD_05),
+        _py(CODIGO_PASO_1_05),
+        _md(PASO_2_MD_05),
+        _py(CODIGO_PASO_2_05),
+        _md(PASO_3_MD_05),
+        _py(CODIGO_PASO_3_05),
+        _md(PASO_4_MD_05),
+        _py(CODIGO_PASO_4_05),
+        _md(PASO_5_MD_05),
+        _py(CODIGO_PASO_5_05),
         _py("""
-#@title 🧪 3.2 · Pregunta 2
+#@title 🧪 3.5 · Pregunta 2
 pregunta(2)
 """),
-        _md(PARTE_C_MD_05),
-        _py(CODIGO_C_05),
+        _md(PASO_6_MD_05),
+        _py(CODIGO_PASO_6_05),
         _md(PARTE_D_MD_05),
-        _py(CODIGO_D_05),
+        _py(COMPARA_05),
         _py(REVISA_05),
         _py("""
-#@title 🧪 4.1 · Pregunta 3 · la conclusión
+#@title 🧪 4.2 · Pregunta 3 · la conclusión
 pregunta(3)
 """),
         _md(_rellena(CIERRE_MD_05)),

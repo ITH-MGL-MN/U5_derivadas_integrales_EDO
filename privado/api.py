@@ -41,6 +41,7 @@ __all__ = [
     "practica",
     "pregunta",
     "caso",
+    "proyecto_paso",
     "caso_revisar",
     "ver_preguntas",
     "calificar",
@@ -318,6 +319,53 @@ def caso() -> dict:
     return {"titulo": entrada["titulo"], "texto": enunciado,
             "metodos": list(entrada["metodos"]), "claves": list(entrada["claves"]),
             "datos": datos}
+
+
+def proyecto_paso(paso: str, valor) -> dict:
+    """Numeral 3.x · Comprueba un paso del proyecto integrador.
+
+    Es la versión formativa de `caso_revisar`: no da puntos, no dice el resultado
+    y sirve para avanzar con confianza. Cada paso pide lo suyo: los datos del
+    motor (diccionario), la ecuación (`pendiente`), el paso de Euler, el lazo
+    (`corriente` y `omega`), los dos indicadores o el integrador.
+
+    Args:
+        paso: `"datos"`, `"pendiente"`, `"euler_paso"`, `"lazo"`,
+            `"indicadores"` o `"solver"`.
+        valor: lo que produjo el alumno en ese paso.
+
+    Returns:
+        dict: `{"paso", "titulo", "ok", "detalle", "ayuda"}`.
+
+    Raises:
+        RuntimeError: si el cuaderno no tiene proyecto por pasos.
+        KeyError: si el paso no existe.
+    """
+    if not casos.existe(ajustes.CUADERNO):
+        raise RuntimeError(f"El cuaderno {ajustes.CUADERNO!r} no tiene proyecto por pasos.")
+    datos = casos.datos(ajustes.CUADERNO, identidad.rng_de(identidad.alumno_activo()["email"], sal=5))
+    revisar = getattr(casos.modulo(ajustes.CUADERNO), "revisar_paso", None)
+    if revisar is None:
+        raise RuntimeError(f"El caso de {ajustes.CUADERNO!r} no trae revisión por pasos.")
+
+    resultado = revisar(paso, valor, datos)
+    filas = "\n".join(
+        f"| {'✅' if acierto else '❌'} | {etiqueta} | {nota} |"
+        for etiqueta, acierto, nota in resultado["detalle"]
+    )
+    pantalla.titulo(
+        f"{'✅' if resultado['ok'] else '❌'} Paso · {resultado['titulo']}")
+
+    if not resultado["detalle"]:
+        pantalla.mostrar(f"**{resultado['ayuda']}**")
+        return resultado
+
+    pantalla.mostrar(
+        "| | Qué se revisó | Nota |\n|---|---|---|\n" + filas
+        + ("" if resultado["ok"] else f"\n\n**Pista:** {resultado['ayuda']}")
+        + ("" if not resultado["ok"] else "\n\nPuedes seguir con el paso siguiente.")
+    )
+    return resultado
 
 
 def caso_revisar(metodo: str, resultados: dict) -> dict:

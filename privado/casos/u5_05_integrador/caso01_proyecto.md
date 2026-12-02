@@ -8,31 +8,27 @@ $$J\,\frac{\mathrm{d}\omega}{\mathrm{d}t} = K_t\,i - b\,\omega - T_L$$
 
 Este motor **no es rígido**: su constante eléctrica es $L/R = {{tau_electrica_ms}}\ \text{ms}$ y la mecánica $J/b = {{tau_mecanica}}\ \text{s}$, así que un lazo de 1 ms alcanza a ver la parte rápida con holgura.
 
-**Parte A · el lazo causal**
+**El proyecto, en seis pasos**
 
-Corre el motor con un bucle de paso fijo de $1\ \text{ms}$ hasta ${{t_final}}\ \text{s}$, usando el mismo paso de Euler que escribiste en el cuaderno 03. Reporta la velocidad angular final:
+Cada paso tiene su celda y su comprobación. El cuaderno te dice **qué** revisar, nunca el resultado.
+
+1. **Los datos.** Copia los diez números de arriba en el diccionario del cuaderno.
+2. **La ecuación.** Escribe `pendiente(i, w)` con esas variables.
+3. **El paso de Euler.** Vuelve a escribir tu `euler_paso` del cuaderno 03.
+4. **El lazo.** Corre el motor a paso fijo de $1\ \text{ms}$ hasta ${{t_final}}\ \text{s}$ y reporta la velocidad final.
 
 `omega_causal`
 
-**Parte B · los indicadores**
-
-Con la solución del lazo, calcula dos indicadores:
-
-1. La **aceleración angular máxima**, en $\text{rad/s}^2$, estimando $\dfrac{\mathrm{d}\omega}{\mathrm{d}t}$ con la diferencia centrada del cuaderno 01 sobre la malla de 1 ms.
-2. La **carga eléctrica total** que entregó la fuente, en miliamperes-hora, integrando la corriente con la regla de la derecha del cuaderno 02 y dividiendo entre 3.6.
+5. **Los indicadores.** De tu lazo, saca la aceleración angular máxima en $\text{rad/s}^2$ con la diferencia centrada del cuaderno 01, y la carga en miliamperes-hora integrando la corriente con la regla de la derecha del cuaderno 02 y dividiendo entre 3.6.
 
 `aceleracion_max` y `carga_mah`
 
-**Parte C · el integrador**
-
-Resuelve el mismo sistema con `solve_ivp`, con el método que tú elijas de la tabla de abajo, y reporta la velocidad final y el número de evaluaciones de la pendiente:
+6. **El integrador.** Resuelve el mismo sistema con `solve_ivp`, con el método que elijas de la tabla de abajo, y reporta la velocidad final y las evaluaciones de la pendiente.
 
 `omega_solver` y `nfev_solver`
 
-**Parte D · la conclusión**
+Al final, compara el lazo con el integrador y contesta la pregunta 3 con **tus** números.
 
-Compara el lazo causal con el integrador y contesta la pregunta 3 del cuaderno con **tus** números: qué tan lejos quedó el lazo, cuánto costó cada camino y qué método conviene reportar.
+**Cómo se califica**
 
-**Cómo se califica el proyecto**
-
-Cada uno de los cuatro números vale 5 puntos y el método que declares en la parte C vale 20. Los números se comparan contra la referencia **calculada con tu mismo camino**: el lazo causal contra un lazo de 1 ms, y el integrador contra el método que declaraste.
+Cada uno de los cuatro números vale 5 puntos y el método que declares vale 20. Los números se comparan contra la referencia **calculada con tu mismo camino**: el lazo contra un lazo de 1 ms, y el integrador contra el método que declaraste. La conclusión es la pregunta 3, que vale sus propios puntos.
