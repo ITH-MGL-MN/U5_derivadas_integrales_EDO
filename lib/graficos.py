@@ -1157,6 +1157,29 @@ def _pasos_fijos(metodo: str, f, a: float, b: float, y0: float, h: float) -> tup
     return t, y, cuenta
 
 
+def _rk4_serie(f, a: float, b: float, y0: float, h: float) -> tuple:
+    """Integra con RK4 de paso fijo y cuenta las evaluaciones.
+
+    Args:
+        f: la pendiente `f(t, y)`.
+        a: extremo izquierdo.
+        b: extremo derecho.
+        y0: condición inicial.
+        h: tamaño del paso.
+
+    Returns:
+        tuple: `(t, y, evaluaciones)`.
+    """
+    n = int(round((b - a) / h))
+    t = np.linspace(a, b, n + 1)
+    y = np.zeros(n + 1)
+    y[0] = y0
+    cuenta = [0]
+    for i in range(n):
+        y[i + 1], _ = _rk4_paso(f, t[i], y[i], h, cuenta)
+    return t, y, cuenta[0]
+
+
 def _adams(f, a: float, b: float, y0: float, h: float, nodos: int, corregido: bool) -> tuple:
     """Integra con Adams-Bashforth de `nodos` pasos y cuenta las evaluaciones.
 
@@ -1210,9 +1233,9 @@ def _lab_multipaso(datos: dict) -> dict:
     """Laboratorio de multipaso: mismo paso, menos evaluaciones.
 
     Tres paneles apilados: las trayectorias contra la exacta, el error a lo
-    largo del tiempo, y el par que decide (error final contra evaluaciones de la
-    pendiente). Ese último panel es el argumento de los multipaso: por el mismo
-    trabajo, menos error.
+    largo del tiempo, y un barrido de paso que grafica el error final contra las
+    evaluaciones que costó cada corrida. Ese último panel es el que permite
+    comparar métodos con el mismo presupuesto de trabajo.
 
     Args:
         datos: `a` y `b` (extremos; 0 y 4 por omisión) y `h` (paso fijo; 0.5).
@@ -1232,6 +1255,7 @@ def _lab_multipaso(datos: dict) -> dict:
     t_ab2, y_ab2, n_ab2 = _adams(_edo, a, b, _Y0, h, 2, corregido=False)
     t_ab4, y_ab4, n_ab4 = _adams(_edo, a, b, _Y0, h, 4, corregido=False)
     t_am4, y_am4, n_am4 = _adams(_edo, a, b, _Y0, h, 4, corregido=True)
+    t_rk4, y_rk4, n_rk4 = _rk4_serie(_edo, a, b, _Y0, h)
 
     malla = np.linspace(a, b, 400)
     trayectorias["exacta"] = (malla, _edo_exacta(malla), 0)
@@ -1239,11 +1263,12 @@ def _lab_multipaso(datos: dict) -> dict:
     trayectorias["AB2"] = (t_ab2, y_ab2, n_ab2)
     trayectorias["AB4"] = (t_ab4, y_ab4, n_ab4)
     trayectorias["AB4 + AM4"] = (t_am4, y_am4, n_am4)
+    trayectorias["RK4"] = (t_rk4, y_rk4, n_rk4)
 
     figura = _figura([
         f"1) La solución de {a:g} a {b:g}, con paso h = {h:g}",
         "2) Error contra la solución exacta, a lo largo del tiempo",
-        "3) Error final contra evaluaciones de la pendiente: el panel que decide",
+        "3) Error final contra evaluaciones: cada punto es una corrida con otro paso",
     ])
 
     figura.add_trace(go.Scatter(x=malla, y=_edo_exacta(malla), mode="lines", name="exacta",
@@ -1253,7 +1278,8 @@ def _lab_multipaso(datos: dict) -> dict:
     for nombre, color, marca in (("Euler", "#d62728", "circle"),
                                  ("AB2", "#9467bd", "square"),
                                  ("AB4", "#1f77b4", "triangle-up"),
-                                 ("AB4 + AM4", "#2ca02c", "diamond")):
+                                 ("AB4 + AM4", "#2ca02c", "diamond"),
+                                 ("RK4", "#8c564b", "star")):
         serie_t, serie_y, _ = trayectorias[nombre]
         figura.add_trace(go.Scatter(x=serie_t, y=serie_y, mode="lines+markers", name=nombre,
                                     line=dict(color=color), marker=dict(size=6, symbol=marca),
@@ -1264,7 +1290,8 @@ def _lab_multipaso(datos: dict) -> dict:
     for nombre, color, marca in (("Euler", "#d62728", "circle"),
                                  ("AB2", "#9467bd", "square"),
                                  ("AB4", "#1f77b4", "triangle-up"),
-                                 ("AB4 + AM4", "#2ca02c", "diamond")):
+                                 ("AB4 + AM4", "#2ca02c", "diamond"),
+                                 ("RK4", "#8c564b", "star")):
         serie_t, serie_y, _ = trayectorias[nombre]
         figura.add_trace(go.Scatter(x=serie_t, y=np.abs(serie_y - _edo_exacta(serie_t)),
                                     mode="lines+markers", name=f"error de {nombre}",
@@ -1275,28 +1302,56 @@ def _lab_multipaso(datos: dict) -> dict:
     figura.update_yaxes(type="log", row=2, col=1)
     _estilo(figura, 2, "t", "error absoluto")
 
+    # En el orden en que se leen: de un paso barato a orden alto, con los
+    # multipaso en medio.
+    series = {"Euler": (y_euler, n_euler), "Heun": (y_heun, n_heun),
+              "AB2": (y_ab2, n_ab2), "AB4": (y_ab4, n_ab4),
+              "AB4 + AM4": (y_am4, n_am4), "RK4": (y_rk4, n_rk4)}
     metodos = {}
-    for nombre, serie in trayectorias.items():
-        if nombre == "exacta":
-            continue
-        metodos[nombre] = {"valor": float(serie[1][-1]),
-                           "error": abs(float(serie[1][-1]) - exacta_final),
-                           "evaluaciones": int(serie[2])}
+    for nombre, (serie_y, evaluaciones) in series.items():
+        metodos[nombre] = {"valor": float(serie_y[-1]),
+                           "error": abs(float(serie_y[-1]) - exacta_final),
+                           "evaluaciones": int(evaluaciones)}
+
+    # Panel 3: barrido de paso. Cada método se corre con varios pasos y se
+    # grafica el error final contra el total de evaluaciones que costó. Así se
+    # comparan de verdad: con el mismo presupuesto de trabajo.
+    barrido = {}
+    for nombre in ("Euler", "Heun", "AB2", "AB4", "AB4 + AM4", "RK4"):
+        puntos = []
+        for paso in (1.0, 0.5, 0.25, 0.125, 0.0625):
+            if nombre == "Euler":
+                _, serie, evaluaciones = _pasos_fijos("euler", _edo, a, b, _Y0, paso)
+            elif nombre == "Heun":
+                _, serie, evaluaciones = _pasos_fijos("heun", _edo, a, b, _Y0, paso)
+            elif nombre == "RK4":
+                _, serie, evaluaciones = _rk4_serie(_edo, a, b, _Y0, paso)
+            elif nombre == "AB2":
+                _, serie, evaluaciones = _adams(_edo, a, b, _Y0, paso, 2, corregido=False)
+            elif nombre == "AB4":
+                _, serie, evaluaciones = _adams(_edo, a, b, _Y0, paso, 4, corregido=False)
+            else:
+                _, serie, evaluaciones = _adams(_edo, a, b, _Y0, paso, 4, corregido=True)
+            puntos.append((int(evaluaciones), abs(float(serie[-1]) - exacta_final)))
+        barrido[nombre] = puntos
 
     for nombre, color, marca in (("Euler", "#d62728", "circle"),
+                                 ("Heun", "#ff7f0e", "cross"),
                                  ("AB2", "#9467bd", "square"),
                                  ("AB4", "#1f77b4", "triangle-up"),
-                                 ("AB4 + AM4", "#2ca02c", "diamond")):
-        figura.add_trace(go.Scatter(x=[metodos[nombre]["evaluaciones"]],
-                                    y=[metodos[nombre]["error"]], mode="markers+text",
-                                    name=nombre, text=[nombre], textposition="top center",
-                                    marker=dict(size=13, color=color, symbol=marca),
-                                    hovertemplate="%{text}: %{x} evaluaciones<br>"
-                                                  "error=%{y:.3e}<extra></extra>"),
+                                 ("AB4 + AM4", "#2ca02c", "diamond"),
+                                 ("RK4", "#8c564b", "star")):
+        figura.add_trace(go.Scatter(x=[punto[0] for punto in barrido[nombre]],
+                                    y=[punto[1] for punto in barrido[nombre]],
+                                    mode="lines+markers", name=nombre,
+                                    line=dict(color=color), marker=dict(size=8, symbol=marca),
+                                    hovertemplate="%{x} evaluaciones<br>"
+                                                  "error=%{y:.3e}<extra>" + nombre + "</extra>"),
                          row=3, col=1)
     figura.update_xaxes(type="log", row=3, col=1)
     figura.update_yaxes(type="log", row=3, col=1)
-    _estilo(figura, 3, "evaluaciones de la pendiente (escala log)", "error final (escala log)")
+    _estilo(figura, 3, "evaluaciones de la pendiente (escala log)",
+            "error final (escala log)")
 
     _mostrar(figura)
 
@@ -1309,10 +1364,13 @@ def _lab_multipaso(datos: dict) -> dict:
         "| Método | Valor | Error | Evaluaciones de f |\n|---|---|---|---|\n"
         f"{filas}\n"
         f"| exacta | {exacta_final:.5f} | — | — |\n\n"
-        "*Mira el panel 3: AB2 llega con el mismo trabajo que Heun y peor que "
-        "RK4, pero AB4 consigue un error dos órdenes menor que AB2 con apenas "
-        "seis evaluaciones más. El multipaso no es más listo: es más barato por "
-        "paso, porque reutiliza pendientes que ya había calculado.*"
+        "*Mira el panel 3: cada punto es una corrida con otro paso y el eje "
+        "horizontal es lo que costó. Euler se queda fuera de la nube: paga poco "
+        "por paso y no compra nada. Heun y AB2 quedan cerca uno del otro, y "
+        "AB4, AB4 + AM4 y RK4 forman la frontera de los métodos de orden 4. "
+        "Entre esos tres la diferencia es de un factor pequeño, así que la "
+        "elección no la decide el error: la decide si el paso puede cambiar "
+        "(RK4) o está fijo (multipaso).*"
     )
     return {"exacta": exacta_final, "metodos": metodos}
 
