@@ -139,7 +139,9 @@ def verificar(cuaderno: str, metodo: str, resultados: dict, rng: random.Random) 
 
     Returns:
         dict: `{"puntos", "maximo", "nota_metodo", "detalle"}`; `detalle` trae,
-        por clave, el valor esperado, el obtenido, el error y si acierta.
+        por clave, el valor esperado, el obtenido, el error y si acierta. La
+        tolerancia de cada método puede ser un número o un diccionario
+        `{clave: tolerancia}`.
 
     Raises:
         ModuleNotFoundError: si el cuaderno no tiene caso.
@@ -154,9 +156,17 @@ def verificar(cuaderno: str, metodo: str, resultados: dict, rng: random.Random) 
 
     regla = entrada["metodos"][metodo]
     esperado = entrada["referencia"](entrada["datos"](rng), metodo)
+    # La tolerancia puede ser un número (igual para todas las claves) o un
+    # diccionario por clave, para casos con números de naturaleza muy distinta
+    # (una velocidad y una aceleración no se comparan con el mismo margen).
+    tolerancias = regla["tol"]
     detalle, aciertos = {}, 0
     for clave in entrada["claves"]:
         valor_esperado = float(esperado[clave])
+        if isinstance(tolerancias, dict):
+            tolerancia = float(tolerancias.get(clave, tolerancias.get("_", 0.0)))
+        else:
+            tolerancia = float(tolerancias)
         try:
             valor_obtenido = float(resultados[clave])
         except (KeyError, TypeError, ValueError):
@@ -165,7 +175,7 @@ def verificar(cuaderno: str, metodo: str, resultados: dict, rng: random.Random) 
                               "nota": f"Falta la clave {clave!r} en tu diccionario."}
             continue
         error = abs(valor_obtenido - valor_esperado)
-        acierto = error <= regla["tol"] * max(abs(valor_esperado), 1e-12)
+        acierto = error <= tolerancia * max(abs(valor_esperado), 1e-12)
         aciertos += int(acierto)
         detalle[clave] = {"esperado": valor_esperado, "obtenido": valor_obtenido,
                           "error": error, "acierto": acierto, "nota": ""}

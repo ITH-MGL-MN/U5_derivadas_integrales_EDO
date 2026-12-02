@@ -673,6 +673,53 @@ class TestCuaderno04(AyudaCuaderno, unittest.TestCase):
         self.assertLess(veredicto["puntos"], veredicto["maximo"])
 
 
+class TestCuaderno05(AyudaCuaderno, unittest.TestCase):
+    """Cuaderno 05 · proyecto integrador (lazo causal + indicadores + solver)."""
+
+    RUTA = RAIZ / "notebooks" / "U5_05_Proyecto_Integrador.ipynb"
+    CUADERNO = "u5_05_integrador"
+    RESPUESTAS = ["2", "3", "3"]
+
+    SUSTITUCIONES = {
+        'raise NotImplementedError("Escribe aquí tu paso de Euler")':
+            "return y + f(t, y) * h",
+        "corriente[n + 1] = ____":
+            "corriente[n + 1] = euler_paso(lambda _t, _i: di_dt, t[n], corriente[n], DT)",
+        "omega[n + 1] = ____":
+            "omega[n + 1] = euler_paso(lambda _t, _w: domega_dt, t[n], omega[n], DT)",
+        "omega_causal = ____":
+            "omega_causal = float(omega[-1])",
+        "for k in ____]":
+            "for k in range(1, len(t) - 1)]",
+        "aceleracion_max = ____":
+            "aceleracion_max = max(abs(valor) for valor in aceleraciones)",
+        "carga_mah = ____":
+            "carga_mah = integral_derecha(t, corriente) / 3.6",
+        "solucion = ____":
+            ('solucion = solve_ivp(motor, [0.0, DATOS["t_final"]], [0.0, 0.0],\n'
+             '                      method="RK45", t_eval=t)'),
+        "omega_solver = ____":
+            "omega_solver = float(solucion.y[1][-1])",
+        "nfev_solver = ____":
+            "nfev_solver = int(solucion.nfev)",
+    }
+
+    def test_el_lazo_causal_coincide_con_la_referencia(self):
+        self._ejecutar()
+        rng = identidad.rng_de(self.CORREO, sal=5)
+        datos = casos.datos(self.CUADERNO, rng)
+        referencia = casos.cargar(self.CUADERNO)["referencia"](datos, "RK45")
+        self.assertAlmostEqual(self.espacio["omega_causal"],
+                               referencia["omega_causal"], places=6)
+        self.assertAlmostEqual(self.espacio["aceleracion_max"],
+                               referencia["aceleracion_max"], places=3)
+
+    def test_el_integrador_acierta_y_el_metodo_correcto_da_el_maximo(self):
+        self._ejecutar()
+        veredicto = self.espacio["VEREDICTO"]
+        self.assertAlmostEqual(veredicto["puntos"], veredicto["maximo"], places=6)
+
+
 class TestLaboratoriosInteractivos(unittest.TestCase):
     """Los laboratorios dibujan figuras de Plotly, no imágenes."""
 

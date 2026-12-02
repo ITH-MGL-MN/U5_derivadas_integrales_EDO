@@ -2380,11 +2380,391 @@ pregunta(3)
     return cuaderno
 
 
+# ---------------------------------------------------------------------------
+# Cuaderno 05 · Proyecto integrador
+# ---------------------------------------------------------------------------
+
+TITULO_05 = """
+# 🧩 Cuaderno 05 · Proyecto integrador
+
+Este cuaderno no enseña nada nuevo: es el proyecto donde las tres herramientas
+de la unidad se usan **juntas** sobre el mismo sistema.
+
+Un motor de corriente directa, un lazo de tiempo real a 1 ms, dos indicadores de
+ingeniería y un integrador con el método que tú elijas. Los cuatro números se
+califican contra la referencia de **tu mismo camino**, así que no hay una única
+respuesta correcta: hay caminos bien y mal elegidos.
+
+**Lo que se califica**: tres preguntas de 20 puntos y el proyecto de 40 (20 por
+el método que declares y 5 por cada uno de los cuatro números). `calificar()` lo
+normaliza a 100 al final.
+
+**Lo que necesitas a la mano**: la
+[guía de la unidad](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/README.md)
+tiene la tabla de decisión y el enunciado largo del proyecto.
+"""
+
+INTRO_05 = """
+## 2.1 · El proyecto en una página
+
+El sistema es un motor de corriente directa con carga inercial. Tiene dos
+ecuaciones acopladas —corriente y velocidad— y **no es rígido**: su parte
+eléctrica tarda milisegundos y la mecánica segundos, pero con una diferencia que
+un lazo de 1 ms alcanza a cubrir. Eso importa: significa que aquí el problema es
+de **exactitud y de costo**, no de estabilidad.
+
+El proyecto se hace en cuatro partes, en este orden:
+
+| Parte | Qué haces | Con qué | Qué reportas |
+|---|---|---|---|
+| **A** | Correr el motor en un lazo de paso fijo de 1 ms | el paso de Euler del cuaderno 03 | `omega_causal` |
+| **B** | Sacar dos indicadores de esa solución | la diferencia centrada del cuaderno 01 y la regla de la derecha del cuaderno 02 | `aceleracion_max` y `carga_mah` |
+| **C** | Resolver el mismo sistema con `solve_ivp` | el método que elijas del cuaderno 04 | `omega_solver` y `nfev_solver` |
+| **D** | Comparar y concluir | tus cuatro números | la pregunta 3 |
+
+**La ruta de trabajo.** Ejecuta las celdas en orden: las partes B, C y D usan lo
+que produjo la parte A. Si una celda se queja de que falta una variable, es que
+no corriste la anterior.
+
+**Si algo no cuadra**, esta es la tabla que evita perder la tarde:
+
+| Síntoma | Causa probable | Qué cambiar |
+|---|---|---|
+| El lazo escupe `inf` o `nan` | el paso rebasó el límite de estabilidad de la parte rápida | revisa que el paso sea de 1 ms; el motor ya está elegido para que alcance |
+| La aceleración máxima sale negativa o diminuta | la estás evaluando en $t = 0$, donde la corriente todavía es cero | recorre los puntos interiores de la malla |
+| La carga sale del orden de 1e-6 | la reportaste en Ah en vez de mAh | la regla de la derecha se divide entre 3.6, no entre 3600 |
+| `omega_solver` se parece demasiado a `omega_causal` | es correcto: con este motor el lazo acierta; la diferencia está en el costo | compara `nfev` y la desviación, no solo el valor |
+| `caso_revisar` dice que falta una clave | el diccionario no usa exactamente los nombres del enunciado | cópialos del enunciado |
+
+**Las pistas** están dentro de cada parte, plegadas. Ábrelas solo cuando te
+atasques: el proyecto se califica por los números, pero la pregunta 3 se
+contesta con lo que entendiste.
+"""
+
+PARTE_A_MD_05 = """
+## 3.1 · Parte A · el lazo causal
+
+En un lazo de tiempo real no hay `solve_ivp`: hay un reloj que late cada
+milisegundo y una línea de código que avanza el estado. Esa línea es el paso de
+Euler que escribiste en el cuaderno 03.
+
+El lazo ya está escrito en la celda siguiente, con tus parámetros. Lo que falta
+es **la función** que da el paso —una línea— y los dos renglones que la usan.
+Después de correrlo, reporta la velocidad angular final en `omega_causal`.
+
+<details><summary>Pista 1 · dónde está en el libro</summary>
+
+Es la ecuación (25.2), la primera del capítulo 25, y la misma función que
+entregaste en el cuaderno 03.
+
+</details>
+
+<details><summary>Pista 2 · qué forma tiene el paso</summary>
+
+Un paso usa la pendiente en el punto donde estás y avanza el estado en esa
+dirección, multiplicada por el paso. Para un sistema, se hace componente a
+componente con las dos derivadas que ya te da la celda.
+
+</details>
+
+<details><summary>Pista 3 · qué mirar para no equivocarte</summary>
+
+Si la corriente inicial es cero y la velocidad también, el primer paso no debe
+dar cero: la tensión ya está aplicada. Y si el paso es el doble, el avance del
+primer renglón también debe ser el doble.
+
+</details>
+"""
+
+PARTE_B_MD_05 = """
+## 3.2 · Parte B · los indicadores
+
+De la solución del lazo se sacan dos cosas que un ingeniero reportaría:
+
+1. **La aceleración angular máxima**, en $\\text{rad/s}^2$. Se estima con la
+   diferencia centrada del cuaderno 01 sobre la malla de 1 ms.
+2. **La carga total**, en miliamperes-hora. Se integra la corriente con la regla
+   de la derecha del cuaderno 02 y se divide entre 3.6.
+
+Las dos funciones ya están escritas en la celda (son las tuyas de los cuadernos
+01 y 02, copiadas aquí para que el proyecto se explique solo). Lo que decide el
+resultado es **dónde las aplicas**: la centrada necesita un punto antes y uno
+después, y el pico de aceleración no está al principio.
+
+<details><summary>Pista 1 · cuántos puntos recorrer</summary>
+
+La centrada no se puede aplicar en los extremos de la malla: en el primero no
+hay punto anterior y en el último no hay punto siguiente. Se recorre de 1 a
+`len(t) - 2`.
+
+</details>
+
+<details><summary>Pista 2 · el máximo, no el último</summary>
+
+La aceleración cambia de signo durante el arranque. Se pide el **máximo en valor
+absoluto**, así que hay que quedarse con el mayor de todos los valores de la
+lista, no con el del final.
+
+</details>
+
+<details><summary>Pista 3 · las unidades</summary>
+
+La integral de corriente por tiempo da coulombs. Un amper-hora son 3600 C y un
+miliamper-hora son 3.6 C: por eso se divide entre 3.6 para reportar mAh.
+
+</details>
+"""
+
+PARTE_C_MD_05 = """
+## 3.3 · Parte C · el integrador
+
+Ahora el mismo sistema, pero con la librería. Aquí decides tú: el método sale de
+la tabla de la sección 4 del cuaderno 04 y de las dos constantes de tiempo de tu
+motor, que están en el enunciado.
+
+Reporta la velocidad final (`omega_solver`) y el número de evaluaciones
+(`nfev_solver`). El segundo número no se califica, pero es la evidencia que usa
+la pregunta 3: sin él, la elección de método es una opinión.
+
+<details><summary>Pista 1 · qué método pedir</summary>
+
+Tu motor no es rígido (mira la constante eléctrica del enunciado). Para un
+sistema no rígido, el adaptativo por defecto es la respuesta correcta; los
+implícitos son para cuando el paso explícito se hunde.
+
+</details>
+
+<details><summary>Pista 2 · qué forma tiene la llamada</summary>
+
+`solve_ivp` recibe la función, el intervalo, el estado inicial, el método y una
+malla con `t_eval` para que la solución quede guardada en los instantes del
+lazo.
+
+</details>
+
+<details><summary>Pista 3 · de dónde sale cada número</summary>
+
+La velocidad angular es la fila 1 de `solucion.y` en el último instante; las
+evaluaciones están en `solucion.nfev`. Si `solucion.status` no es cero, la
+integración no terminó y el número no sirve.
+
+</details>
+"""
+
+PARTE_D_MD_05 = """
+## 3.4 · Parte D · la conclusión
+
+La celda siguiente pone tus cuatro números lado a lado y calcula la desviación
+del lazo causal contra el integrador. No la tienes que escribir: léela.
+
+Lo que hay que mirar son tres cosas, en este orden:
+
+1. **Qué tan lejos quedó el lazo** en velocidad y en aceleración. Con este motor
+   el lazo acierta bastante: la diferencia se mide en centésimas de por ciento.
+2. **Cuánto costó cada camino**, en evaluaciones de la pendiente. Ahí está la
+   diferencia de verdad.
+3. **Qué se entrega y qué se reporta aparte.** El lazo no se descarta: es la
+   versión que cabría en un microcontrolador, y su número es la referencia de
+   cuánto se sacrifica por correr en tiempo real.
+
+Con eso contestas la pregunta 3, que va al final del cuaderno.
+"""
+
+CODIGO_A_05 = '''
+#@title 🔁 3.1 · Tu paso de Euler y el lazo de 1 ms
+import numpy as np
+
+DATOS = CASO["datos"]
+R, L, Ke, Kt = DATOS["R"], DATOS["L"], DATOS["Ke"], DATOS["Kt"]
+J, b, V, TL = DATOS["J"], DATOS["b"], DATOS["V"], DATOS["TL"]
+DT = DATOS["dt"]
+PASOS = int(round(DATOS["t_final"] / DT))
+t = np.arange(PASOS + 1) * DT
+
+
+def pendiente(i, w):
+    """Derivadas del motor en el punto (i, w): [di/dt, domega/dt]."""
+    di_dt = (V - R * i - Ke * w) / L
+    domega_dt = (Kt * i - b * w - TL) / J
+    return di_dt, domega_dt
+
+
+def euler_paso(f, t, y, h):
+    """Un paso del método de Euler.
+
+    Args:
+        f: función f(t, y) que devuelve la pendiente.
+        t: instante actual.
+        y: valor actual.
+        h: tamaño del paso, positivo.
+
+    Returns:
+        float: el valor estimado en t + h.
+    """
+    raise NotImplementedError("Escribe aquí tu paso de Euler")
+
+
+corriente = np.zeros(PASOS + 1)
+omega = np.zeros(PASOS + 1)
+for n in range(PASOS):
+    di_dt, domega_dt = pendiente(corriente[n], omega[n])
+    corriente[n + 1] = ____
+    omega[n + 1] = ____
+
+omega_causal = ____
+
+print(f"Lazo de {DT * 1000:.0f} ms: {PASOS} pasos")
+print(f"Velocidad final:    {omega_causal:.4f} rad/s")
+print(f"Corriente máxima:   {corriente.max():.4f} A")
+'''
+
+COMPRUEBA_A_05 = '''
+#@title ▶️ 3.1 · Comprueba tu paso de Euler
+APROBADA_EULER = practica(euler_paso)
+'''
+
+CODIGO_B_05 = '''
+#@title 🧮 3.2 · Los dos indicadores
+import numpy as np
+
+
+def derivada_centrada(t, y, i):
+    """Diferencia centrada del cuaderno 01: (y[i+1] - y[i-1]) / (t[i+1] - t[i-1])."""
+    return (y[i + 1] - y[i - 1]) / (t[i + 1] - t[i - 1])
+
+
+def integral_derecha(t, y):
+    """Regla de la derecha del cuaderno 02: suma de y[k+1] por el ancho del intervalo."""
+    return sum(y[k + 1] * (t[k + 1] - t[k]) for k in range(len(t) - 1))
+
+
+# Paso 1: la aceleración en cada punto donde la centrada se puede aplicar.
+aceleraciones = [derivada_centrada(t, omega, k) for k in ____]
+
+# Paso 2: el máximo en valor absoluto, no el último valor.
+aceleracion_max = ____
+
+# Paso 3: la carga total que entregó la fuente, en miliamperes-hora.
+carga_mah = ____
+
+print(f"Aceleración máxima: {aceleracion_max:.2f} rad/s²")
+print(f"Carga entregada:    {carga_mah:.4f} mAh")
+'''
+
+CODIGO_C_05 = '''
+#@title 🧰 3.3 · El integrador
+import numpy as np
+from scipy.integrate import solve_ivp
+
+
+def motor(t, estado):
+    """Derivadas del motor: [di/dt, domega/dt]."""
+    i, w = estado
+    return [(V - R * i - Ke * w) / L, (Kt * i - b * w - TL) / J]
+
+
+# Paso 1: elige el método pensando en las dos constantes de tiempo del enunciado.
+solucion = ____
+
+# Paso 2: los dos números que se reportan.
+omega_solver = ____
+nfev_solver = ____
+
+print(f"Velocidad final: {omega_solver:.4f} rad/s")
+print(f"Evaluaciones:    {nfev_solver}")
+print(f"Estado del solver: {solucion.status} (0 = terminó bien)")
+'''
+
+CODIGO_D_05 = '''
+#@title 📊 3.4 · La comparación, con tus números
+desviacion = abs(omega_causal - omega_solver) / abs(omega_solver) * 100
+
+print("| | Lazo causal (1 ms) | Integrador |")
+print("|---|---|---|")
+print(f"| Velocidad final (rad/s) | {omega_causal:.4f} | {omega_solver:.4f} |")
+print(f"| Desviación | {desviacion:.4f} % | referencia |")
+print(f"| Evaluaciones | {PASOS} | {nfev_solver} |")
+print()
+print("El lazo causal hace una evaluación por paso y por ecuación; el integrador")
+print("elige sus propios pasos. Compara la desviación con el trabajo de cada uno.")
+COMPARACION_PROYECTO = {"desviacion_pct": float(desviacion), "nfev_solver": int(nfev_solver)}
+'''
+
+REVISA_05 = '''
+#@title ✅ 4.2 · Revisar el proyecto
+# Declara el método que usaste en la parte C y entrega tus cuatro números.
+VEREDICTO = caso_revisar(metodo="RK45", resultados={
+    "omega_causal": omega_causal,
+    "aceleracion_max": aceleracion_max,
+    "carga_mah": carga_mah,
+    "omega_solver": omega_solver,
+})
+'''
+
+CIERRE_MD_05 = """
+## 6 · Cierre
+
+`calificar()` suma tus tres preguntas y el proyecto, y normaliza a 100. El
+resultado queda en `NOTA` y `TOPE`.
+
+`enviar()` manda el resultado al backend del curso y `consultar_calificacion()`
+te dice lo que quedó guardado. Sin conexión, `enviar()` avisa y no falla.
+
+Con esto cierras la unidad: derivar, integrar y resolver ecuaciones
+diferenciales, y sobre todo **elegir**. Si vas a volver a alguno de los métodos,
+la [guía de la unidad](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/README.md)
+tiene la tabla de decisión completa.
+"""
+
+
+def cuaderno_05():
+    """Arma el cuaderno U5_05 completo."""
+    cuaderno = _nuevo("Proyecto integrador")
+    celdas = [
+        _md(_rellena(TITULO_05)),
+        _py(_entorno("u5_05_integrador")),
+        _py(CUENTA),
+        _md(_rellena(INTRO_05)),
+        _py("""
+#@title 🧪 2.2 · Pregunta 1
+pregunta(1)
+"""),
+        _py("""
+#@title 🏭 2.3 · El enunciado y tus datos
+CASO = caso()
+"""),
+        _md(PARTE_A_MD_05),
+        _py(CODIGO_A_05),
+        _py(COMPRUEBA_A_05),
+        _md(PARTE_B_MD_05),
+        _py(CODIGO_B_05),
+        _py("""
+#@title 🧪 3.2 · Pregunta 2
+pregunta(2)
+"""),
+        _md(PARTE_C_MD_05),
+        _py(CODIGO_C_05),
+        _md(PARTE_D_MD_05),
+        _py(CODIGO_D_05),
+        _py(REVISA_05),
+        _py("""
+#@title 🧪 4.1 · Pregunta 3 · la conclusión
+pregunta(3)
+"""),
+        _md(_rellena(CIERRE_MD_05)),
+    ]
+    celdas.extend(_preguntas_del_cierre())
+    cuaderno["cells"] = celdas
+    marcar(cuaderno)
+    return cuaderno
+
+
 CUADERNOS = {
     "01": ("U5_01_Derivacion_Numerica.ipynb", cuaderno_01),
     "02": ("U5_02_Integracion_Numerica.ipynb", cuaderno_02),
     "03": ("U5_03_EDO_Un_Paso.ipynb", cuaderno_03),
     "04": ("U5_04_EDO_Multipaso.ipynb", cuaderno_04),
+    "05": ("U5_05_Proyecto_Integrador.ipynb", cuaderno_05),
 }
 
 

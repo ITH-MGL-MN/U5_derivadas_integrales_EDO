@@ -615,8 +615,8 @@ temporal, para poder abrir los archivos a mano cuando algo falle.
       Los casos de los cuadernos 01–03 ya están escritos.
 - [x] **F3 · Guías.** `docs/guias/`: índice con la tabla de decisión rápida y
       una guía por cuaderno, con sus figuras incluidas.
-- [ ] **F4 · Preguntas.** 15 preguntas (3 por cuaderno), `.md` + `.py`;
-      `revisar_preguntas.py` en verde. Van 12 (cuadernos 01–04).
+- [x] **F4 · Preguntas.** 15 preguntas (3 por cuaderno), `.md` + `.py`, con
+      variables por semilla: cuadernos 01 a 05.
 - [x] **F5 · Figuras.** `manifest.csv` + `generar_figuras.py`; extraídas 23.4 y
       23.5 (dos mitades). Faltan las de los cuadernos 02–05 conforme se escriban.
 - [x] **F6 · Cuaderno 01.** Generado con `tools/crear_cuadernos.py`; 27 celdas,
@@ -624,7 +624,10 @@ temporal, para poder abrir los archivos a mano cuando algo falle.
 - [x] **F6 · Cuadernos 02–04.** 02 integración (31 celdas), 03 un paso (31) y 04
       multipaso y rigidez (30, sin subtema programable). Los tres con
       laboratorio interactivo propio y prueba de recorrido completo.
-- [ ] **F7 · Cuaderno 05.** Integrador + `guia_integrador.md`.
+- [x] **F7 · Cuaderno 05.** Proyecto integrador (22 celdas): lazo causal de
+      1 ms, indicadores con las funciones de los cuadernos 01 y 02, solver a
+      elección y conclusión; `docs/guias/guia_integrador.md` con el enunciado
+      largo. Prueba de recorrido completo en 100/100.
 - [ ] **F8 · Empaquetado.** 5 blobs; `simular_colab.py` desde fuera del repo.
 - [ ] **F9 · Publicación.** `docs/`, sitio, `README`, push de ambas ramas.
 
