@@ -28,39 +28,28 @@ la mecánica $J/b$ en segundos, con una separación que un lazo de 1 ms cubre co
 holgura. El proyecto, por lo tanto, no se trata de estabilidad sino de exactitud
 y de costo.
 
-## Parte A · el lazo causal (20 puntos con la parte C)
+## Los seis pasos
 
-Corre el motor con un bucle de paso fijo de 1 ms hasta el instante final del
-enunciado, usando el paso de Euler del cuaderno 03. Reporta:
+Cada paso tiene su celda en el cuaderno y una comprobación que dice **qué**
+revisar, nunca el resultado.
 
-- `omega_causal`: la velocidad angular final, en rad/s.
+1. **Los datos.** Copiar los diez números del enunciado en el diccionario
+   `PARAMETROS`. La comprobación los revisa uno por uno.
+2. **La ecuación.** Escribir `pendiente(i, w)`, que devuelve las dos derivadas,
+   con las variables del paso 1.
+3. **El paso de Euler.** Reescribir `euler_paso(f, t, y, h)`, la misma función
+   del cuaderno 03, con `ValueError` si el paso no es positivo.
+4. **El lazo.** Correr el motor a paso fijo de 1 ms y reportar
+   `omega_causal` (rad/s).
+5. **Los indicadores.** De ese lazo: `aceleracion_max` (rad/s², con la
+   diferencia centrada del cuaderno 01) y `carga_mah` (miliamperes-hora, con la
+   regla de la derecha del cuaderno 02, dividiendo entre 3.6).
+6. **El integrador.** Resolver el mismo sistema con `solve_ivp`, con el método
+   que salga de la [guía del cuaderno 04](catalogo_04_edo_multipaso.md), y
+   reportar `omega_solver` (rad/s) y `nfev_solver` (evaluaciones).
 
-## Parte B · los indicadores (incluidos en los 20 de los números)
-
-Con la solución del lazo:
-
-- `aceleracion_max`: la aceleración angular máxima, en rad/s², estimando
-  $\mathrm{d}\omega/\mathrm{d}t$ con la diferencia centrada del cuaderno 01 sobre
-  la malla de 1 ms.
-- `carga_mah`: la carga eléctrica total entregada por la fuente, en
-  miliamperes-hora, integrando la corriente con la regla de la derecha del
-  cuaderno 02 y dividiendo entre 3.6.
-
-## Parte C · el integrador (20 puntos)
-
-Resuelve el mismo sistema con `solve_ivp`, con el método que elijas según la
-[guía del cuaderno 04](catalogo_04_edo_multipaso.md), y reporta:
-
-- `omega_solver`: la velocidad angular final, en rad/s.
-- `nfev_solver`: el número de evaluaciones de la pendiente (no se califica, se
-  usa en la conclusión).
-
-## Parte D · la conclusión
-
-Contesta la pregunta 3 del cuaderno comparando tus propios números: qué tan
-lejos quedó el lazo causal, cuánto costó cada camino y qué conviene entregar. La
-respuesta correcta no es "el mejor método", sino **el método adecuado a este
-sistema, con la evidencia a la vista**.
+Después, la conclusión: comparar el lazo con el integrador usando los propios
+números y contestar la pregunta 3 del cuaderno.
 
 ## Cómo se califica
 
