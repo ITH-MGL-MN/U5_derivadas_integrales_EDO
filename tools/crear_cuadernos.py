@@ -1958,52 +1958,155 @@ OBSERVA_04 = """
 
 > **La lectura de ingeniería.** El multipaso es más barato **por paso**, no más
 > exacto a igual paso: compra orden con pendientes que ya estaban calculadas. Su
-> precio es el arranque —los primeros nodos se pagan con un método de un paso— y
+> precio es el arranque (los primeros nodos se pagan con un método de un paso) y
 > no poder cambiar el paso sin volver a sembrar. Por eso los integradores
 > adaptativos siguen prefiriendo un método de un paso, y el multipaso se queda
 > donde el paso es fijo y evaluar la pendiente es caro.
 """
 
 RIGIDEZ_MD_04 = r"""
-## 4.1 · Rigidez: dos ritmos en el mismo sistema
+## 4.1 · Rigidez: dos ritmos muy distintos en el mismo sistema
 
-Un motor de corriente directa tiene dos partes. La eléctrica responde en
-milisegundos porque la inductancia es chica; la mecánica tarda segundos porque
-la inercia es grande. Las dos constantes de tiempo son:
+Un motor de corriente directa combina dos dinámicas que ocurren a velocidades completamente distintas. La parte eléctrica responde en **milisegundos** porque la inductancia es muy pequeña; la parte mecánica tarda **segundos** porque la inercia del rotor es grande. Sus tiempos característicos de respuesta (constantes de tiempo) son:
 
-$$\tau_e = \frac{L}{R}$$
+$$\tau_e = \frac{L}{R}, \qquad \tau_m = \frac{J}{b}$$
 
-$$\tau_m = \frac{J}{b}$$
+Cuando $\tau_m$ es miles de veces mayor que $\tau_e$, el sistema es **rígido** (*stiff*). En la gráfica, la solución tiene un cambio brusco al principio (el arranque eléctrico) y luego evoluciona muy lento (la aceleración mecánica). El problema es que cualquier método explícito (Euler, RK4) está obligado a avanzar al ritmo del fenómeno más rápido, incluso cuando ese transitorio ya terminó y la curva parece plana.
+"""
 
-Cuando $\tau_m / \tau_e$ es del orden de miles, el sistema es **rígido**. La
-regla no es un capricho: la solución tiene un transitorio violento al principio
-y después se aplana, y cualquier método explícito está obligado a respetar el
-ritmo rápido aunque el tramo que le interesa sea el lento.
+RIGIDEZ_FIGURA_MD_04 = r"""
+### Figura 26.1 · la rigidez no necesita un sistema
 
-### Por qué el paso no lo pone la precisión
+El caso más simple es una sola ecuación (26.1 del libro). El término rápido y el lento están en la misma fórmula:
 
-Para el método de Euler, la estabilidad de un sistema lineal exige:
+$$\frac{\mathrm{d}y}{\mathrm{d}t} = -1000\,y + 3000 - 2000\,e^{-t}$$
 
-$$h < \frac{2}{\left|\lambda_{\max}\right|}$$
+Con $y(0) = 0$, su solución analítica (26.2) es:
 
-donde $\lambda_{\max}$ es el autovalor más rápido del sistema. Un motor con
-$\tau_e = 0.1$ ms tiene $\left|\lambda_{\max}\right| \approx 1/\tau_e = 10^4$, así
-que el paso tiene que ser menor que $2 \times 10^{-4}$ s. Con $h = 10^{-3}$ s el
-método no es "poco exacto": **explota**, y lo hace en milisegundos, cuando el
-número de pasos todavía es chiquito.
+$$y = 3 - 0.998\,e^{-1000t} - 2.002\,e^{-t}$$
 
-Eso es lo que hay que entender de la rigidez. El paso deja de ser una decisión
-de precisión y se vuelve una decisión de **estabilidad**. Un método implícito
-—BDF, Radau, LSODA— no tiene esa restricción y avanza con pasos grandes donde la
-solución ya es suave.
+![Figura 26.1](@FIGURAS@fig26_1_edo_rigida.png)
 
-### Cómo se diagnostica sin resolver nada
+*Qué muestra*: una curva que parece arrancar en $y = 1$ y subir despacio hasta 3. El recuadro amplía los primeros $0.02$ s: ahí se ve el salto de 0 a 1, que ocurre en menos de $0.005$ s.
 
-Se escriben las ecuaciones en forma matricial $\dfrac{\mathrm{d}\mathbf{x}}{\mathrm{d}t} = A\mathbf{x} + \mathbf{b}$ y se miran los autovalores de $A$. Si el cociente entre el más rápido y el más lento es grande, el sistema es rígido y hay que pedir un integrador implícito. La celda siguiente lo hace con los datos del motor del laboratorio.
+*Qué concluye*: hay dos exponenciales con ritmos separados por mil veces, $e^{-1000t}$ y $e^{-t}$. La rápida se agota en la primera milésima de segundo y de ahí en adelante manda la lenta. Esa convivencia es la rigidez, y es la razón de que la gráfica completa necesite un recuadro para que el transitorio se note.
+
+*Qué limitación tiene*: a simple vista la curva parece suave y sin sorpresas, así que la figura por sí sola no advierte que el paso está limitado.
+"""
+
+RIGIDEZ_PASO_MD_04 = r"""
+### Por qué el paso no lo pone la precisión, sino la estabilidad
+
+Para que el método de Euler no pierda el control en un sistema cuya dinámica más rápida tiene constante de tiempo $\tau_{\text{mín}}$, el tamaño de paso debe cumplir:
+
+$$h < 2\,\tau_{\text{mín}}$$
+
+*(En teoría de sistemas dinámicos esto se escribe $h < 2/|\lambda_{\max}|$, donde $|\lambda_{\max}| \approx 1/\tau_{\text{mín}}$ es la rapidez del modo más veloz).*
+
+Veamos qué pasa con números reales. Si la parte eléctrica del motor tiene $\tau_e = 0.1\text{ ms}$ ($10^{-4}\text{ s}$), la condición exige $h < 2 \times 10^{-4}\text{ s}$. Si tú eliges un paso aparentemente razonable como $h = 10^{-3}\text{ s}$ ($1\text{ ms}$):
+
+1. En cada paso, el método da un salto tan grande que **se pasa de largo** del equilibrio eléctrico hacia el lado contrario.
+2. En el siguiente paso, la pendiente intenta corregir ese exceso dando un salto **todavía más grande** en sentido opuesto.
+3. El resultado no es una curva "poco exacta": los valores oscilan cambiando de signo y creciendo exponencialmente ($y_1 = -9$, $y_2 = +81$, $y_3 = -729\dots$) hasta que en unas cuantas iteraciones desbordan la memoria (`inf` o `NaN`). En ingeniería numérica se dice que la solución **explota** (inestabilidad numérica).
+
+Esa es la esencia de la rigidez: **el paso deja de ser una decisión de precisión y se vuelve una barrera de supervivencia numérica**. Los métodos implícitos —como `BDF`, `Radau` o `LSODA` en SciPy— resuelven una ecuación en cada paso mirando hacia adelante, lo que amortigua esas oscilaciones y les permite dar pasos grandes sin explotar en cuanto la curva se vuelve suave.
+"""
+
+EJEMPLO_26_1_MD_04 = """
+### 4.1.1 · El mismo problema, con números
+
+Con la EDO de la figura 26.1 se ve completo. En el método de Euler explícito el
+error del paso se multiplica cada vez por el factor $1 - 1000h$:
+
+$$1 - 1000h$$
+
+Si ese factor está entre $-1$ y $1$, el error se apaga. Con $h = 0.0005$ s vale
+$0.5$ y la solución sigue a la exacta. Con $h = 0.0015$ s vale $-0.5$: se apaga,
+pero **cambiando de signo en cada paso**, y eso es la oscilación de la figura.
+Con $h = 0.0025$ s vale $-1.5$: su valor absoluto ya pasa de uno, así que el
+error crece en cada iteración y la solución se va. El límite de estabilidad es
+$h = 2/1000$.
+
+Euler implícito, con un paso más de treinta veces mayor, no oscila y acierta
+hasta el cuarto decimal.
+
+La celda siguiente hace la cuenta. Las dos gráficas que vienen después son los
+incisos a) y b) de la figura 26.2 del libro, con ese mismo ejemplo.
+"""
+
+EJEMPLO_26_1_04 = r'''
+#@title 📋 4.1.1 · Euler explícito contra implícito
+import numpy as np
+
+
+def f(t, y):
+    return -1000.0 * y + 3000.0 - 2000.0 * np.exp(-t)
+
+
+def exacta(t):
+    return 3.0 - 0.998 * np.exp(-1000.0 * t) - 2.002 * np.exp(-t)
+
+
+def explicito(h, t_final):
+    """Euler explícito: y_{i+1} = y_i + f(t_i, y_i) h."""
+    pasos = int(round(t_final / h))
+    y, peor = 0.0, 0.0
+    for i in range(pasos):
+        y = y + f(i * h, y) * h
+        peor = max(peor, abs(y))
+    return y, peor
+
+
+def implicito(h, t_final):
+    """Euler implícito: se despeja y_{i+1} de la ecuación del paso."""
+    pasos = int(round(t_final / h))
+    y = 0.0
+    for i in range(pasos):
+        t_siguiente = (i + 1) * h
+        y = (y + 3000.0 * h - 2000.0 * h * np.exp(-t_siguiente)) / (1.0 + 1000.0 * h)
+    return y
+
+
+print("Euler explícito, de 0 a 0.006 s:")
+for paso in (0.0005, 0.0015, 0.0025):
+    y_final, peor = explicito(paso, 0.006)
+    print(f"  h = {paso:<7} y(0.006) = {y_final:9.4f}   máximo |y| = {peor:8.4f}"
+          f"   1 - 1000h = {1 - 1000 * paso:+.2f}")
+
+print()
+print("Euler implícito, de 0 a 0.4 s, con h = 0.05:")
+print(f"  y(0.4) = {implicito(0.05, 0.4):.4f}   exacta = {exacta(0.4):.4f}")
+
+EXPLICITO_CONTRA_IMPLICITO = {
+    "explicito_h_0.0005": explicito(0.0005, 0.006)[0],
+    "explicito_h_0.0015": explicito(0.0015, 0.006)[0],
+    "implicito_h_0.05": implicito(0.05, 0.4),
+    "exacta_h_0.05": float(exacta(0.4)),
+}
+'''
+
+FIGURAS_26_2_MD_04 = """
+### Figura 26.2 · el mismo ejemplo con Euler explícito e implícito
+
+![Figura 26.2a: Euler explícito](@FIGURAS@fig26_2a_euler_explicito.png)
+
+*Qué muestra*: la solución exacta y Euler explícito con dos pasos, entre $t = 0$ y $0.006$ s. Con $h = 0.0005$ la curva numérica se pega a la exacta. Con $h = 0.0015$ el primer paso salta a 1.5, el segundo cae a 0.75, el tercero sube a 1.13: la solución oscila alrededor del valor correcto en vez de acercarse a él.
+
+*Qué concluye*: un paso apenas tres veces mayor cambia el comportamiento de la solución, y el intervalo es de seis milésimas de segundo. El límite de estabilidad es $h < 2/1000 = 0.002$ s, y el paso que da precisión es todavía más chico: la parte rápida, aunque dura nada, impone el paso de todo el cálculo.
+
+*Qué limitación tiene*: sólo cubre los primeros 6 ms. No deja ver que el resto de la solución es lento y fácil de integrar con cualquier paso.
+
+![Figura 26.2b: Euler implícito](@FIGURAS@fig26_2b_euler_implicito.png)
+
+*Qué muestra*: la misma EDO con Euler implícito y $h = 0.05$ s, hasta $t = 0.4$ s. La poligonal numérica se encima con la exacta en todo el intervalo: arranca en 0, salta a 1.076 en el primer paso y de ahí sigue el crecimiento lento de la curva.
+
+*Qué concluye*: con un paso más de treinta veces mayor que el que hacía oscilar al explícito, el implícito acierta. Al mirar hacia adelante, el método amortigua justo lo que al explícito lo hacía explotar, y la estabilidad deja de depender del tamaño del paso.
+
+*Qué limitación tiene*: cada paso cuesta resolver una ecuación (aquí un despeje; en un sistema, un sistema de ecuaciones), y el método es sólo de primer orden: se gana estabilidad, no precisión. Las líneas de la gráfica son pocas por eso: un punto cada $0.05$ s.
 """
 
 RIGIDEZ_EJEMPLO_MD_04 = """
-### 4.1.1 · El diagnóstico, con números
+### 4.1.2 · El diagnóstico, con números
 
 La celda siguiente arma la matriz del motor, saca sus dos autovalores y decide.
 No resuelve nada: solo mira el problema. Es el paso que se hace **antes** de
@@ -2011,7 +2114,7 @@ elegir el integrador.
 """
 
 EJEMPLO_RIGIDEZ_04 = r'''
-#@title 🩺 4.1.1 · El diagnóstico del motor
+#@title 🩺 4.1.2 · El diagnóstico del motor
 import numpy as np
 
 # Datos del motor del laboratorio (los tuyos vienen en la celda del caso).
@@ -2245,6 +2348,11 @@ pregunta(1)
 pregunta(2)
 """),
         _md(_rellena(RIGIDEZ_MD_04)),
+        _md(_rellena(RIGIDEZ_FIGURA_MD_04)),
+        _md(_rellena(RIGIDEZ_PASO_MD_04)),
+        _md(EJEMPLO_26_1_MD_04),
+        _py(EJEMPLO_26_1_04),
+        _md(_rellena(FIGURAS_26_2_MD_04)),
         _md(RIGIDEZ_EJEMPLO_MD_04),
         _py(EJEMPLO_RIGIDEZ_04),
         _md(_rellena(TABLA_RIGIDEZ_04)),
