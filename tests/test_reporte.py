@@ -39,10 +39,10 @@ class TestModelo(unittest.TestCase):
 
     def test_con_un_lazo_rapido_el_periodo_de_muestreo_importa(self):
         """Un controlador agresivo se degrada si el muestreo es demasiado lento."""
-        rapido = {"Kp": 150.0, "Kd": 25.0, "Ki": 0.0, "Ld": 0.4}
-        fino = modelo.simular_seguidor(8.0, Ts=0.002, ganancias=rapido)
-        grueso = modelo.simular_seguidor(8.0, Ts=0.1, ganancias=rapido)
-        self.assertGreater(grueso["ise"], fino["ise"] * 3,
+        rapido = {"Kp": 150.0, "Kd": 25.0, "Ld": 0.4}
+        fino = modelo.simular_seguidor(8.0, Ts=0.02, ganancias=rapido)
+        grueso = modelo.simular_seguidor(8.0, Ts=0.2, ganancias=rapido)
+        self.assertGreater(grueso["ise"], fino["ise"] * 5,
                            "con muestreo lento el error debe crecer")
 
     def test_la_rigidez_se_muestra_en_el_numero_de_evaluaciones(self):
@@ -60,6 +60,36 @@ class TestModelo(unittest.TestCase):
         segundo = ident["segundo_orden"]
         self.assertAlmostEqual(primero["tau"], segundo["tau_lento"], delta=0.02)
         self.assertGreater(segundo["razon"], 100)
+
+
+class TestSensorDeLinea(unittest.TestCase):
+    """El sensor de 8 fototransistores lee un byte y de él saca el error."""
+
+    def test_el_error_del_byte_tiene_el_signo_del_error_real(self):
+        import numpy as np
+        from reporte import sensores
+
+        # Robot por fuera (x > radio): el error real es positivo y el leído también.
+        lectura = sensores.leer(1.005, 0.0, np.pi / 2)
+        self.assertGreater(lectura["e"], 0.0)
+        # Robot por dentro: ambos negativos.
+        lectura = sensores.leer(0.995, 0.0, np.pi / 2)
+        self.assertLess(lectura["e"], 0.0)
+
+    def test_el_error_esta_cuantizado_por_la_separacion_de_sensores(self):
+        import numpy as np
+        from reporte import sensores
+
+        # Un solo sensor encendido en el índice 3: centroide = 3, error = -2 mm.
+        bits = np.zeros(8, dtype=int)
+        bits[3] = 1
+        error = sensores.error_desde_bits(bits)
+        self.assertAlmostEqual(error, -0.002, places=9)
+
+    def test_sin_linea_el_sensor_devuelve_none(self):
+        from reporte import sensores
+
+        self.assertIsNone(sensores.error_desde_bits(np.zeros(8, dtype=int)))
 
 
 class TestSensores(unittest.TestCase):
@@ -94,7 +124,8 @@ class TestMetodos(unittest.TestCase):
     def test_las_cuatro_reglas_de_integracion_coinciden(self):
         integrales = integracion.comparar_integrales(self.sim["t"], self.sim["e"] ** 2, 0.0, 5.0)
         valores = list(integrales.values())
-        self.assertLess(max(valores) - min(valores), 1e-3 * max(valores))
+        self.assertLess(max(valores) - min(valores), 1e-5,
+                        "las cuatro reglas deben dar casi la misma área")
 
     def test_la_interpolacion_recupera_la_senal(self):
         t_consulta = np.linspace(self.med["t"][0], self.med["t"][-1], 200)

@@ -1,9 +1,10 @@
-"""Simulación de los sensores del seguidor de línea.
+"""Simulación de las mediciones del seguidor de línea.
 
-Los sensores no entregan la señal limpia: el encoder da cuentas enteras en
-instantes irregulares y el sensor de línea agrega ruido. Este archivo genera esas
-mediciones de forma determinista (semilla fija) para que el reporte siempre
-muestre los mismos números, y las guarda en `datos/seguidor_linea/mediciones.csv`.
+Las mediciones no son la señal limpia: el encoder da cuentas enteras en
+instantes irregulares y el sensor de línea entrega el byte de 8 bits (con
+posibles flips). Este archivo las genera de forma determinista (semilla fija)
+para que el reporte siempre muestre los mismos números, y las guarda en
+`datos/seguidor_linea/mediciones.csv`.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import modelo
+from . import modelo, sensores
 
 RAIZ = Path(__file__).resolve().parent.parent.parent
 ARCHIVO_CSV = RAIZ / "datos" / "seguidor_linea" / "mediciones.csv"
@@ -28,11 +29,12 @@ def generar(semilla: int = SEMILLA) -> dict:
 
     Returns:
         dict: `t` (instantes irregulares del encoder), `cuentas_izq`,
-        `cuentas_der` (enteras, con ruido y cuantización), `e` (lectura ruidosa
-        del sensor de línea) y `w_exacta` (la velocidad real, para medir error).
+        `cuentas_der` (enteras, con ruido y cuantización), `e` (error leído del
+        byte del sensor, cuantizado) y `w_exacta` (la velocidad real, para medir
+        error de la derivada).
     """
     rng = np.random.default_rng(semilla)
-    sim = modelo.simular_seguidor(t_final=8.0, dt=1e-3)
+    sim = modelo.simular_seguidor(t_final=8.0)
 
     # El encoder entrega una muestra cuando acumula un incremento de ángulo; el
     # bus no es periódico, así que los instantes quedan irregulares.
@@ -50,19 +52,23 @@ def generar(semilla: int = SEMILLA) -> dict:
             acumulador = 0.0
 
     ppr = 24.0                          # pulsos por vuelta del encoder
-    t = sim["t"][mascara]
-    cuentas_izq = np.round(angulo_izq[mascara] * ppr / (2 * np.pi)).astype(int)
-    cuentas_der = np.round(angulo_der[mascara] * ppr / (2 * np.pi)).astype(int)
-    # Ruido: algunos pulsos se cuentan de más o de menos.
+    indices = np.flatnonzero(mascara)
+    t = sim["t"][indices]
+    cuentas_izq = np.round(angulo_izq[indices] * ppr / (2 * np.pi)).astype(int)
+    cuentas_der = np.round(angulo_der[indices] * ppr / (2 * np.pi)).astype(int)
+    # Ruido del encoder: algunos pulsos se cuentan de más o de menos.
     cuentas_izq = cuentas_izq + rng.integers(-1, 2, size=cuentas_izq.size)
     cuentas_der = cuentas_der + rng.integers(-1, 2, size=cuentas_der.size)
 
-    # El sensor de línea lee el error lateral con ruido gaussiano.
-    e = sim["e"][mascara] + rng.normal(0.0, 0.004, size=t.size)
+    # El sensor de línea entrega el error leído del byte, con posibles flips.
+    e = np.array([
+        sensores.leer(sim["x"][k], sim["y"][k], sim["theta"][k], 0.05, rng)["e"]
+        for k in indices
+    ], dtype=float)
 
     _escribir_csv(t, cuentas_izq, cuentas_der, e)
     return {"t": t, "cuentas_izq": cuentas_izq, "cuentas_der": cuentas_der,
-            "e": e, "w_exacta": 0.5 * (sim["wL"][mascara] + sim["wR"][mascara])}
+            "e": e, "w_exacta": 0.5 * (sim["wL"][indices] + sim["wR"][indices])}
 
 
 def _escribir_csv(t, cuentas_izq, cuentas_der, e) -> None:

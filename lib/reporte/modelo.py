@@ -35,9 +35,15 @@ ROBOT = {
     "d": 0.075,          # m, media distancia entre ruedas
     "radio_linea": 1.0,  # m, radio de la línea circular que sigue
     "v0": 0.3,           # m/s, velocidad de avance deseada
-    "x0": 1.08,          # m, posición inicial (ligeramente fuera de la línea)
+    "x0": 1.005,         # m, posición inicial (5 mm fuera de la línea)
     "y0": 0.0,           # m
     "theta0": 1.5708,    # rad, rumbo inicial: tangente a la línea (apunta "hacia arriba")
+
+    # Sensor de línea: 8 fototransistores en una tira perpendicular al rumbo.
+    "n_sensores": 8,     # número de sensores (dan el byte de 8 bits)
+    "sep_sensor": 0.004, # m, separación entre sensores (4 mm)
+    "sensor_front": 0.02,  # m, la tira va 2 cm delante del centro
+    "ancho_linea": 0.012,  # m, ancho de la línea (12 mm)
 }
 
 # Lazo de control digital. El controlador NO corre dentro del solver: en un robot
@@ -138,24 +144,27 @@ def voltaje_de_avance(omega_ref: float, parametros: dict = MOTOR) -> float:
 
 
 def ganancias_del_modelo(robot: dict = ROBOT) -> dict:
-    """Ganancias del controlador sintonizadas con el modelo cinemático.
+    """Ganancias del controlador, sintonizadas con el modelo cinemático.
 
-    Se usa una búsqueda pura (pure pursuit): la curvatura necesaria para cerrar el
-    error lateral `e` a velocidad `v0` mirando un punto `Ld` adelante es
-    `2 v0 e / Ld²`. A eso se le suma una amortiguación proporcional al error de
-    rumbo, para que no oscile. El controlador sale del modelo: la cinemática del
-    robot y su velocidad de avance.
+    `Kp` sale de la búsqueda pura: la curvatura que cierra el error lateral `e`
+    a velocidad `v0` mirando un punto `Ld` adelante es `2 v0 e / Ld²`. `Kd`
+    amortigua con la **derivada del error**, que sale de restar dos lecturas
+    consecutivas del sensor. El robot solo necesita el byte del sensor: `Kp` y
+    `Kd` se aplican al error leído, no al rumbo (que un robot real no conoce).
 
     Returns:
-        dict: `{"Kp", "Kd", "Ki", "Ld"}`; `Ki` es cero porque aquí no hay deriva.
+        dict: `{"Kp", "Kd", "Ld"}`.
     """
     v0 = robot["v0"]
     mirada = 0.4                        # m, distancia de búsqueda pura
-    return {"Kp": 2.0 * v0 / mirada ** 2, "Kd": 2.0, "Ki": 0.0, "Ld": mirada}
+    return {"Kp": 2.0 * v0 / mirada ** 2, "Kd": 2.0, "Ld": mirada}
 
 
 def error_de_linea(x: float, y: float, robot: dict = ROBOT):
-    """Error lateral contra la línea circular (positivo si va por fuera).
+    """Error lateral **real** contra la línea (positivo si va por fuera).
+
+    Es la verdad de la simulación: sirve para calificar y medir el desempeño. El
+    robot **no** tiene acceso a esto; solo ve el byte del sensor.
 
     Args:
         x, y: posición del robot en metros.
@@ -167,31 +176,12 @@ def error_de_linea(x: float, y: float, robot: dict = ROBOT):
     return np.hypot(x, y) - robot["radio_linea"]
 
 
-def error_de_rumbo(theta: float, x: float, y: float) -> float:
-    """Diferencia entre el rumbo del robot y la tangente a la línea.
-
-    La tangente a una circunferencia centrada en el origen, en el punto
-    `(x, y)`, apunta en la dirección `atan2(y, x) + π/2` (sentido antihorario).
-    Para esta demostración el robot arranca cerca de la línea y no da la vuelta
-    completa, así que la diferencia se deja sin envolver: pequeña y continua.
-
-    Args:
-        theta: rumbo del robot, en radianes.
-        x, y: posición del robot.
-
-    Returns:
-        float: ángulo de error, en radianes.
-    """
-    tangente = np.arctan2(y, x) + np.pi / 2.0
-    return float(theta - tangente)
-
-
 def curvatura_de_la_linea(robot: dict = ROBOT) -> float:
-    """Curvatura que hay que mantener para seguir la línea circular.
+    """Curvatura preprogramada para seguir la línea circular.
 
-    Para una circunferencia de radio `R` recorrida a velocidad `v0`, el rumbo
-    debe girar a razón `v0 / R` (en rad/s). Ese término va al controlador como
-    alimentación directa: estando ya sobre la línea, es lo que evita salirse.
+    El robot va programado para girar a razón `v0 / R`: ese término de
+    alimentación directa lo lleva, estando ya sobre la línea, sin salirse.
+    Es el único dato del "modelo" que el robot conoce de antemano.
 
     Returns:
         float: `v0 / radio_linea`, en rad/s.
@@ -199,62 +189,37 @@ def curvatura_de_la_linea(robot: dict = ROBOT) -> float:
     return robot["v0"] / robot["radio_linea"]
 
 
-def controlador(e: float, delta: float, ganancias: dict, curvatura: float) -> float:
-    """Corrección de rumbo: curvatura de la línea + búsqueda pura + amortiguación.
+def controlador(e: float, edot: float, ganancias: dict, curvatura: float) -> float:
+    """Corrección de rumbo a partir del error del sensor y de su derivada.
 
-    El término `curvatura` sale del modelo (la línea que se sigue y la velocidad);
-    los otros dos corrigen el error lateral y de rumbo. Por eso se dice que el
-    controlador se calibró con el modelo.
+    $$u = \\text{curvatura} + K_p\\,e + K_d\\,\\dot e$$
+
+    Todo se calcula con la lectura del sensor: `e` es el centroide del byte y
+    `edot` su cambio entre dos muestras. Así el controlador es lo que de verdad
+    corre en un microcontrolador: no conoce la posición ni el rumbo.
 
     Args:
-        e: error lateral (m).
-        delta: error de rumbo (rad).
+        e: error lateral leído del sensor (m).
+        edot: derivada del error, entre dos lecturas (m/s).
         ganancias: diccionario de `ganancias_del_modelo`.
         curvatura: `v0 / radio_linea`, en rad/s.
 
     Returns:
         float: velocidad angular de corrección, en rad/s.
     """
-    return curvatura + ganancias["Kp"] * e - ganancias["Kd"] * delta
-
-
-def sistema_seguidor(t, estado) -> list:
-    """Modelo cinemático del seguidor de línea.
-
-    Para dibujar la trayectoria basta la cinemática: la velocidad de avance es
-    la que pide el controlador y el rumbo cambia con la corrección `u`. Las
-    ruedas y su dinámica eléctrica se analizan por separado, en la tabla de
-    rigidez, donde sí importa la inductancia.
-
-    Estado `[x, y, theta]`. El controlador (búsqueda pura) sale de la
-    cinemática: qué tan cerrada es la curva que hay que tomar para volver a la
-    línea.
-
-    Args:
-        t: instante en segundos.
-        estado: lista `[x, y, theta]`.
-
-    Returns:
-        list: `[dx/dt, dy/dt, dtheta/dt]`.
-    """
-    x, y, theta = estado
-    robot, ganancias = ROBOT, ganancias_del_modelo()
-    e = float(error_de_linea(x, y, robot))
-    delta = error_de_rumbo(theta, x, y)
-    u = controlador(e, delta, ganancias, curvatura_de_la_linea(robot))
-    v = robot["v0"]
-    return [v * np.cos(theta), v * np.sin(theta), u]
+    return curvatura + ganancias["Kp"] * e + ganancias["Kd"] * edot
 
 
 def simular_seguidor(t_final: float = 8.0, dt: float = None,
                      Ts: float = None, guardar_cada: float = 1e-3,
-                     ganancias: dict = None) -> dict:
-    """Simula el seguidor con **control digital**: el controlador corre a `Ts`.
+                     ganancias: dict = None, p_flip: float = 0.0,
+                     semilla: int = 0) -> dict:
+    """Simula el seguidor con **control digital por sensor de 8 bits**.
 
-    La planta se integra con un paso fino `dt` (RK4), pero el controlador solo se
-    evalúa cada `Ts` y su orden se mantiene constante entre muestras. Eso es un
-    retenedor de orden cero (ZOH), que es como funciona un lazo real: el
-    microcontrolador no ve lo que pasa entre dos muestras.
+    El lazo es el real: cada `Ts` el controlador lee el byte del sensor, calcula
+    el error (centroide) y su derivada, y actualiza la orden. Entre muestra y
+    muestra la orden queda congelada (retenedor de orden cero). La planta se
+    integra con RK4 a paso fino `dt`.
 
     Args:
         t_final: duración en segundos.
@@ -262,29 +227,36 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
         Ts: periodo de muestreo del controlador; si se omite, el de `CONTROL`.
         guardar_cada: cada cuánto se guarda un punto de salida.
         ganancias: si se omite, las que salen del modelo.
+        p_flip: probabilidad de que un bit del sensor se lea al revés (ruido).
+        semilla: semilla del ruido de los bits.
 
     Returns:
-        dict: `t`, `x`, `y`, `theta`, `e`, `wL`, `wR`, `ise` y `u` (la orden,
-        escalonada por el ZOH).
+        dict: `t`, `x`, `y`, `theta`, `e` (verdad), `e_sensor` (lo que ve el
+        robot), `wL`, `wR`, `u` y `ise`.
     """
+    from . import sensores
+
     robot = ROBOT
     dt = CONTROL["dt"] if dt is None else dt
     Ts = CONTROL["Ts"] if Ts is None else Ts
     ganancias = ganancias_del_modelo() if ganancias is None else ganancias
+    rng = np.random.default_rng(semilla)
     pasos = int(round(t_final / dt))
     n_guardar = max(1, int(round(guardar_cada / dt)))
 
     x, y, theta = robot["x0"], robot["y0"], robot["theta0"]
     curvatura = curvatura_de_la_linea(robot)
 
-    t_guardado, x_guardado, y_guardado = [], [], []
-    theta_guardado, u_guardado = [], []
+    lectura = sensores.leer(x, y, theta)
+    e_sensor = lectura["e"] if lectura["e"] is not None else 0.0
+    e_anterior = e_sensor
     u = 0.0
     siguiente_muestra = 0.0
-    error_cuadratico = 0.0
+
+    t_guardado, x_guardado, y_guardado = [], [], []
+    theta_guardado, u_guardado, e_guardado = [], [], []
 
     def planta(estado, orden):
-        """Derivadas de la planta con la orden congelada (ZOH)."""
         xi, yi, thi = estado
         return np.array([robot["v0"] * np.cos(thi),
                          robot["v0"] * np.sin(thi), orden])
@@ -292,12 +264,12 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
     for k in range(pasos):
         t_actual = k * dt
 
-        # El controlador solo actúa cuando llega su muestra; si no, la orden se
-        # mantiene (retenedor de orden cero).
         if t_actual >= siguiente_muestra - 1e-12:
-            e = float(error_de_linea(x, y, robot))
-            delta = error_de_rumbo(theta, x, y)
-            u = controlador(e, delta, ganancias, curvatura)
+            lectura = sensores.leer(x, y, theta, p_flip, rng)
+            e_sensor = lectura["e"] if lectura["e"] is not None else e_anterior
+            edot = (e_sensor - e_anterior) / Ts
+            u = controlador(e_sensor, edot, ganancias, curvatura)
+            e_anterior = e_sensor
             siguiente_muestra += Ts
 
         estado = np.array([x, y, theta])
@@ -313,16 +285,19 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
             y_guardado.append(y)
             theta_guardado.append(theta)
             u_guardado.append(u)
+            e_guardado.append(e_sensor)
 
     t = np.array(t_guardado)
     x, y = np.array(x_guardado), np.array(y_guardado)
     theta, u = np.array(theta_guardado), np.array(u_guardado)
+    e_sensor_guardado = np.array(e_guardado)
     e = error_de_linea(x, y, robot)
     ise = float(np.sum(e ** 2) * guardar_cada)
     wL = (robot["v0"] - u * robot["d"]) / robot["r"]
     wR = (robot["v0"] + u * robot["d"]) / robot["r"]
     return {"t": t, "x": x, "y": y, "theta": theta, "e": e,
-            "wL": wL, "wR": wR, "u": u, "ise": ise}
+            "e_sensor": e_sensor_guardado, "wL": wL, "wR": wR,
+            "u": u, "ise": ise}
 
 
 def comparar_periodos_de_control(t_final: float = 8.0,

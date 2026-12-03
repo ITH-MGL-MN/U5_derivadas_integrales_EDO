@@ -65,7 +65,7 @@ def sensores() -> None:
     med = mediciones.generar()
     sim = modelo.simular_seguidor(8.0)
     figura, eje = plt.subplots(figsize=(8, 3.4))
-    eje.plot(med["t"], med["e"], color=ROJO, lw=1.0, label="error medido (ruidoso)")
+    eje.plot(sim["t"], sim["e_sensor"], color=ROJO, lw=1.2, label="lo que ve el robot (byte)")
     eje.plot(sim["t"], sim["e"], color=AZUL, lw=2.0, label="error real")
     eje.set_xlabel("t (s)")
     eje.set_ylabel("error lateral (m)")
@@ -174,7 +174,7 @@ def trayectoria() -> None:
 def cajas() -> None:
     """Cajas del Monte Carlo con y sin filtro."""
     rapido = {"Kp": 80.0, "Kd": 16.0, "Ki": 0.0, "Ld": 0.4}
-    resultado = montecarlo.comparar_filtros(n=20, ruido=0.02, ganancias=rapido)
+    resultado = montecarlo.comparar_filtros(n=20, p_flip=0.05, ganancias=rapido)
     figura, eje = plt.subplots(figsize=(6.5, 4))
     eje.boxplot([resultado["sin_filtro"], resultado["filtrado"]],
                 tick_labels=["sin filtro", "con filtro"])

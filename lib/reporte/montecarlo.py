@@ -1,25 +1,25 @@
-"""Monte Carlo del seguidor con sensor ruidoso.
+"""Monte Carlo del seguidor con sensor de 8 bits ruidoso.
 
-El controlador no ve la posición: ve una medición con ruido. Aquí se corre el
-mismo lazo muchas veces con ruidos distintos y se compara el error de dos
-formas de tratar la medición: usarla tal cual o filtrarla con una media
-exponencial. Es la evidencia estadística del reporte (cajas, intervalo de
-confianza y prueba pareada).
+El controlador no ve la posición: ve el byte del sensor, y cada bit puede
+leerse mal (ruido eléctrico). Aquí se corre el mismo lazo muchas veces con
+ruido distinto y se comparan dos formas de tratar la lectura: usarla tal cual o
+filtrarla con una media exponencial. Es la evidencia estadística del reporte
+(cajas, intervalo de confianza y prueba pareada).
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-from . import modelo
+from . import modelo, sensores
 
 
-def _correr(ruido: float, alfa: float, semilla: int, t_final: float,
+def _correr(p_flip: float, alfa: float, semilla: int, t_final: float,
             Ts: float, ganancias: dict = None) -> float:
-    """Corre un lazo cerrado con medición ruidosa y devuelve su ISE.
+    """Corre un lazo cerrado con sensor ruidoso y devuelve su ISE.
 
     Args:
-        ruido: desviación estándar del ruido de medición, en metros.
+        p_flip: probabilidad de que un bit del sensor se lea al revés.
         alfa: factor del filtro exponencial (`1.0` = sin filtrar, valores
             pequeños = más suavizado).
         semilla: semilla del generador de ruido.
@@ -38,7 +38,10 @@ def _correr(ruido: float, alfa: float, semilla: int, t_final: float,
     dt = modelo.CONTROL["dt"]
 
     x, y, theta = robot["x0"], robot["y0"], robot["theta0"]
-    medida_filtrada = float(modelo.error_de_linea(x, y, robot))
+    lectura = sensores.leer(x, y, theta)
+    e_sensor = lectura["e"] if lectura["e"] is not None else 0.0
+    filtrada = e_sensor
+    filtrada_anterior = e_sensor
     u = 0.0
     siguiente = 0.0
     pasos = int(round(t_final / dt))
@@ -47,11 +50,12 @@ def _correr(ruido: float, alfa: float, semilla: int, t_final: float,
     for k in range(pasos):
         t_actual = k * dt
         if t_actual >= siguiente - 1e-12:
-            real = float(modelo.error_de_linea(x, y, robot))
-            medida = real + rng.normal(0.0, ruido)
-            medida_filtrada = alfa * medida + (1.0 - alfa) * medida_filtrada
-            delta = modelo.error_de_rumbo(theta, x, y)
-            u = modelo.controlador(medida_filtrada, delta, ganancias, curvatura)
+            lectura = sensores.leer(x, y, theta, p_flip, rng)
+            e_sensor = lectura["e"] if lectura["e"] is not None else filtrada
+            filtrada_anterior = filtrada
+            filtrada = alfa * e_sensor + (1.0 - alfa) * filtrada
+            edot = (filtrada - filtrada_anterior) / Ts
+            u = modelo.controlador(filtrada, edot, ganancias, curvatura)
             siguiente += Ts
 
         estado = np.array([x, y, theta])
@@ -67,14 +71,14 @@ def _correr(ruido: float, alfa: float, semilla: int, t_final: float,
     return error_cuadratico
 
 
-def comparar_filtros(n: int = 20, ruido: float = 0.02, t_final: float = 4.0,
+def comparar_filtros(n: int = 20, p_flip: float = 0.05, t_final: float = 4.0,
                      Ts: float = 0.02, ganancias: dict = None) -> dict:
-    """Corre `n` veces cada configuración y compara las dos con una prueba pareada.
+    """Corre `n` veces cada configuración y las compara con una prueba pareada.
 
     Args:
         n: número de corridas (mismo ruido para las dos configuraciones, para
             que la comparación sea pareada).
-        ruido: desviación estándar del sensor, en metros.
+        p_flip: probabilidad de que un bit del sensor se lea mal.
         t_final: duración de cada corrida.
         Ts: periodo de muestreo del controlador.
         ganancias: si se omiten, las del modelo. Con ganancias más agresivas el
@@ -89,8 +93,8 @@ def comparar_filtros(n: int = 20, ruido: float = 0.02, t_final: float = 4.0,
 
     sin_filtro, filtrado = [], []
     for semilla in range(n):
-        sin_filtro.append(_correr(ruido, 1.0, semilla, t_final, Ts, ganancias))
-        filtrado.append(_correr(ruido, 0.25, semilla, t_final, Ts, ganancias))
+        sin_filtro.append(_correr(p_flip, 1.0, semilla, t_final, Ts, ganancias))
+        filtrado.append(_correr(p_flip, 0.25, semilla, t_final, Ts, ganancias))
 
     estadistico, p_valor = ttest_rel(filtrado, sin_filtro)
     media_sin = float(np.mean(sin_filtro))

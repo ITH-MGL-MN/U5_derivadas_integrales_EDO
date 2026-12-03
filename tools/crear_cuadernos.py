@@ -2798,6 +2798,7 @@ ARCHIVOS_DEL_REPORTE = (
     "lib/reporte/tablas.py",
     "lib/reporte/animacion.py",
     "lib/reporte/montecarlo.py",
+    "lib/reporte/sensores.py",
     "datos/seguidor_linea/mediciones.csv",
 )
 
@@ -2966,7 +2967,7 @@ todos.
 ### Diagrama de flujo del problema
 
 *Figura 1.1. Cadena del proyecto: cada bloque es una etapa y arriba va la unidad
-del curso que la resuelve. Fuente: elaboración propia. La produce la celda
+del curso que la resuelve. La produce la celda
 siguiente.*
 
 **Objetivo y alcance.** Simular el seguidor, medir su desempeño, identificar su
@@ -3053,6 +3054,56 @@ print(tablas.tabla(["Elemento", "Valor", "Unidad"],
 print()
 print(f"Periodo de control Ts = {modelo.CONTROL['Ts'] * 1e3:.0f} ms")
 PARAMETROS = {"rigido": rigido, "tau_e": tau_e, "tau_m": tau_m}
+'''
+
+SENSOR_PASO_05B = """
+### 2.1.1 De dónde sale la lectura del sensor (paso a paso)
+
+La información con la que el robot sigue la línea no es magia: sale de **8
+fototransistores** en una tira delante del robot. Todo está en
+[`lib/reporte/sensores.py`](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/lib/reporte/sensores.py),
+y la celda siguiente lo recorre función por función:
+
+1. **`posiciones(x, y, theta)`** — coloca cada sensor en el mundo. La tira va
+   perpendicular al rumbo, a 2 cm del centro, con 4 mm entre sensor y sensor.
+2. **`leer_bits(...)`** — cada sensor vale 1 si la línea (la circunferencia de
+   1 m de radio) pasa debajo de él, 0 si no.
+3. **`byte(bits)`** — los 8 bits forman un número de 0 a 255.
+4. **`error_desde_bits(bits)`** — el error es el **centroide** de los sensores
+   encendidos, pasado a metros. Si ninguno está encendido, la línea se perdió.
+
+El robot **solo** conoce ese byte y ese error. Lo demás (el error real de
+`modelo.error_de_linea`) es la verdad de la simulación, que sirve para medir qué
+tan bien va, pero que el robot nunca ve.
+"""
+
+CODIGO_SENSOR_05B = '''
+#@title 🔬 2.1.1 · El sensor, función por función
+from reporte import modelo, sensores
+
+robot = modelo.ROBOT
+x, y, theta = robot["x0"], robot["y0"], robot["theta0"]
+
+# 1) Dónde está cada sensor en el mundo.
+sx, sy = sensores.posiciones(x, y, theta)
+print("Posición de los 8 sensores (x, y), en metros:")
+for k, (px, py) in enumerate(zip(sx, sy)):
+    print(f"  sensor {k}: ({px:.4f}, {py:.4f})")
+
+# 2) Qué lee cada uno (1 = línea debajo, 0 = no).
+bits = sensores.leer_bits(x, y, theta)
+print()
+print(f"Bits leídos: {bits.tolist()}")
+
+# 3) El byte que forman.
+print(f"Byte: {sensores.byte(bits)} (en binario: {sensores.byte(bits):08b})")
+
+# 4) El error, como centroide de los encendidos.
+e_leido = sensores.error_desde_bits(bits)
+e_real = float(modelo.error_de_linea(x, y))
+print()
+print(f"Error que ve el robot (cuantizado): {e_leido:+.4f} m")
+print(f"Error real (la verdad):            {e_real:+.4f} m")
 '''
 
 CADENA_05B = """
@@ -3161,15 +3212,25 @@ Todo lo que sigue se produce con los datos del curso (los mismos para todos), as
 que los números del PDF deben coincidir con los del cuaderno. Si no coinciden,
 alguien cambió los parámetros.
 
-### 4.1 La señal del sensor
+### 4.1 La señal de los sensores
 
-El encoder no entrega una señal limpia: entrega cuentas enteras, en instantes
-irregulares, con pulsos de más y de menos. El sensor de línea agrega ruido
-gaussiano. Antes de calcular nada hay que ver **cómo es el dato**.
+Hay dos sensores y ninguno entrega una señal limpia:
+
+- **El encoder** da cuentas enteras en instantes irregulares (el bus no es
+  periódico) y a veces cuenta un pulso de más o de menos. Se usa en la sección
+  4.2 para derivar.
+- **El sensor de línea** son 8 fototransistores: su lectura es un byte, y del
+  byte sale un error **cuantizado** (solo unos pocos niveles, no una posición
+  continua). Se explicó paso a paso en la sección 2.1.1.
+
+La celda siguiente muestra lo que el robot **ve** (el error del byte) contra lo
+que **es** (el error real). La diferencia entre las dos curvas es la
+cuantización: el robot no distingue posiciones más finas que la separación entre
+sensores.
 """
 
 CODIGO_4_1 = '''
-#@title 📡 4.1 · La señal medida
+#@title 📡 4.1 · Lo que ve el robot contra la verdad
 import numpy as np
 import plotly.graph_objects as go
 from reporte import mediciones, modelo
@@ -3178,21 +3239,19 @@ med = mediciones.generar()
 sim = modelo.simular_seguidor(8.0)
 
 print(f"Muestras del encoder: {med['t'].size} en {med['t'][-1]:.2f} s")
-print(f"Paso medio: {np.mean(np.diff(med['t'])) * 1000:.2f} ms")
-print(f"Paso mínimo: {np.min(np.diff(med['t'])) * 1000:.2f} ms")
-print(f"Paso máximo: {np.max(np.diff(med['t'])) * 1000:.2f} ms")
-print(f"¿Uniforme? {np.allclose(np.diff(med['t']), np.mean(np.diff(med['t'])))}")
+print(f"Paso entre muestras: {np.mean(np.diff(med['t'])) * 1000:.2f} ms de media, "
+      f"de {np.min(np.diff(med['t'])) * 1000:.2f} a {np.max(np.diff(med['t'])) * 1000:.2f} ms")
+print(f"Separación entre los 8 sensores de línea: {modelo.ROBOT['sep_sensor'] * 1000:.0f} mm")
 
 figura = go.Figure()
-figura.add_trace(go.Scatter(x=med["t"], y=med["e"], mode="lines", name="error medido",
-                            line=dict(color="#d62728", width=1.5)))
-figura.add_trace(go.Scatter(x=sim["t"], y=sim["e"], mode="lines", name="error real",
-                            line=dict(color="#1f77b4", width=2)))
+figura.add_trace(go.Scatter(x=sim["t"], y=sim["e_sensor"], mode="lines",
+                            name="lo que ve el robot (byte)", line=dict(color="#d62728", width=1.5)))
+figura.add_trace(go.Scatter(x=sim["t"], y=sim["e"], mode="lines",
+                            name="error real", line=dict(color="#1f77b4", width=2)))
 figura.update_layout(template="plotly_white", height=380, xaxis_title="t (s)",
-                     yaxis_title="error lateral (m)",
-                     legend=dict(orientation="h", y=1.1))
+                     yaxis_title="error lateral (m)", legend=dict(orientation="h", y=1.1))
 figura.show()
-SENSORES = {"muestras": int(med["t"].size)}
+SENSORES = {"e_final": float(sim["e"][-1]), "ise": sim["ise"]}
 '''
 
 SECCION_4_2_05B = """
@@ -3325,11 +3384,11 @@ print(tablas.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
                    [[f"{Ts * 1000:.0f}", f"{fila['ise']:.6f}", f"{fila['e_max']:.4f}"]
                     for Ts, fila in barrido.items()]))
 print()
-print("Con un controlador más agresivo (el ruido del muestreo ya se nota):")
-rapido = {"Kp": 150.0, "Kd": 25.0, "Ki": 0.0, "Ld": 0.4}
+print("Con un controlador más agresivo, el periodo sí se nota (mira 200 ms):")
+rapido = {"Kp": 150.0, "Kd": 25.0, "Ld": 0.4}
 barrido_rapido = modelo.comparar_periodos_de_control(ganancias=rapido)
 print(tablas.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
-                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.6f}", f"{fila['e_max']:.4f}"]
+                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.2e}", f"{fila['e_max']:.4f}"]
                     for Ts, fila in barrido_rapido.items()]))
 graficas.figura_trayectoria(sim).show()
 PERIODOS = {"normal": barrido, "rapido": barrido_rapido}
@@ -3381,8 +3440,8 @@ import numpy as np
 from scipy.stats import ttest_rel
 from reporte import graficas, montecarlo, tablas
 
-rapido = {"Kp": 80.0, "Kd": 16.0, "Ki": 0.0, "Ld": 0.4}
-resultado = montecarlo.comparar_filtros(n=20, ruido=0.02, ganancias=rapido)
+rapido = {"Kp": 80.0, "Kd": 16.0, "Ld": 0.4}
+resultado = montecarlo.comparar_filtros(n=20, p_flip=0.05, ganancias=rapido)
 
 print(tablas.tabla_comparacion_montecarlo(
     {"sin filtro": resultado["sin_filtro"], "con filtro": resultado["filtrado"]}))
@@ -3412,9 +3471,10 @@ SECCION_5_05B = """
    se usa porque oscila.
 
 **Limitaciones y trabajo futuro.** Con ruido mayor o un motor más rápido, el
-periodo de muestreo sí se vuelve crítico (se midió: a 100 ms con ganancias
-agresivas el error crece ocho veces). El modelo no incluye deslizamiento de
-ruedas ni fricción seca; incluirlos obligaría a volver a identificar el sistema.
+periodo de muestreo sí se vuelve crítico (se midió: con ganancias agresivas,
+muestrear a 200 ms multiplica el error por casi un orden). El modelo no incluye
+deslizamiento de ruedas ni fricción seca; incluirlos obligaría a volver a
+identificar el sistema.
 """
 
 SECCION_6_05B = """
@@ -3487,6 +3547,8 @@ def cuaderno_05b():
         _py(CODIGO_FLUJO),
         _md(_rellena(SECCION_2_05B)),
         _py(CODIGO_2_1),
+        _md(_rellena(SENSOR_PASO_05B)),
+        _py(CODIGO_SENSOR_05B),
         _md(CADENA_05B),
         _md(SECCION_3_05B),
         _md(SECCION_4_05B),
