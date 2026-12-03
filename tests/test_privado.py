@@ -700,6 +700,30 @@ class TestBancoDeCeldas(unittest.TestCase):
             self.assertIn(nombre, espacio)
 
 
+class TestGuiaDelReporte(unittest.TestCase):
+    """Cuaderno 05b · guía del reporte: corre completo y deja los resultados."""
+
+    RUTA = RAIZ / "notebooks" / "U5_05b_Guia_del_Reporte.ipynb"
+
+    def test_todas_las_celdas_corren_y_dejan_sus_resultados(self):
+        import nbformat
+        import plotly.graph_objects as go
+
+        if not self.RUTA.exists():
+            self.skipTest("Falta el cuaderno: corre python tools/crear_cuadernos.py")
+        cuaderno = nbformat.read(str(self.RUTA), as_version=4)
+        espacio = {"__name__": "__main__"}
+        with mock.patch.object(go.Figure, "show", lambda *a, **k: None), \
+             mock.patch("plotly.graph_objects.Figure.show", lambda *a, **k: None), \
+             contextlib.redirect_stdout(io.StringIO()):
+            for celda in cuaderno.cells:
+                if celda.cell_type == "code":
+                    exec(compile(celda.source, "<guia>", "exec"), espacio)
+        for nombre in ("RIGIDEZ", "DERIVADA", "INTERPOLACION", "INTEGRALES",
+                       "AJUSTE", "PERIODOS", "MONTE_CARLO"):
+            self.assertIn(nombre, espacio)
+
+
 class TestLaboratoriosInteractivos(unittest.TestCase):
     """Los laboratorios dibujan figuras de Plotly, no imágenes."""
 

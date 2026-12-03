@@ -2398,7 +2398,7 @@ from pathlib import Path
 
 CARPETA_MATERIAL = "CursoMN/material"
 ORIGEN = "https://raw.githubusercontent.com/@REPO@/main"
-ARCHIVOS = ("lib/robomat.py", "lib/graficos.py", "lib/pantalla.py")
+ARCHIVOS = @ARCHIVOS@
 
 try:
     import google.colab  # noqa: F401
@@ -2781,12 +2781,42 @@ for nombre, valores in errores.items():
 '''
 
 
-def _entorno_libre() -> str:
+# Material que necesita el cuaderno del reporte: la caja de herramientas y los
+# datos fijos del caso, para que todos vean los mismos números.
+ARCHIVOS_DEL_REPORTE = (
+    "lib/robomat.py",
+    "lib/graficos.py",
+    "lib/pantalla.py",
+    "lib/reporte/__init__.py",
+    "lib/reporte/modelo.py",
+    "lib/reporte/mediciones.py",
+    "lib/reporte/derivacion.py",
+    "lib/reporte/integracion.py",
+    "lib/reporte/interpolacion.py",
+    "lib/reporte/ajuste.py",
+    "lib/reporte/graficas.py",
+    "lib/reporte/tablas.py",
+    "lib/reporte/animacion.py",
+    "lib/reporte/montecarlo.py",
+    "datos/seguidor_linea/mediciones.csv",
+)
+
+
+def _entorno_libre(archivos: tuple = ("lib/robomat.py", "lib/graficos.py",
+                                      "lib/pantalla.py")) -> str:
     """Arma la celda 1.1 de los cuadernos que no califican.
 
-    No descarga el motor privado ni pide cuenta: solo el material de `lib/`.
+    No descarga el motor privado ni pide cuenta: solo el material de `lib/` y,
+    si se pide, los datos del caso.
+
+    Args:
+        archivos: rutas relativas a la raíz del repositorio.
+
+    Returns:
+        str: el código de la celda.
     """
-    return ENTORNO_LIBRE.replace("@REPO@", REPO)
+    lista = "(" + ", ".join(f'"{ruta}"' for ruta in archivos) + ")"
+    return ENTORNO_LIBRE.replace("@REPO@", REPO).replace("@ARCHIVOS@", lista)
 
 
 def cuaderno_05a():
@@ -2861,12 +2891,638 @@ que trae el ejemplo completo sección por sección y la plantilla de LaTeX.
     return cuaderno
 
 
+CODIGO_REPORTE = "https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/lib/reporte"
+GUIA_UNIDAD = "https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/README.md"
+
+TITULO_05B = f"""
+# 📄 Cuaderno 05b · Guía del reporte del proyecto
+
+Este cuaderno **no se califica**. Es el **ejemplo perfecto** de un reporte del
+proyecto final, sección por sección, con las figuras y tablas ya hechas.
+
+La idea es simple: cada sección del reporte que vas a entregar aparece aquí con
+su texto, su figura y la celda que la produce. Tú cambias el caso, no la
+estructura.
+
+**Lo que sí tienes que hacer tú**: elegir tu caso, correr las celdas con tus
+datos y escribir tu interpretación. **Lo que no**: programar el método ni pelear
+con una gráfica.
+
+| Documento | Para qué |
+|---|---|
+| Este cuaderno | aprender la estructura y ver el estándar de calidad |
+| [Reporte en LaTeX](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/tree/main/reporte) | plantilla con el ejemplo ya escrito |
+| [Banco de celdas (05a)](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/notebooks/U5_05a_Banco_de_Celdas.ipynb) | celdas sueltas para tu propio caso |
+| [Lineamientos y rúbrica](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/proyecto/lineamientos.md) | qué se evalúa y cuánto vale |
+"""
+
+COMO_USAR_05B = """
+## 0 · Cómo usar esta guía
+
+Cada bloque de markdown de aquí abajo **es** una sección del reporte; la celda
+que le sigue la produce. La columna del medio dice en qué sección del reporte
+cae.
+
+| Sección del reporte | Celda | Qué produce |
+|---|---|---|
+| 1 · Introducción y planteamiento | 1.1 | diagrama de flujo del problema |
+| 2.1 · Ecuaciones y parámetros | 2.1 | tabla de parámetros y diagnóstico de rigidez |
+| 2.2 · Cadena de métodos | — | tabla (texto) |
+| 2.3 · Criterio ingenieril | — | las cuatro preguntas contestadas |
+| 2.4 · Métodos que no se ven | — | tabla (texto) |
+| 3 · Implementación | 3.1 | enlaces al código |
+| 4.1 · Sensores | 4.1 | señal medida y su tabla |
+| 4.2 · Derivada filtrada | 4.2 | figura y tabla de error |
+| 4.3 · Interpolación asíncrona | 4.3 | figura y tabla |
+| 4.4 · Integral en la ventana | 4.4 | tabla de las cuatro reglas |
+| 4.5 · Rigidez | 4.5 | tabla de evaluaciones |
+| 4.6 · Identificación del sistema | 4.6 | figura de ajuste y tabla |
+| 4.7 · Control digital | 4.7 | barrido del periodo y trayectoria |
+| 4.8 · Animación | 4.8 | animación y GIF |
+| 4.9 · Comparación estadística | 4.9 | cajas, intervalo y prueba |
+| 5 · Conclusiones | — | texto |
+| 6 · Referencias | — | texto |
+
+> **Aviso honesto**: este ejemplo está hecho para un equipo de 5 a 8 integrantes.
+> Si tu equipo es más chico, al final hay una sección que dice **qué quitar** sin
+> que el reporte pierda sentido.
+"""
+
+SECCION_1_05B = """
+## 1 · Introducción y planteamiento del caso
+
+### 1.1 Contexto de ingeniería
+
+Un robot móvil de tracción diferencial debe seguir una línea circular de un metro
+de radio mientras transporta una carga. Cada rueda la mueve un motor de corriente
+directa con su propio encoder, y un sensor de línea mide qué tan lejos va del
+trazado. Los encoders no entregan una señal limpia ni periódica, y el
+controlador corre en un microcontrolador que solo ve el mundo cada 20 ms.
+
+El objetivo del reporte no es el robot: es **decidir qué métodos numéricos hacen
+falta y justificar por qué**. El robot es el escenario que obliga a usarlos
+todos.
+
+### Diagrama de flujo del problema
+
+*Figura 1.1. Cadena del proyecto: cada bloque es una etapa y arriba va la unidad
+del curso que la resuelve. Fuente: elaboración propia. La produce la celda
+siguiente.*
+
+**Objetivo y alcance.** Simular el seguidor, medir su desempeño, identificar su
+modelo y decidir, con evidencia cuantitativa, qué métodos se dejarían en
+operación. Alcance: derivación, integración, interpolación, ajuste de curvas,
+ecuaciones diferenciales (con diagnóstico de rigidez) y un lazo de control
+digital.
+"""
+
+CODIGO_FLUJO = '''
+#@title 🗺️ 1.1 · Diagrama de flujo del problema
+# Se dibuja con Plotly para que quede nítido en el PDF.
+import plotly.graph_objects as go
+
+etapas = [
+    (0.5, 3.0, "Sensor<br>encoder + línea"),
+    (2.5, 3.0, "Suavizado y<br>derivada"),
+    (4.5, 3.0, "Interpolación<br>asíncrona"),
+    (6.5, 3.0, "EDO del<br>motor"),
+    (8.5, 3.0, "Control<br>ZOH"),
+]
+unidades = ["Unidad 5", "Unidad 5", "Unidad 4", "Unidad 5", "Modelo"]
+
+figura = go.Figure()
+for x, y, texto in etapas:
+    figura.add_shape(type="rect", x0=x - 0.85, x1=x + 0.85, y0=y - 0.6, y1=y + 0.6,
+                     line=dict(color="#1f77b4", width=2), fillcolor="rgba(31,119,180,0.12)")
+    figura.add_annotation(x=x, y=y, text=texto, showarrow=False, font=dict(size=12))
+for x, unidad in zip([0.5, 2.5, 4.5, 6.5, 8.5], unidades):
+    figura.add_annotation(x=x, y=2.05, text=unidad, showarrow=False,
+                          font=dict(size=10, color="#666666"))
+for x in (1.35, 3.35, 5.35, 7.35):
+    figura.add_annotation(x=x + 0.3, y=3.0, ax=x, ay=3.0, axref="x", ayref="y",
+                          text="", showarrow=True, arrowhead=2, arrowcolor="#888888")
+figura.update_layout(template="plotly_white", height=330, showlegend=False,
+                     xaxis=dict(visible=False, range=[-0.7, 9.7]),
+                     yaxis=dict(visible=False, range=[1.7, 3.9]),
+                     margin=dict(l=10, r=10, t=20, b=10))
+figura.show()
+
+DIAGRAMA = "figuras/flujo.png"
+'''
+
+SECCION_2_05B = """
+## 2 · Modelo matemático y justificación metodológica
+
+### 2.1 Ecuaciones gobernantes y parámetros
+
+El motor de cada rueda se describe con dos ecuaciones acopladas: la eléctrica y
+la mecánica.
+
+$$L\\,\\frac{\\mathrm{d}i}{\\mathrm{d}t} = V - R\\,i - K_e\\,\\omega$$
+
+$$J\\,\\frac{\\mathrm{d}\\omega}{\\mathrm{d}t} = K_t\\,i - b\\,\\omega - T_L$$
+
+El robot, con tracción diferencial, se mueve según
+
+$$\\frac{\\mathrm{d}x}{\\mathrm{d}t} = v\\cos\\theta, \\qquad \\frac{\\mathrm{d}y}{\\mathrm{d}t} = v\\sin\\theta, \\qquad \\frac{\\mathrm{d}\\theta}{\\mathrm{d}t} = u$$
+
+donde $u$ es la corrección de rumbo que calcula el controlador. El error lateral
+contra una línea circular de radio $R_\\ell$ es
+
+$$e = \\sqrt{x^2 + y^2} - R_\\ell$$
+
+**Los parámetros.** La tabla de abajo los lista y agrega el diagnóstico: es el
+paso que casi nadie hace y que decide el resto del reporte.
+"""
+
+CODIGO_2_1 = '''
+#@title 📐 2.1 · Parámetros y diagnóstico de rigidez
+from reporte import modelo, tablas
+
+rigido, tau_e, tau_m = modelo.es_rigido()
+print(f"Constante eléctrica  L/R = {tau_e * 1e3:.3f} ms")
+print(f"Constante mecánica   J/b = {tau_m:.3f} s")
+print(f"Razón entre las dos      = {tau_m / tau_e:,.0f}")
+print(f"¿Es rígido?              = {'sí' if rigido else 'no'}")
+print()
+print(tablas.tabla(["Parámetro", "Valor", "Unidad"],
+                   [[k, v, ""] for k, v in modelo.MOTOR.items()]))
+print()
+print(tablas.tabla(["Elemento", "Valor", "Unidad"],
+                   [[k, v, ""] for k, v in modelo.ROBOT.items()]))
+print()
+print(f"Periodo de control Ts = {modelo.CONTROL['Ts'] * 1e3:.0f} ms")
+PARAMETROS = {"rigido": rigido, "tau_e": tau_e, "tau_m": tau_m}
+'''
+
+CADENA_05B = """
+### 2.2 Cadena de métodos numéricos seleccionados
+
+No se eligen sueltos: se eligen porque el anterior deja el problema planteado.
+
+| Etapa | Método | Por qué ese |
+|---|---|---|
+| Medición | muestreo irregular + ruido simulado | es lo que entrega un encoder real |
+| Suavizado | media móvil y Savitzky-Golay | el ruido se amplifica al derivar |
+| Derivada | diferencia hacia adelante y centrada | la causal sirve en tiempo real; la centrada es más exacta |
+| Interpolación | lineal, spline cúbico y Lagrange local | los dos sensores no comparten reloj |
+| Integración | izquierda, derecha, trapecio y Simpson | miden la misma área con distinto error |
+| EDO | RK45, BDF, Radau y LSODA | el sistema es rígido en unas condiciones y no en otras |
+| Identificación | mínimos cuadrados no lineales | un modelo de primer orden explica la respuesta |
+| Control | búsqueda pura + alimentación directa, con ZOH | el lazo corre a tasa fija en un microcontrolador |
+
+### 2.3 Criterio ingenieril: las cuatro preguntas obligatorias
+
+**1. ¿Por qué fue indispensable usar métodos numéricos?**
+
+Porque nada del problema tiene forma cerrada útil. Las mediciones son discretas
+y con ruido (no hay función que derivar), el motor es un sistema de dos
+ecuaciones acopladas con dos escalas de tiempo, y el lazo de control necesita un
+número cada 20 ms. Un desarrollo analítico daría una fórmula que nadie puede
+evaluar con datos de un encoder.
+
+**2. ¿Por qué se eligieron estos métodos y se descartaron otros?**
+
+- **Derivada:** se descartó derivar sin filtrar porque el ruido se amplifica
+  como $1/h$; la tabla del apartado 4.2 lo cuantifica.
+- **Interpolación:** se descartó el polinomio de Lagrange global porque oscila y
+  se desborda con 300 muestras; se usó Lagrange local solo como comparación.
+- **Integración:** se descartó Simpson sobre los datos del encoder porque el
+  muestreo es irregular y Simpson exige paso uniforme.
+- **EDO:** se descartó RK45 en el escenario rígido porque el paso lo impone la
+  estabilidad, no la precisión; ahí gana BDF.
+- **Control:** se descartó sintonizar a mano porque el modelo ya da las
+  ganancias: alimentación directa de la curvatura más corrección proporcional.
+
+**3. ¿Cómo se adaptaron las herramientas base?**
+
+Se cambiaron los parámetros físicos (el motor del ejemplo, la geometría del
+robot), el periodo de muestreo del controlador y las tolerancias de los
+integradores. El código base está en
+[`lib/reporte/`](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/tree/main/lib/reporte)
+y cada función documenta qué recibe.
+
+**4. ¿Qué significado físico tienen las tablas y gráficas?**
+
+Cada figura del apartado 4 trae, debajo, una frase que dice qué se aprende de
+ella. Ese es el trabajo del reporte: la gráfica no se explica sola.
+
+### 2.4 Los métodos que no se ven, pero están dentro
+
+Esta es la sección que distingue un reporte de una lista de resultados. Muchos
+métodos numéricos no aparecen porque van **dentro** de otra cosa:
+
+| Donde parece que no hay método | Qué hay dentro |
+|---|---|
+| `BDF` y `Radau` resuelven sistemas rígidos | en cada paso hay que resolver un **sistema de ecuaciones no lineal**: Newton-Raphson con su jacobiano |
+| `solve_ivp` devuelve valores en instantes arbitrarios | interpolación del *dense output* (un polinomio por tramo) |
+| El spline cúbico dibuja una curva suave | un **sistema tridiagonal** cuyas incógnitas son las segundas derivadas |
+| La regresión ajusta el modelo | **mínimos cuadrados** por descomposición QR y búsqueda iterativa (Levenberg-Marquardt) |
+| La búsqueda pura del controlador | una **raíz** y una tangente: geometría resuelta con `arctan2` |
+| El control de paso de `RK45` | estimar el error y **buscar** el paso que cumple la tolerancia |
+| El filtro de Savitzky-Golay | un ajuste polinomial por mínimos cuadrados en cada ventana |
+
+Escribir esta tabla en el reporte demuestra que se entiende que la librería no
+hace magia: hace, muy bien, lo que ya se vio en el curso.
+"""
+
+SECCION_3_05B = f"""
+## 3 · Implementación computacional
+
+### 3.1 Arquitectura del código
+
+El código está partido por familia de funciones, para que se encuentre por el
+nombre del archivo y no haya que leer un archivo gigante:
+
+| Archivo | Qué contiene |
+|---|---|
+| [`modelo.py`]({CODIGO_REPORTE}/modelo.py) | motor, cinemática, controlador, diagnóstico de rigidez |
+| [`mediciones.py`]({CODIGO_REPORTE}/mediciones.py) | simulación del encoder y del sensor de línea |
+| [`derivacion.py`]({CODIGO_REPORTE}/derivacion.py) | velocidad desde conteos, filtros y error |
+| [`integracion.py`]({CODIGO_REPORTE}/integracion.py) | las cuatro reglas y las integrales del caso |
+| [`interpolacion.py`]({CODIGO_REPORTE}/interpolacion.py) | lineal, spline y Lagrange local |
+| [`ajuste.py`]({CODIGO_REPORTE}/ajuste.py) | identificación por mínimos cuadrados |
+| [`montecarlo.py`]({CODIGO_REPORTE}/montecarlo.py) | repetición con ruido y prueba pareada |
+| [`graficas.py`]({CODIGO_REPORTE}/graficas.py) | figuras con el estilo del reporte |
+| [`tablas.py`]({CODIGO_REPORTE}/tablas.py) | tablas en markdown |
+| [`animacion.py`]({CODIGO_REPORTE}/animacion.py) | animación interactiva y GIF |
+
+### 3.2 Cómo se adapta cada bloque
+
+El cuaderno llama **una línea** por figura o tabla; la explicación del método va
+en el texto del reporte, no en el código. Eso es lo que pide la rúbrica: "no
+pegar scripts completos sin explicación".
+"""
+
+SECCION_4_05B = """
+## 4 · Resultados, simulación y análisis comparativo
+
+Todo lo que sigue se produce con los datos del curso (los mismos para todos), así
+que los números del PDF deben coincidir con los del cuaderno. Si no coinciden,
+alguien cambió los parámetros.
+
+### 4.1 La señal del sensor
+
+El encoder no entrega una señal limpia: entrega cuentas enteras, en instantes
+irregulares, con pulsos de más y de menos. El sensor de línea agrega ruido
+gaussiano. Antes de calcular nada hay que ver **cómo es el dato**.
+"""
+
+CODIGO_4_1 = '''
+#@title 📡 4.1 · La señal medida
+import numpy as np
+import plotly.graph_objects as go
+from reporte import mediciones, modelo
+
+med = mediciones.generar()
+sim = modelo.simular_seguidor(8.0)
+
+print(f"Muestras del encoder: {med['t'].size} en {med['t'][-1]:.2f} s")
+print(f"Paso medio: {np.mean(np.diff(med['t'])) * 1000:.2f} ms")
+print(f"Paso mínimo: {np.min(np.diff(med['t'])) * 1000:.2f} ms")
+print(f"Paso máximo: {np.max(np.diff(med['t'])) * 1000:.2f} ms")
+print(f"¿Uniforme? {np.allclose(np.diff(med['t']), np.mean(np.diff(med['t'])))}")
+
+figura = go.Figure()
+figura.add_trace(go.Scatter(x=med["t"], y=med["e"], mode="lines", name="error medido",
+                            line=dict(color="#d62728", width=1.5)))
+figura.add_trace(go.Scatter(x=sim["t"], y=sim["e"], mode="lines", name="error real",
+                            line=dict(color="#1f77b4", width=2)))
+figura.update_layout(template="plotly_white", height=380, xaxis_title="t (s)",
+                     yaxis_title="error lateral (m)",
+                     legend=dict(orientation="h", y=1.1))
+figura.show()
+SENSORES = {"muestras": int(med["t"].size)}
+'''
+
+SECCION_4_2_05B = """
+### 4.2 Derivada: el ruido se amplifica
+
+Derivar es restar dos muestras y dividir entre un paso pequeño. Si la señal
+tiene ruido, esa resta amplifica el ruido: por eso se filtra **antes** de
+derivar. La comparación cuantitativa es la que justifica el filtro.
+"""
+
+CODIGO_4_2 = '''
+#@title 📉 4.2 · Derivada sin filtro, con media móvil y con Savitzky-Golay
+from reporte import derivacion, graficas, tablas
+
+comparacion = derivacion.comparar_derivadas(med["t"], med["cuentas_izq"], med["w_exacta"])
+print(tablas.tabla_derivadas(comparacion["errores"]))
+graficas.figura_derivadas(comparacion).show()
+DERIVADA = comparacion["errores"]
+'''
+
+SECCION_4_3_05B = """
+### 4.3 Interpolación asíncrona
+
+El encoder y el sensor de línea no comparten reloj: sus muestras no caen en los
+mismos instantes. Para compararlos o para leer la señal en el instante en que
+dispara otro sensor hay que interpolar. La pregunta es con qué.
+"""
+
+CODIGO_4_3 = '''
+#@title 🔗 4.3 · Interpolación en instantes arbitrarios
+import numpy as np
+from reporte import graficas, interpolacion
+
+t_consulta = np.linspace(med["t"][0], med["t"][-1], 400)
+valores = {m: interpolacion.en_instantes(med["t"], med["e"], t_consulta, m)
+           for m in ("lineal", "spline", "lagrange")}
+verdad = np.interp(t_consulta, sim["t"], sim["e"])
+errores = interpolacion.error_de_interpolacion(med["t"], med["e"], t_consulta, verdad)
+
+print(f"{'método':10s} {'error RMS':>12s}")
+for nombre, valor in errores.items():
+    print(f"{nombre:10s} {valor:12.5f}")
+
+graficas.figura_interpolacion(med["t"], med["e"], t_consulta, valores).show()
+INTERPOLACION = errores
+'''
+
+SECCION_4_4_05B = """
+### 4.4 Integral en los primeros 5 segundos
+
+Con el error del seguidor se mide el desempeño del controlador (el ISE, integral
+del error al cuadrado). Con la corriente se mediría la carga consumida. La misma
+área se calcula con cuatro reglas y se comparan.
+"""
+
+CODIGO_4_4 = '''
+#@title ∫ 4.4 · Cuatro reglas sobre la misma ventana
+from reporte import integracion, tablas
+
+reglas = integracion.comparar_integrales(sim["t"], sim["e"] ** 2, 0.0, 5.0)
+print(tablas.tabla_integrales(reglas))
+print()
+print(f"ISE en los primeros 5 s: {integracion.ise(sim['t'][sim['t'] <= 5.0], sim['e'][sim['t'] <= 5.0]):.6f}")
+print(f"ISE en todo el intervalo: {sim['ise']:.6f}")
+INTEGRALES = reglas
+'''
+
+SECCION_4_5_05B = """
+### 4.5 ¿Es rígido el sistema? La comparación que lo decide
+
+Esta es la sección central. Un sistema es rígido cuando tiene dos escalas de
+tiempo muy separadas: aquí, la eléctrica es 1000 veces más rápida que la
+mecánica. Pero **la rigidez depende de las condiciones**, así que se mide en tres
+escenarios y con cuatro integradores. La evidencia es el número de evaluaciones
+de la pendiente (`nfev`).
+"""
+
+CODIGO_4_5 = '''
+#@title 🔬 4.5 · Rigidez en tres escenarios
+from reporte import modelo, tablas
+
+costos = modelo.tabla_de_rigidez()
+print(tablas.tabla_rigidez(costos))
+print()
+print("Lectura: con inductancia grande, RK45 es tan barato como el implícito.")
+print("Con el motor real, RK45 pide dos órdenes más de evaluaciones para el mismo")
+print("resultado: el paso lo impone la estabilidad, no la precisión.")
+RIGIDEZ = costos
+'''
+
+SECCION_4_6_05B = """
+### 4.6 Identificación del sistema
+
+Con la respuesta al escalón se ajusta un modelo de primer orden por mínimos
+cuadrados. Después se comparan sus parámetros con los polos del modelo de segundo
+orden: si el polo rápido no aparece en el ajuste, es porque es invisible en la
+respuesta, y eso **explica** la rigidez de otra forma.
+"""
+
+CODIGO_4_6 = '''
+#@title 📈 4.6 · Regresión y polos del modelo
+from reporte import ajuste, graficas, tablas
+
+respuesta = ajuste.respuesta_al_escalon()
+identificacion = ajuste.identificar(respuesta["t"], respuesta["omega"])
+print(tablas.tabla_ajuste(identificacion))
+graficas.figura_ajuste(respuesta["t"], respuesta["omega"], identificacion).show()
+AJUSTE = identificacion
+'''
+
+SECCION_4_7_05B = """
+### 4.7 Control digital: el retenedor de orden cero
+
+El controlador **no** corre dentro del solver. En un robot real corre en un
+microcontrolador cada $T_s$ y mantiene su orden constante entre muestras: eso es
+un retenedor de orden cero (ZOH). El solver integra la planta con un paso más
+fino, pero la orden no cambia hasta la siguiente muestra.
+
+Eso deja una pregunta de ingeniería: **¿qué tan rápido hay que muestrear?** La
+tabla lo responde con el mismo criterio que todo el reporte: midiendo.
+"""
+
+CODIGO_4_7 = '''
+#@title 🎛️ 4.7 · Periodo de muestreo del controlador y trayectoria
+from reporte import graficas, modelo, tablas
+
+print("Con las ganancias que salen del modelo:")
+barrido = modelo.comparar_periodos_de_control()
+print(tablas.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
+                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.6f}", f"{fila['e_max']:.4f}"]
+                    for Ts, fila in barrido.items()]))
+print()
+print("Con un controlador más agresivo (el ruido del muestreo ya se nota):")
+rapido = {"Kp": 150.0, "Kd": 25.0, "Ki": 0.0, "Ld": 0.4}
+barrido_rapido = modelo.comparar_periodos_de_control(ganancias=rapido)
+print(tablas.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
+                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.6f}", f"{fila['e_max']:.4f}"]
+                    for Ts, fila in barrido_rapido.items()]))
+graficas.figura_trayectoria(sim).show()
+PERIODOS = {"normal": barrido, "rapido": barrido_rapido}
+'''
+
+SECCION_4_8_05B = """
+### 4.8 Animación de la trayectoria
+
+Una animación convence más que una tabla, pero en el PDF va como GIF y en la
+exposición como figura interactiva. Las dos salen de la misma simulación.
+
+**Cómo pedirle una animación a una IA** (útil y honesto decirlo en el reporte):
+
+> "Tengo un robot que sigue una circunferencia de radio 1 m. Tienes `t`, `x`, `y`
+> y `theta` en arreglos de numpy, muestreados cada 1 ms durante 8 s. Genera una
+> animación en la que se vean la circunferencia, la trayectoria recorrida hasta
+> el instante actual y un marcador del robot. Que sea un GIF de ~200 cuadros,
+> con la misma escala en los dos ejes."
+
+Lo que hay que revisar de lo que devuelva: la escala igual en $x$ y en $y$, que
+el marcador esté en el cuadro correcto y que el archivo no pese más de unos MB.
+"""
+
+CODIGO_4_8 = '''
+#@title 🎬 4.8 · Animación (interactiva y GIF)
+from reporte import animacion
+
+animacion.animar_plotly(sim, cada=40).show()
+
+# El GIF se guarda para el PDF y para subirlo junto con el reporte.
+ruta_gif = animacion.guardar_gif(sim, "datos/seguidor_linea/trayectoria.gif", cada=40)
+print(f"GIF guardado en {ruta_gif}")
+print("En Colab: descárgalo con Archivos → datos/seguidor_linea/trayectoria.gif")
+ANIMACION = ruta_gif
+'''
+
+SECCION_4_9_05B = """
+### 4.9 Comparación estadística: ¿el filtro sirve de verdad?
+
+Una gráfica con dos curvas no demuestra nada: puede ser casualidad del ruido.
+Aquí se corre el lazo 20 veces con ruidos distintos, con el mismo ruido para las
+dos configuraciones (comparación **pareada**), y se aplica una prueba t. Con eso
+se puede afirmar si la diferencia es real.
+"""
+
+CODIGO_4_9 = '''
+#@title 📊 4.9 · Monte Carlo, cajas e intervalo de confianza
+import numpy as np
+from scipy.stats import ttest_rel
+from reporte import graficas, montecarlo, tablas
+
+rapido = {"Kp": 80.0, "Kd": 16.0, "Ki": 0.0, "Ld": 0.4}
+resultado = montecarlo.comparar_filtros(n=20, ruido=0.02, ganancias=rapido)
+
+print(tablas.tabla_comparacion_montecarlo(
+    {"sin filtro": resultado["sin_filtro"], "con filtro": resultado["filtrado"]}))
+print()
+print(f"Mejora media: {resultado['ganancia_pct']:.1f} %")
+print(f"Prueba t pareada: t = {resultado['t']:.2f}, p = {resultado['p']:.2e}")
+print("Con p < 0.05 se rechaza que las dos configuraciones sean iguales.")
+
+graficas.boxplot_montecarlo(
+    {"sin filtro": resultado["sin_filtro"], "con filtro": resultado["filtrado"]}).show()
+MONTE_CARLO = resultado
+'''
+
+SECCION_5_05B = """
+## 5 · Conclusiones y decisión de ingeniería
+
+**Veredicto técnico.** Si esto fuera un producto, se dejaría en operación:
+
+1. **Filtro de media móvil sobre la medición** antes de usarla en el lazo: mejora
+   el ISE de forma medible y cuesta nueve sumas.
+2. **BDF o LSODA** para simular el motor: con el motor real, un explícito paga
+   dos órdenes más de evaluaciones por la misma respuesta.
+3. **Control cada 20 ms**: con el lazo del modelo el periodo no es crítico, pero
+   deja margen si mañana se suben las ganancias.
+4. **Spline cúbico** para leer los sensores en instantes que no coinciden: el
+   error es comparable al lineal pero sin los quiebres, y el Lagrange global no
+   se usa porque oscila.
+
+**Limitaciones y trabajo futuro.** Con ruido mayor o un motor más rápido, el
+periodo de muestreo sí se vuelve crítico (se midió: a 100 ms con ganancias
+agresivas el error crece ocho veces). El modelo no incluye deslizamiento de
+ruedas ni fricción seca; incluirlos obligaría a volver a identificar el sistema.
+"""
+
+SECCION_6_05B = """
+## 6 · Referencias bibliográficas
+
+1. S. C. Chapra y R. P. Canale, *Métodos numéricos para ingenieros*, 7.ª ed.
+   México: McGraw-Hill, 2015. Capítulos 21 a 26.
+2. E. Hairer y G. Wanner, *Solving Ordinary Differential Equations II: Stiff and
+   Differential-Algebraic Problems*, 2.ª ed. Berlín: Springer, 1996.
+3. L. Shampine, *Numerical Solution of Ordinary Differential Equations*. Nueva
+   York: Chapman & Hall, 1994.
+4. SciPy developers, "Integration and ODEs (`scipy.integrate`)", *SciPy
+   documentation*. [En línea]. Disponible en:
+   https://docs.scipy.org/doc/scipy/reference/integrate.html
+5. R. Siegwart, I. R. Nourbakhsh y D. Scaramuzza, *Introduction to Autonomous
+   Mobile Robots*, 2.ª ed. Cambridge, MA: MIT Press, 2011.
+"""
+
+CHECKLIST_05B = """
+## 7 · Checklist de adaptación y qué quitar si el equipo es pequeño
+
+### Para convertir este ejemplo en **tu** reporte
+
+| Paso | Qué cambiar | Dónde |
+|---|---|---|
+| 1 | El caso y sus parámetros | `lib/reporte/modelo.py`, diccionarios `MOTOR` y `ROBOT` |
+| 2 | Las ecuaciones del modelo | si tu sistema no es un motor, reescribe `motor()` |
+| 3 | Las mediciones | tu CSV, o simula el sensor de tu caso |
+| 4 | Las figuras | cambian solas: todas salen de los datos |
+| 5 | La interpretación | **esto sí lo escribes tú**: qué significa cada número para tu caso |
+| 6 | Las referencias | las tuyas, citadas en el texto |
+
+### Qué quitar según el tamaño del equipo
+
+La rúbrica pide que el alcance sea proporcional al equipo. Si son menos
+integrantes, se puede **entregar el mismo caso con menos etapas**, sin que el
+reporte pierda sentido:
+
+| Equipo | Etapas que se conservan | Etapas que se pueden quitar |
+|---|---|---|
+| 1–2 | derivada o integración + EDO | control, Monte Carlo, interpolación, animación |
+| 3–4 | derivación + interpolación + EDO | control, Monte Carlo |
+| 5–8 | todo | nada: es el estándar de este documento |
+
+**Atajo legítimo**: si no tienen mediciones, usen datos ya procesados (el CSV de
+`datos/seguidor_linea/`) y digan en el reporte de dónde salieron. Lo que no se
+vale es inventar resultados y presentarlos como medidos.
+
+### Errores que cuestan puntos
+
+1. **Presentar la gráfica sin interpretarla.** Cada figura necesita su frase.
+2. **Decir "es rígido" sin evidencia.** Falta el `nfev` y la comparación.
+3. **Usar Simpson con paso irregular.** Los datos del encoder no son uniformes.
+4. **Reportar el controlador como si corriera continuo.** En un robot real hay
+   muestreo: dilo y mide el periodo.
+5. **No comparar métodos.** La rúbrica pide al menos dos en una misma etapa.
+6. **Citar sin citar en el texto.** La bibliografía del final debe aparecer
+   referida en el cuerpo.
+"""
+
+
+def cuaderno_05b():
+    """Arma la guía del reporte del proyecto final (no califica)."""
+    cuaderno = _nuevo("Guía del reporte del proyecto")
+    celdas = [
+        _md(_rellena(TITULO_05B)),
+        _py(_entorno_libre(ARCHIVOS_DEL_REPORTE)),
+        _md(COMO_USAR_05B),
+        _md(_rellena(SECCION_1_05B)),
+        _py(CODIGO_FLUJO),
+        _md(_rellena(SECCION_2_05B)),
+        _py(CODIGO_2_1),
+        _md(CADENA_05B),
+        _md(SECCION_3_05B),
+        _md(SECCION_4_05B),
+        _py(CODIGO_4_1),
+        _md(SECCION_4_2_05B),
+        _py(CODIGO_4_2),
+        _md(SECCION_4_3_05B),
+        _py(CODIGO_4_3),
+        _md(SECCION_4_4_05B),
+        _py(CODIGO_4_4),
+        _md(SECCION_4_5_05B),
+        _py(CODIGO_4_5),
+        _md(SECCION_4_6_05B),
+        _py(CODIGO_4_6),
+        _md(SECCION_4_7_05B),
+        _py(CODIGO_4_7),
+        _md(SECCION_4_8_05B),
+        _py(CODIGO_4_8),
+        _md(SECCION_4_9_05B),
+        _py(CODIGO_4_9),
+        _md(_rellena(SECCION_5_05B)),
+        _md(_rellena(SECCION_6_05B)),
+        _md(CHECKLIST_05B),
+    ]
+    cuaderno["cells"] = celdas
+    marcar(cuaderno)
+    return cuaderno
+
+
 CUADERNOS = {
     "01": ("U5_01_Derivacion_Numerica.ipynb", cuaderno_01),
     "02": ("U5_02_Integracion_Numerica.ipynb", cuaderno_02),
     "03": ("U5_03_EDO_Un_Paso.ipynb", cuaderno_03),
     "04": ("U5_04_EDO_Multipaso.ipynb", cuaderno_04),
-    "05": ("U5_05a_Banco_de_Celdas.ipynb", cuaderno_05a),
+    "05a": ("U5_05a_Banco_de_Celdas.ipynb", cuaderno_05a),
+    "05b": ("U5_05b_Guia_del_Reporte.ipynb", cuaderno_05b),
 }
 
 

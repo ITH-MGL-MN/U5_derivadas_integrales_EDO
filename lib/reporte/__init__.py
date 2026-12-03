@@ -19,4 +19,4 @@ dicen qué método numérico hay debajo.
 """
 
 from . import ajuste, animacion, derivacion, graficas, integracion  # noqa: F401
-from . import interpolacion, mediciones, modelo, tablas  # noqa: F401
+from . import interpolacion, mediciones, modelo, montecarlo, tablas  # noqa: F401
