@@ -625,10 +625,11 @@ temporal, para poder abrir los archivos a mano cuando algo falle.
 - [x] **F6 · Cuadernos 02–04.** 02 integración (31 celdas), 03 un paso (31) y 04
       multipaso y rigidez (30, sin subtema programable). Los tres con
       laboratorio interactivo propio y prueba de recorrido completo.
-- [x] **F7 · Cuaderno 05.** Proyecto integrador (22 celdas): lazo causal de
-      1 ms, indicadores con las funciones de los cuadernos 01 y 02, solver a
-      elección y conclusión; `docs/guias/guia_integrador.md` con el enunciado
-      largo. Prueba de recorrido completo en 100/100.
+- [x] **F7 · Cuadernos 05.** `05a` banco de celdas (19 celdas, no califica) y
+      `05b` guía del reporte (30 celdas) con el ejemplo perfecto del seguidor
+      de línea; caja de herramientas en `lib/reporte/` (una familia de
+      funciones por archivo) y `reporte/` con la plantilla LaTeX compilada
+      (11 páginas, 8 figuras, 7 tablas).
 - [ ] **F8 · Empaquetado.** 5 blobs; `simular_colab.py` desde fuera del repo.
 - [ ] **F9 · Publicación.** `docs/`, sitio, `README`, push de ambas ramas.
 

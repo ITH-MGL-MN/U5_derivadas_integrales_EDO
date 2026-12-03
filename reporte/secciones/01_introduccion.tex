@@ -1,0 +1,39 @@
+\section{Introducción y planteamiento del caso}
+
+\subsection{Contexto de ingeniería}
+
+Un robot móvil de tracción diferencial debe seguir una línea circular de un metro
+de radio mientras transporta una carga. Cada rueda la mueve un motor de corriente
+directa con su propio encoder, y un sensor de línea mide qué tan lejos va del
+trazado. Los encoders no entregan una señal limpia ni periódica, y el
+controlador corre en un microcontrolador que solo observa el sistema cada
+$T_s = 20\ \mathrm{ms}$.
+
+El objetivo de este reporte no es el robot, sino \textbf{decidir qué métodos
+numéricos hacen falta y justificar por qué}. El robot es el escenario que obliga
+a usarlos todos y que permite medir, en números, el costo de cada decisión.
+
+\subsection{Diagrama de flujo del problema}
+
+La Figura~\ref{fig:flujo} muestra la cadena del proyecto. Cada bloque es una
+etapa y arriba va la unidad del curso que la resuelve; el orden no es casual: la
+salida de una etapa es la entrada de la siguiente.
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=\textwidth]{flujo.png}
+	\caption{Cadena de etapas del proyecto y unidad del curso que resuelve cada
+		una. Fuente: elaboración propia.}
+	\label{fig:flujo}
+\end{figure}
+
+\subsection{Objetivo y alcance}
+
+\textbf{Objetivo.} Simular el seguidor de línea, medir su desempeño, identificar
+su modelo dinámico y decidir, con evidencia cuantitativa, qué métodos se dejarían
+en operación.
+
+\textbf{Alcance.} Derivación numérica con filtrado, integración en una ventana,
+interpolación de muestras asíncronas, ecuaciones diferenciales con diagnóstico de
+rigidez, identificación por mínimos cuadrados y un lazo de control digital. Queda
+fuera el diseño mecánico del robot y la electrónica de potencia.
