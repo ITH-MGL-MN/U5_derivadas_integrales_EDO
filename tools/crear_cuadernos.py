@@ -964,7 +964,7 @@ from scipy import integrate
 
 # Función de prueba y sus nueve muestras en [0, 2]
 f = lambda x: 2 + 1.5 * x - 0.4 * x**2 + np.exp(-x)
-x = np.linspace(0.0, 2.0, 9)
+x = np.linspace(0.0, 2.0, 9)    # 9 muestras equiespaciadas en [0, 2]
 y = f(x)
 
 # El valor exacto, para comparar (la primitiva, calculada a mano)
@@ -1213,28 +1213,31 @@ manos y con código, y a decidir qué integrador usar para el resto.
 > mano no restan: son evidencia de que seguiste el procedimiento.
 """
 
-INTRO_03 = """
+INTRO_03 = r"""
 ## 2.1 · Qué es una ecuación diferencial
 
 En cálculo diferencial aprendiste que la derivada es una **razón de cambio**: si
-$x(t)$ es la posición de algo, $\\frac{\\mathrm{d}x}{\\mathrm{d}t}$ es su velocidad.
-Una **ecuación diferencial** es una ecuación donde la incógnita no es un número,
-sino una **función**, y donde aparece al menos una de sus derivadas.
+$x(t)$ es la posición en el tiempo, $\frac{\mathrm{d}x}{\mathrm{d}t}$ es la velocidad;
+si $P(h)$ es la presión atmosférica según la altura, $\frac{\mathrm{d}P}{\mathrm{d}h}$
+indica cómo cambia con la altitud. Una **ecuación diferencial** es una ecuación donde
+la incógnita no es un número, sino una **función**, y donde aparece al menos una de sus
+derivadas. Es el lenguaje base con el que la física y la ingeniería modelan sistemas
+que varían de forma continua respecto a una o más variables.
 
 La diferencia con lo que ya has resuelto es el tipo de incógnita:
 
 | Ecuación | Incógnita | Lo que buscas |
 |---|---|---|
-| $3x + 5 = 11$ | un número | el valor de $x$ |
-| $A\\mathbf{x} = \\mathbf{b}$ | un vector de números | los valores de cada incógnita |
-| una ecuación diferencial | **una función** | la curva completa $x(t)$ |
+| $$3x + 5 = 11$$ | un número | el valor de $x$ |
+| $$A\mathbf{x} = \mathbf{b}$$ | un vector de números | los valores de cada incógnita |
+| $$m\frac{\mathrm{d}v}{\mathrm{d}t} = mg - c\,v$$ | **una función** | la curva completa $v(t)$ |
 
 Un ejemplo de ingeniería: una masa que cae con fricción del aire. La segunda ley
 de Newton dice que la fuerza neta es masa por aceleración, y la aceleración es la
 derivada de la velocidad:
 
 $$
-m\\frac{\\mathrm{d}v}{\\mathrm{d}t} = mg - c\\,v
+m\frac{\mathrm{d}v}{\mathrm{d}t} = mg - c\,v
 $$
 
 Eso es una ecuación diferencial: relaciona la función $v(t)$ con su propia
@@ -1245,14 +1248,15 @@ función** que cumple la igualdad en todo instante.
 orden; la de una suspensión, que tiene aceleración, es de segundo orden. Cuando
 la incógnita depende de una sola variable se llama **ordinaria** (EDO); si
 depende de varias, **parcial**, y eso es otro curso.
+"""
 
+SISTEMAS_03 = r"""
 ### La condición inicial
 
-Una EDO tiene infinitas soluciones, que se distinguen por una constante —la misma
-constante de integración del cálculo integral—. Para quedarse con una sola hay que
-saber por dónde pasa la curva: el valor de la función en un instante, por ejemplo
-$v(0) = 0$ si el sistema arranca en reposo. Ese par, ecuación más condición
-inicial, se llama **problema de valor inicial**.
+Una EDO tiene infinitas soluciones, que se distinguen por una constante: la misma
+constante de integración del cálculo integral que a veces olvidas poner. Para quedarse con una sola hay que
+saber por dónde pasa la curva: el valor de la función en un instante, por ejemplo, $v(0) = 0$ (si un sistema $v(t)$ arranca en $t=0$ en reposo o $v=0$). Ese par, ecuación más condición
+inicial, se llama **problema de valor inicial (PVI)**.
 
 ### Qué es un sistema de ecuaciones diferenciales
 
@@ -1263,33 +1267,33 @@ de la velocidad. Eso es un sistema: varias funciones cuyas derivadas están
 acopladas.
 
 $$
-\\frac{\\mathrm{d}x}{\\mathrm{d}t} = v
+\frac{\mathrm{d}x}{\mathrm{d}t} = v
 $$
 
 $$
-\\frac{\\mathrm{d}v}{\\mathrm{d}t} = \\frac{F - c\\,v - k\\,x}{m}
+\frac{\mathrm{d}v}{\mathrm{d}t} = \frac{F - c\,v - k\,x}{m}
 $$
 
 Esto no es un objeto nuevo para ti: ya trabajaste con sistemas de ecuaciones
 lineales, donde varias incógnitas se resolvían juntas. La diferencia es que ahora
 las incógnitas son **funciones del tiempo** y el sistema dice cómo cambian. Si se
-escribe el estado como un vector $\\mathbf{x} = [x, v]$, el sistema se ve como una
+escribe el estado como un vector $\mathbf{x} = [x, v]$, el sistema se ve como una
 ecuación matricial, igual que las del curso de álgebra lineal, solo que con
 derivadas:
 
 $$
-\\frac{\\mathrm{d}\\mathbf{x}}{\\mathrm{d}t} = A\\,\\mathbf{x} + \\mathbf{b}
+\frac{\mathrm{d}\mathbf{x}}{\mathrm{d}t} = A\,\mathbf{x} + \mathbf{b}
 $$
 
 Y funciona como en cálculo vectorial: se deriva **componente a componente**, y el
 estado es un vector que se mueve por el plano.
 
-> **Por qué esto sirve.** Una ecuación de segundo orden, como la de la
+> **Por qué sirve esto.** Una ecuación de segundo orden, como la de la
 > suspensión, siempre se puede escribir como un sistema de dos de primer orden
 > metiendo la velocidad como incógnita. Por eso los métodos que vas a ver
 > resuelven sistemas: con ellos resuelves también las de orden superior.
 
-### Por qué se resuelve a pasos
+### Por qué se resuelve a pasos con métodos numéricos
 
 De la ecuación diferencial no se obtiene una fórmula: se obtiene **una tabla de
 valores**. Se parte de la condición inicial y se avanza un poco en el tiempo para
@@ -1307,7 +1311,7 @@ pendiente. La diferencia entre métodos está en **qué pendiente se usa**:
   burda: un solo cálculo por paso.
 - **Heun** promedia la pendiente del inicio con la del final, que estima con
   Euler. Dos cálculos y un orden más.
-- **RK4** sondea cuatro pendientes dentro del paso y las combina con pesos.
+- **RK4 (Runge Kutta de cuarto orden)** sondea cuatro pendientes dentro del paso y las combina con pesos.
 
 ### Figura 25.9 · Heun, predictor y corrector
 
@@ -1353,12 +1357,12 @@ y_{i+1} = y_i + f(t_i, y_i)\\, h
 $$
 
 Con datos no hay magia: se evalúa la pendiente en el punto donde estás y se
-avanza $h$ en esa dirección. Su error local es $O(h^2)$, pero al sumar muchos
+avanza un paso $h$ en esa dirección. Su error local es $O(h^2)$, pero al sumar muchos
 pasos el error del resultado es $O(h)$: por eso se dice que es de **primer
 orden**.
 
 Es el método que corre en un lazo de control porque cabe en una línea y usa un
-solo cálculo de la pendiente. Su precio es que hay que elegir el paso a mano: si
+solo cálculo de la pendiente. Su precio es que hay que elegir el tamaño del paso a mano: si $h$
 es grande, el resultado se va; si es chico, el lazo no alcanza a terminar.
 
 **Lo que se te pide**: escribir un solo paso. La función recibe la pendiente, el
@@ -1421,48 +1425,56 @@ CATALOGO_03 = """
 ## 4.1 · Lo que no se programa, pero sí se elige
 
 Ya tienes un paso de Euler. Los demás métodos del capítulo 25 y los integradores
-de la librería no se escriben a mano: se configuran. Lo que hay que saber es cuál
-pedir y qué cuesta cada uno.
+de la librería no se escriben a mano para producción: se configuran. Lo que hay
+que saber es cuál pedir y qué costo computacional tiene cada uno.
 
 - **Heun** (ecuaciones 25.15 y 25.16). Predictor con Euler y corrección con el
-  promedio de pendientes. Dos evaluaciones por paso, error de segundo orden.
-- **Punto medio** (ecuación 25.27). Sondea en el centro del intervalo en vez del
-  final. Igual orden que Heun, una evaluación menos de corrección.
-- **RK4** (ecuación 25.40). Cuatro sondeos y error de cuarto orden. Es el
-  equilibrio entre trabajo y precisión para sistemas no rígidos.
-- **Los integradores de la librería** eligen el paso solos, comparando el error
-  estimado con la tolerancia que se les da. Por eso hay que pasarles `rtol`.
+  promedio de pendientes en los extremos. Dos evaluaciones de $f$ por paso,
+  error global de segundo orden, $O(h^2)$.
+- **Punto medio** (ecuación 25.27). Sondea la pendiente en el centro del
+  intervalo ($t + h/2$) en vez del final. Igual orden que Heun ($O(h^2)$) y
+  mismo costo (dos evaluaciones de $f$), pero con distinto error de truncamiento.
+- **RK4** (ecuación 25.40). Cuatro sondeos por paso y error de cuarto orden,
+  $O(h^4)$. Es el equilibrio estándar entre trabajo y precisión para sistemas
+  no rígidos.
+- **Los integradores de la librería** eligen el tamaño de paso solos, comparando
+  el error estimado contra las tolerancias que se les dan (`rtol` para error
+  relativo y `atol` para error absoluto, indispensable cuando $y$ cruza por cero).
 - **El paso fijo es una decisión de ingeniería**, no un detalle: en un lazo de
-  control el paso lo impone el reloj del microcontrolador.
+  control embebido el paso lo impone el reloj del microcontrolador, no un
+  algoritmo adaptativo.
+"""
 
+TABLA_03 = """
 ## 4.2 · Cómo se llaman en Python y en MATLAB
 
-| Necesitas | Python | MATLAB |
+| Necesitas | Python (`scipy.integrate`) | MATLAB |
 |---|---|---|
-| Un paso de Euler | `y + f(t, y) * h` | `y + f(t,y)*h` |
-| Un paso de Heun | a mano, con dos evaluaciones | a mano |
-| Un paso de RK4 | a mano, con cuatro evaluaciones | a mano |
+| Un paso de Euler | `y + f(t, y) * h` | `y + f(t, y) * h` |
+| Un paso de Heun | a mano, con dos evaluaciones | a mano, con dos evaluaciones |
+| Un paso de RK4 | a mano, con cuatro evaluaciones | a mano, con cuatro evaluaciones |
 | Resolver el PVI completo | `solve_ivp(f, [t0, tf], [y0], method="RK45")` | `ode45(@f, [t0 tf], y0)` |
-| Controlar la tolerancia | `rtol=1e-6, atol=1e-9` | `odeset('RelTol', 1e-6)` |
-| Guardar la solución en instantes fijos | `t_eval=` | `odeset('Refine')` |
+| Controlar la tolerancia | `rtol=1e-6, atol=1e-9` | `odeset('RelTol', 1e-6, 'AbsTol', 1e-9)` |
+| Guardar la solución en instantes fijos | `t_eval=t_puntos` | `ode45(@f, t_puntos, y0)` |
 | Contar el trabajo | `sol.nfev` | `odeset('Stats', 'on')` |
-| Interfaz antigua | `scipy.integrate.odeint(f, y0, t)` | `ode45` |
+| Interfaz antigua (legado) | `odeint(f, y0, t_puntos)` | `ode45` |
 """
 
 EJEMPLOS_MD_03 = """
 ### 4.3 · Cada opción, con su documentación
 
-| Opción | Documentación | Qué recibe |
+| Opción | Documentación | Qué recibe / para qué sirve |
 |---|---|---|
-| `solve_ivp(f, [t0, tf], [y0])` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | la pendiente, el intervalo y el estado inicial |
-| `method="RK45"` | [SciPy: métodos de solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | el integrador por defecto: no rígido, paso adaptativo |
-| `method="RK23"` | lo mismo | menos orden, más evaluaciones |
-| `odeint(f, y0, t)` | [SciPy: odeint](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.odeint.html) | interfaz antigua, sin control del método |
-| `ode45(@f, [t0 tf], y0)` | [MATLAB: ode45](https://www.mathworks.com/help/matlab/ref/ode45.html) | el equivalente en MATLAB |
-| `odeset(...)` | [MATLAB: odeset](https://www.mathworks.com/help/matlab/ref/odeset.html) | tolerancias y estadísticas |
+| `solve_ivp(f, [t0, tf], [y0])` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | la función pendiente, el intervalo y el estado inicial |
+| `method="RK45"` | [SciPy: métodos de solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | el integrador por defecto: sistemas no rígidos, paso adaptativo |
+| `method="RK23"` | lo mismo | menor orden (2/3), útil si la tolerancia es holgada |
+| `method="Radau"` / `"BDF"` | lo mismo | métodos implícitos para sistemas **rígidos** (*stiff*) |
+| `odeint(f, y0, t_puntos)` | [SciPy: odeint](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.odeint.html) | interfaz antigua (nota: pide `f(y, t)` con argumentos invertidos) |
+| `ode45(@f, [t0 tf], y0)` | [MATLAB: ode45](https://www.mathworks.com/help/matlab/ref/ode45.html) | el equivalente directo en MATLAB (`ode15s` si es rígido) |
+| `odeset(...)` | [MATLAB: odeset](https://www.mathworks.com/help/matlab/ref/odeset.html) | configuración de tolerancias, eventos y estadísticas |
 
-La celda siguiente resuelve el **mismo** problema con un paso de Euler, con
-`solve_ivp` y con la solución exacta. Los valores son fijos: sirven para
+La celda siguiente resuelve el **mismo** problema con un paso fijo de Euler,
+con `solve_ivp` y con la solución exacta. Los valores son fijos: sirven para
 comprobar que entendiste la llamada, no para tu caso.
 """
 
@@ -1531,8 +1543,9 @@ uno. Elige tú.
 
 <details><summary>Pista 1 · por dónde empezar</summary>
 
-Introduce la velocidad como segunda incógnita. El estado pasa a ser `[x, v]` y
-la aceleración se despeja de la ecuación del sistema.
+El sistema ya viene resuelto en el enunciado: `dx_dt` y `dv_dt` se copian de
+ahí, en el mismo orden en que el vector de estado los recibe. Si el orden se
+invierte, la simulación se cae.
 
 </details>
 
@@ -1545,8 +1558,10 @@ de un diccionario con la clave `"x_max"`.
 
 <details><summary>Pista 3 · qué propiedad del problema mirar</summary>
 
-`solve_ivp` devuelve `sol.t` y `sol.y`: una fila por incógnita. La posición es la
-fila 0. Si eliges Euler, el paso está en el enunciado y el bucle lo escribes tú.
+`solve_ivp` recibe la función, el intervalo, el estado inicial y el método. Si no
+le pasas `t_eval`, guarda solo los instantes que él eligió: para dibujar hace
+falta pedirlos, y para el máximo absoluto alcanza pedir una malla densa o usar
+`dense_output=True`.
 
 </details>
 """
@@ -1554,8 +1569,10 @@ fila 0. Si eliges Euler, el paso está en el enunciado y el bucle lo escribes t�
 ESQUELETO_03 = """
 ### 5.1.1 · Tu solución
 
-Completa los huecos. La ecuación del sistema y el vector de estado ya están
-escritos; lo que falta es tu integración.
+El esqueleto trae el nombre del sistema, el vector de estado y el paso donde se
+reporta el resultado. Te faltan tres huecos: las dos derivadas del vector de
+estado —que salen de la sección de espacio de estados del enunciado— y la
+llamada al integrador. Usa `DATOS`, que ya tiene tus parámetros.
 """
 
 CODIGO_CASO_03 = '''
@@ -1568,12 +1585,14 @@ m, c, k, F = DATOS["m"], DATOS["c"], DATOS["k"], DATOS["F"]
 
 
 def sistema(t, estado):
-    """Derivadas del sistema: [velocidad, aceleración]."""
+    """Derivadas del vector de estado: [dx/dt, dv/dt]."""
     x, v = estado
-    return [v, (F - c * v - k * x) / m]
+    dx_dt = ____
+    dv_dt = ____
+    return [dx_dt, dv_dt]
 
 
-# Paso 1: resuelve el PVI con el integrador. El estado inicial es [0, 0].
+# Paso 1: resuelve el PVI de 0 a 3.0 s con el integrador. El estado inicial es [0, 0].
 solucion = ____
 
 # Paso 2: la posición es la fila 0 de solucion.y; reporta su máximo absoluto.
@@ -1612,6 +1631,7 @@ def cuaderno_03():
         _py(_entorno("u5_03_edo_un_paso")),
         _py(CUENTA),
         _md(_rellena(INTRO_03)),
+        _md(_rellena(SISTEMAS_03)),
         _py("""
 #@title 🧪 2.3 · Pregunta 1
 pregunta(1)
@@ -1660,6 +1680,7 @@ UN_PASO = laboratorio("euler_paso")
 pregunta(2)
 """),
         _md(_rellena(CATALOGO_03)),
+        _md(_rellena(TABLA_03)),
         _md(_rellena(EJEMPLOS_MD_03)),
         _py(EJEMPLOS_03),
         _py(CONFIGURA_03),
@@ -1684,10 +1705,1886 @@ pregunta(3)
     return cuaderno
 
 
+# ---------------------------------------------------------------------------
+# Cuaderno 04 · EDO multipaso y rigidez
+# ---------------------------------------------------------------------------
+
+TITULO_04 = """
+# 🔁 Cuaderno 04 · EDO multipaso y rigidez
+
+Este cuaderno **no se programa**: se decide. Los métodos multipaso y los
+integradores para sistemas rígidos ya están escritos y probados en cualquier
+librería; lo que hay que saber es cuál pedir y cuánto te va a costar.
+
+Al terminar vas a poder:
+
+1. Explicar por qué un multipaso gasta menos evaluaciones y por qué no desplazó
+   a los métodos de un paso.
+2. Reconocer un **sistema rígido** mirando sus dos escalas de tiempo.
+3. Elegir el integrador correcto para él y justificarlo con números.
+
+**Lo que se califica**: tres preguntas de 20 puntos y el caso de ingeniería de
+40. Los pesos los reparte `calificar()` al final.
+"""
+
+INTRO_04 = r"""
+## 2.1 · Por qué existen los multipaso
+
+Todos los métodos que viste hasta ahora son de **un paso**: para calcular el
+valor en $t_{i+1}$ miran solo lo que pasa entre $t_i$ y $t_{i+1}$. Euler evalúa
+la pendiente al inicio, Heun la evalúa al inicio y al final, RK4 la evalúa
+cuatro veces dentro del intervalo. Ninguno necesita acordarse de $t_{i-1}$.
+
+Un método **multipaso** hace lo contrario: se apoya en lo que ya calculó. Para
+avanzar hasta $t_{i+1}$ combina las pendientes de los últimos nodos:
+
+$$y_{i+1} = y_i + h\left(\beta_0 f_i + \beta_1 f_{i-1} + \beta_2 f_{i-2} + \cdots\right)$$
+
+Las pendientes de los nodos viejos ya están calculadas: no cuestan nada. Por eso
+un multipaso alcanza un orden alto con **una sola evaluación nueva por paso**,
+mientras RK4 necesita cuatro. El precio es que arrastra historia, y al empezar
+no la tiene.
+
+### Figura 26.6 · la idea del multipaso
+
+![Figura 26.6](@FIGURAS@fig26_6_multipaso.png)
+
+*Qué muestra*: tres paneles a), b) y c) de la misma curva, con los nodos ya
+conocidos marcados con un círculo y un punto marcado con × que hay que estimar.
+El rótulo "Interpolación" señala el nodo que se obtiene combinando a sus vecinos.
+
+*Qué concluye*: lo que cambia entre un método y otro es **cuántos nodos
+anteriores usa y con qué pesos los combina**. Con más nodos, el mismo tramo de
+curva se describe con más información y el error baja sin evaluar la función de
+nuevo.
+
+*Qué limitación tiene*: la figura no trae escala ni fórmula. Enseña cómo se
+elige la información, no cuánto se gana; eso se mide con números, y se mide más
+abajo.
+
+### El otro problema del capítulo: la rigidez
+
+Hay ecuaciones que no fallan por falta de orden sino por tener **dos ritmos
+dentro del mismo sistema**: una parte que cambia en microsegundos y otra que
+tarda segundos. Ahí el método explícito no puede dar pasos grandes aunque la
+solución se vea lenta, porque se inestabiliza. Eso es la rigidez, y es el tema
+de la sección 4.
+
+| Si el problema es… | Lo que decide |
+|---|---|
+| Suave y sin escalas muy distintas | el orden: RK4 o un integrador adaptativo |
+| Con muchas evaluaciones que evitar | el ahorro: multipaso |
+| Con dos ritmos muy distintos | la estabilidad: integrador implícito |
+"""
+
+MULTIPASO_MD_04 = r"""
+## 3.1 · Adams-Bashforth y Adams-Moulton
+
+La familia de **Adams-Bashforth** es explícita: el valor nuevo se calcula con
+las pendientes de los nodos anteriores. La de **Adams-Moulton** es implícita:
+usa también la pendiente del nodo que se está calculando.
+
+Con dos nodos, Adams-Bashforth (segundo orden) es:
+
+$$y_{i+1} = y_i + \frac{h}{2}\left(3f_i - f_{i-1}\right)$$
+
+Con cuatro nodos (cuarto orden, ecuación 26.44 del libro) es:
+
+$$y_{i+1} = y_i + \frac{h}{24}\left(55f_i - 59f_{i-1} + 37f_{i-2} - 9f_{i-3}\right)$$
+
+El corrector de Adams-Moulton de cuatro nodos (ecuación 26.45), que usa la
+pendiente nueva, es:
+
+$$y_{i+1} = y_i + \frac{h}{24}\left(9f_{i+1} + 19f_i - 5f_{i-1} + f_{i-2}\right)$$
+
+El corrector es implícito: $f_{i+1}$ depende de $y_{i+1}$, que es lo que se
+quiere calcular. La salida práctica es no iterar: se **predice** con
+Adams-Bashforth y se **corrige** una sola vez con Adams-Moulton usando la
+pendiente del valor predicho. Eso se llama predictor-corrector, cuesta dos
+evaluaciones nuevas por paso y gana un orden de precisión frente a Bashforth
+solo.
+
+**Lo que cuesta cada uno.** Todos usan el mismo $h$; la diferencia está en
+cuántas veces se evalúa la pendiente:
+
+| Método | Orden global | Evaluaciones nuevas por paso | Para arrancar |
+|---|---|---|---|
+| Euler | 1 | 1 | — |
+| Adams-Bashforth 2 nodos | 2 | 1 | 1 paso de otro método |
+| Adams-Bashforth 3 nodos | 3 | 1 | 2 pasos |
+| Adams-Bashforth 4 nodos | 4 | 1 | 3 pasos |
+| Adams-Bashforth 4 + corrector | 4 | 2 | 3 pasos |
+| RK4 | 4 | 4 | — |
+
+**El problema del arranque.** En $t_0$ solo hay un valor: la condición inicial.
+Un método de cuatro nodos necesita cuatro. Se resuelve sembrando los primeros
+pasos con un método de un paso (RK4 con el mismo $h$, que es lo habitual) y
+guardando las pendientes conforme se calculan. Ese arranque cuesta evaluaciones
+y, peor, obliga a volver a sembrar cada vez que el paso cambia: por eso los
+integradores adaptativos prefieren métodos de un paso, o cargan con la
+administración de la historia como hace `ode113` en MATLAB.
+"""
+
+TABLA_04 = """
+## 3.2 · Cómo se llaman en Python y en MATLAB
+
+| Necesitas | Python (`scipy.integrate`) | MATLAB |
+|---|---|---|
+| Un paso de Adams-Bashforth | a mano: las pendientes guardadas en un arreglo y los coeficientes de arriba | igual |
+| Un paso de predictor-corrector | a mano: predecir, evaluar y corregir una vez | igual |
+| Un multipaso ya hecho, de orden y paso variables | no hay nombre propio: `solve_ivp(method="BDF")` es multipaso, pero implícito | `ode113` (Adams-Bashforth-Moulton) |
+| Un integrador adaptativo de un paso | `solve_ivp(method="RK45")` | `ode45` |
+| Contar el trabajo | `sol.nfev` | `odeset('Stats', 'on')` |
+
+En Python no existe un Adams-Bashforth listo para usar, y no es un descuido: los
+integradores serios que se usan en la práctica son adaptativos, y ahí el
+multipaso explícito pierde contra un Runge-Kutta con control de paso. Escribirlo
+a mano sirve para entender el ahorro; para entregar un resultado, se usa el
+solver.
+"""
+
+EJEMPLOS_MD_04 = """
+### 3.3 · Cada opción, con su documentación
+
+| Opción | Documentación | Qué recibe |
+|---|---|---|
+| `solve_ivp(..., method="BDF")` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | un multipaso implícito de orden variable: para sistemas rígidos |
+| `solve_ivp(..., method="LSODA")` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | cambia solo entre Adams (no rígido) y BDF (rígido) |
+| `solve_ivp(..., method="Radau")` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | Runge-Kutta implícito de orden 5: caro por paso, muy estable |
+| `sol.nfev` | [SciPy: clase OdeResult](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | cuántas veces se evaluó la pendiente: la factura |
+| `ode113(@f, [t0 tf], y0)` | [MATLAB: ode113](https://www.mathworks.com/help/matlab/ref/ode113.html) | el multipaso de orden variable de MATLAB |
+| `odeset(...)` | [MATLAB: odeset](https://www.mathworks.com/help/matlab/ref/odeset.html) | tolerancias, estadísticas y eventos |
+
+La celda siguiente hace la cuenta con valores fijos: el mismo problema que el
+laboratorio, resuelto con un paso de $h = 0.5$, para que veas de dónde salen los
+coeficientes y cuánto se ahorra. Los valores son fijos a propósito; no son tu
+caso.
+"""
+
+EJEMPLOS_04 = r'''
+#@title 📋 3.3 · La cuenta con valores fijos
+import numpy as np
+
+
+def f(t, y):
+    return 4.0 * np.exp(0.8 * t) - 0.5 * y
+
+
+def exacta(t):
+    return (4.0 / 1.3) * (np.exp(0.8 * t) - np.exp(-0.5 * t)) + 2.0 * np.exp(-0.5 * t)
+
+
+H = 0.5
+T_FINAL = 4.0
+N = int(round(T_FINAL / H))
+t = np.linspace(0.0, T_FINAL, N + 1)
+
+# --- Arranque con RK4: guarda en p[] la pendiente de cada nodo ya conocido ----
+y = np.zeros(N + 1)
+y[0] = 2.0
+p = np.zeros(N + 1)
+for i in range(3):
+    k1 = f(t[i], y[i])
+    k2 = f(t[i] + H / 2, y[i] + k1 * H / 2)
+    k3 = f(t[i] + H / 2, y[i] + k2 * H / 2)
+    k4 = f(t[i] + H, y[i] + k3 * H)
+    y[i + 1] = y[i] + (k1 + 2 * k2 + 2 * k3 + k4) * H / 6
+    p[i] = k1
+p[3] = f(t[3], y[3])                 # el nodo que falta, una evaluación
+
+print("Nodos del arranque (t, y, pendiente):")
+for i in range(4):
+    print(f"  t = {t[i]:.1f}   y = {y[i]:9.5f}   f = {p[i]:9.5f}")
+
+# --- Un paso de Adams-Bashforth de 4 nodos, con los números a la vista -------
+paso = H * (55 * p[3] - 59 * p[2] + 37 * p[1] - 9 * p[0]) / 24
+print()
+print("Un paso de AB4 desde t = 1.5 hasta t = 2.0:")
+print(f"  h*(55*f3 - 59*f2 + 37*f1 - 9*f0)/24 = {paso:.5f}")
+print(f"  y(2.0) estimada = {y[3]:.5f} + {paso:.5f} = {y[3] + paso:.5f}")
+print(f"  y(2.0) exacta   = {exacta(2.0):.5f}")
+
+# --- El intervalo completo con AB2 y con AB4 --------------------------------
+for nodos in (2, 4):
+    yb = np.zeros(N + 1)
+    yb[0] = 2.0
+    pb = np.zeros(N + 1)
+    arranque = nodos - 1
+    for i in range(arranque):
+        k1 = f(t[i], yb[i])
+        k2 = f(t[i] + H / 2, yb[i] + k1 * H / 2)
+        k3 = f(t[i] + H / 2, yb[i] + k2 * H / 2)
+        k4 = f(t[i] + H, yb[i] + k3 * H)
+        yb[i + 1] = yb[i] + (k1 + 2 * k2 + 2 * k3 + k4) * H / 6
+        pb[i] = k1
+    pb[arranque] = f(t[arranque], yb[arranque])
+    for i in range(arranque, N):
+        if nodos == 2:
+            yb[i + 1] = yb[i] + H * (3 * pb[i] - pb[i - 1]) / 2
+        else:
+            yb[i + 1] = yb[i] + H * (55 * pb[i] - 59 * pb[i - 1]
+                                     + 37 * pb[i - 2] - 9 * pb[i - 3]) / 24
+        pb[i + 1] = f(t[i + 1], yb[i + 1])
+    print(f"AB{nodos}: y(4) = {yb[-1]:9.5f}   error = {abs(yb[-1] - exacta(T_FINAL)):.3e}")
+
+print(f"exacta: y(4) = {exacta(T_FINAL):9.5f}")
+
+CUENTA_FIJA = {"y_2_0": float(y[3] + paso), "exacta_2_0": float(exacta(2.0))}
+'''
+
+CONFIGURA_04 = '''
+#@title 📊 3.4 · Laboratorio de multipaso
+# Cambia el paso y el extremo del intervalo y vuelve a ejecutar: cada método
+# divide su error al partir el paso, y el panel 3 se mueve.
+PASO = 0.5
+EXTREMO = 4.0
+MULTIPASO = laboratorio("multipaso", {"h": PASO, "b": EXTREMO})
+'''
+
+OBSERVA_04 = """
+### 3.4 · Qué observar en el laboratorio de multipaso
+
+1. **Panel 1.** Con el mismo paso, todas las curvas se pegan; la de Euler es la
+   que se separa. Para ver diferencias entre AB4, AB4 más corrector y RK4 hay que
+   ampliar.
+2. **Panel 2.** El error a lo largo del tiempo. Euler abre la brecha en los
+   primeros pasos y no la cierra. En los multipaso mira el arranque: los primeros
+   nodos los pone RK4, y ahí todavía no hay ningún ahorro.
+3. **Panel 3.** Cada punto es una corrida con otro paso, y el eje horizontal es
+   lo que costó. Euler queda fuera de la nube: barato por paso e inútil. Heun y
+   AB2 quedan parejos entre sí. AB4, AB4 más corrector y RK4 forman la frontera
+   de los métodos de orden 4, y entre esos tres la diferencia de error es de un
+   factor pequeño.
+
+> **La lectura de ingeniería.** El multipaso es más barato **por paso**, no más
+> exacto a igual paso: compra orden con pendientes que ya estaban calculadas. Su
+> precio es el arranque (los primeros nodos se pagan con un método de un paso) y
+> no poder cambiar el paso sin volver a sembrar. Por eso los integradores
+> adaptativos siguen prefiriendo un método de un paso, y el multipaso se queda
+> donde el paso es fijo y evaluar la pendiente es caro.
+"""
+
+RIGIDEZ_MD_04 = r"""
+## 4.1 · Rigidez: dos ritmos muy distintos en el mismo sistema
+
+Un motor de corriente directa combina dos dinámicas que ocurren a velocidades completamente distintas. La parte eléctrica responde en **milisegundos** porque la inductancia es muy pequeña; la parte mecánica tarda **segundos** porque la inercia del rotor es grande. Sus tiempos característicos de respuesta (constantes de tiempo) son:
+
+$$\tau_e = \frac{L}{R}, \qquad \tau_m = \frac{J}{b}$$
+
+Cuando $\tau_m$ es miles de veces mayor que $\tau_e$, el sistema es **rígido** (*stiff*). En la gráfica, la solución tiene un cambio brusco al principio (el arranque eléctrico) y luego evoluciona muy lento (la aceleración mecánica). El problema es que cualquier método explícito (Euler, RK4) está obligado a avanzar al ritmo del fenómeno más rápido, incluso cuando ese transitorio ya terminó y la curva parece plana.
+"""
+
+RIGIDEZ_FIGURA_MD_04 = r"""
+### Figura 26.1 · la rigidez no necesita un sistema
+
+El caso más simple es una sola ecuación (26.1 del libro). El término rápido y el lento están en la misma fórmula:
+
+$$\frac{\mathrm{d}y}{\mathrm{d}t} = -1000\,y + 3000 - 2000\,e^{-t}$$
+
+Con $y(0) = 0$, su solución analítica (26.2) es:
+
+$$y = 3 - 0.998\,e^{-1000t} - 2.002\,e^{-t}$$
+
+![Figura 26.1](@FIGURAS@fig26_1_edo_rigida.png)
+
+*Qué muestra*: una curva que parece arrancar en $y = 1$ y subir despacio hasta 3. El recuadro amplía los primeros $0.02$ s: ahí se ve el salto de 0 a 1, que ocurre en menos de $0.005$ s.
+
+*Qué concluye*: hay dos exponenciales con ritmos separados por mil veces, $e^{-1000t}$ y $e^{-t}$. La rápida se agota en la primera milésima de segundo y de ahí en adelante manda la lenta. Esa convivencia es la rigidez, y es la razón de que la gráfica completa necesite un recuadro para que el transitorio se note.
+
+*Qué limitación tiene*: a simple vista la curva parece suave y sin sorpresas, así que la figura por sí sola no advierte que el paso está limitado.
+"""
+
+RIGIDEZ_PASO_MD_04 = r"""
+### Por qué el paso no lo pone la precisión, sino la estabilidad
+
+Para que el método de Euler no pierda el control en un sistema cuya dinámica más rápida tiene constante de tiempo $\tau_{\text{mín}}$, el tamaño de paso debe cumplir:
+
+$$h < 2\,\tau_{\text{mín}}$$
+
+*(En teoría de sistemas dinámicos esto se escribe $h < 2/|\lambda_{\max}|$, donde $|\lambda_{\max}| \approx 1/\tau_{\text{mín}}$ es la rapidez del modo más veloz).*
+
+Veamos qué pasa con números reales. Si la parte eléctrica del motor tiene $\tau_e = 0.1\text{ ms}$ ($10^{-4}\text{ s}$), la condición exige $h < 2 \times 10^{-4}\text{ s}$. Si tú eliges un paso aparentemente razonable como $h = 10^{-3}\text{ s}$ ($1\text{ ms}$):
+
+1. En cada paso, el método da un salto tan grande que **se pasa de largo** del equilibrio eléctrico hacia el lado contrario.
+2. En el siguiente paso, la pendiente intenta corregir ese exceso dando un salto **todavía más grande** en sentido opuesto.
+3. El resultado no es una curva "poco exacta": los valores oscilan cambiando de signo y creciendo exponencialmente ($y_1 = -9$, $y_2 = +81$, $y_3 = -729\dots$) hasta que en unas cuantas iteraciones desbordan la memoria (`inf` o `NaN`). En ingeniería numérica se dice que la solución **explota** (inestabilidad numérica).
+
+Esa es la esencia de la rigidez: **el paso deja de ser una decisión de precisión y se vuelve una barrera de supervivencia numérica**. Los métodos implícitos —como `BDF`, `Radau` o `LSODA` en SciPy— resuelven una ecuación en cada paso mirando hacia adelante, lo que amortigua esas oscilaciones y les permite dar pasos grandes sin explotar en cuanto la curva se vuelve suave.
+"""
+
+EJEMPLO_26_1_MD_04 = """
+### 4.1.1 · El mismo problema, con números
+
+Con la EDO de la figura 26.1 se ve completo. En el método de Euler explícito el
+error del paso se multiplica cada vez por el factor $1 - 1000h$:
+
+$$1 - 1000h$$
+
+Si ese factor está entre $-1$ y $1$, el error se apaga. Con $h = 0.0005$ s vale
+$0.5$ y la solución sigue a la exacta. Con $h = 0.0015$ s vale $-0.5$: se apaga,
+pero **cambiando de signo en cada paso**, y eso es la oscilación de la figura.
+Con $h = 0.0025$ s vale $-1.5$: su valor absoluto ya pasa de uno, así que el
+error crece en cada iteración y la solución se va. El límite de estabilidad es
+$h = 2/1000$.
+
+Euler implícito, con un paso más de treinta veces mayor, no oscila y acierta
+hasta el cuarto decimal.
+
+La celda siguiente hace la cuenta. Las dos gráficas que vienen después son los
+incisos a) y b) de la figura 26.2 del libro, con ese mismo ejemplo.
+"""
+
+EJEMPLO_26_1_04 = r'''
+#@title 📋 4.1.1 · Euler explícito contra implícito
+import numpy as np
+
+
+def f(t, y):
+    return -1000.0 * y + 3000.0 - 2000.0 * np.exp(-t)
+
+
+def exacta(t):
+    return 3.0 - 0.998 * np.exp(-1000.0 * t) - 2.002 * np.exp(-t)
+
+
+def explicito(h, t_final):
+    """Euler explícito: y_{i+1} = y_i + f(t_i, y_i) h."""
+    pasos = int(round(t_final / h))
+    y, peor = 0.0, 0.0
+    for i in range(pasos):
+        y = y + f(i * h, y) * h
+        peor = max(peor, abs(y))
+    return y, peor
+
+
+def implicito(h, t_final):
+    """Euler implícito: se despeja y_{i+1} de la ecuación del paso."""
+    pasos = int(round(t_final / h))
+    y = 0.0
+    for i in range(pasos):
+        t_siguiente = (i + 1) * h
+        y = (y + 3000.0 * h - 2000.0 * h * np.exp(-t_siguiente)) / (1.0 + 1000.0 * h)
+    return y
+
+
+print("Euler explícito, de 0 a 0.006 s:")
+for paso in (0.0005, 0.0015, 0.0025):
+    y_final, peor = explicito(paso, 0.006)
+    print(f"  h = {paso:<7} y(0.006) = {y_final:9.4f}   máximo |y| = {peor:8.4f}"
+          f"   1 - 1000h = {1 - 1000 * paso:+.2f}")
+
+print()
+print("Euler implícito, de 0 a 0.4 s, con h = 0.05:")
+print(f"  y(0.4) = {implicito(0.05, 0.4):.4f}   exacta = {exacta(0.4):.4f}")
+
+EXPLICITO_CONTRA_IMPLICITO = {
+    "explicito_h_0.0005": explicito(0.0005, 0.006)[0],
+    "explicito_h_0.0015": explicito(0.0015, 0.006)[0],
+    "implicito_h_0.05": implicito(0.05, 0.4),
+    "exacta_h_0.05": float(exacta(0.4)),
+}
+'''
+
+FIGURAS_26_2_MD_04 = """
+### Figura 26.2 · el mismo ejemplo con Euler explícito e implícito
+
+![Figura 26.2a: Euler explícito](@FIGURAS@fig26_2a_euler_explicito.png)
+
+*Qué muestra*: la solución exacta y Euler explícito con dos pasos, entre $t = 0$ y $0.006$ s. Con $h = 0.0005$ la curva numérica se pega a la exacta. Con $h = 0.0015$ el primer paso salta a 1.5, el segundo cae a 0.75, el tercero sube a 1.13: la solución oscila alrededor del valor correcto en vez de acercarse a él.
+
+*Qué concluye*: un paso apenas tres veces mayor cambia el comportamiento de la solución, y el intervalo es de seis milésimas de segundo. El límite de estabilidad es $h < 2/1000 = 0.002$ s, y el paso que da precisión es todavía más chico: la parte rápida, aunque dura nada, impone el paso de todo el cálculo.
+
+*Qué limitación tiene*: sólo cubre los primeros 6 ms. No deja ver que el resto de la solución es lento y fácil de integrar con cualquier paso.
+
+![Figura 26.2b: Euler implícito](@FIGURAS@fig26_2b_euler_implicito.png)
+
+*Qué muestra*: la misma EDO con Euler implícito y $h = 0.05$ s, hasta $t = 0.4$ s. La poligonal numérica se encima con la exacta en todo el intervalo: arranca en 0, salta a 1.076 en el primer paso y de ahí sigue el crecimiento lento de la curva.
+
+*Qué concluye*: con un paso más de treinta veces mayor que el que hacía oscilar al explícito, el implícito acierta. Al mirar hacia adelante, el método amortigua justo lo que al explícito lo hacía explotar, y la estabilidad deja de depender del tamaño del paso.
+
+*Qué limitación tiene*: cada paso cuesta resolver una ecuación (aquí un despeje; en un sistema, un sistema de ecuaciones), y el método es sólo de primer orden: se gana estabilidad, no precisión. Las líneas de la gráfica son pocas por eso: un punto cada $0.05$ s.
+"""
+
+RIGIDEZ_EJEMPLO_MD_04 = """
+### 4.1.2 · El diagnóstico, con números
+
+La celda siguiente arma la matriz del motor, saca sus dos autovalores y decide.
+No resuelve nada: solo mira el problema. Es el paso que se hace **antes** de
+elegir el integrador.
+"""
+
+EJEMPLO_RIGIDEZ_04 = r'''
+#@title 🩺 4.1.2 · El diagnóstico del motor
+import numpy as np
+
+# Datos del motor del laboratorio (los tuyos vienen en la celda del caso).
+R, L, Ke, Kt = 2.0, 2.0e-4, 0.05, 0.05
+J, b = 1.0e-3, 1.0e-3
+
+# El sistema, en forma matricial: d[x]/dt = A x + c
+A = np.array([[-R / L, -Ke / L],
+              [Kt / J, -b / J]])
+autovalores = np.linalg.eigvals(A)
+
+tau_e = L / R
+tau_m = J / b
+razon = abs(autovalores.real.max()) / abs(autovalores.real.min())
+
+print(f"tau electrica  L/R = {tau_e:.3e} s")
+print(f"tau mecanica   J/b = {tau_m:.3e} s")
+print(f"autovalores         = {np.round(autovalores.real, 4)}")
+print(f"cociente |lambda_max| / |lambda_min| = {razon:,.0f}")
+print(f"paso maximo de Euler 2/|lambda_max|  = {2 / abs(autovalores.real.max()):.3e} s")
+print()
+print("Cociente mayor que 1000 -> sistema RIGIDO: pide un integrador implicito.")
+DIAGNOSTICO = {"tau_electrica": tau_e, "tau_mecanica": tau_m, "razon": float(razon)}
+'''
+
+TABLA_RIGIDEZ_04 = """
+## 4.2 · Cómo se llaman en Python y en MATLAB
+
+| Necesitas | Python (`scipy.integrate`) | MATLAB |
+|---|---|---|
+| Rígido, el estándar | `solve_ivp(..., method="BDF")` | `ode15s` |
+| Rígido, muy estable | `solve_ivp(..., method="Radau")` | `ode23s` |
+| Que elija solo | `solve_ivp(..., method="LSODA")` | `ode15s` ya lo hace |
+| No rígido | `solve_ivp(..., method="RK45")` | `ode45` |
+| Interfaz antigua | `odeint(...)` usa LSODA por dentro | — |
+
+El nombre `LSODA` viene de *Livermore Solver for Ordinary Differential Equations
+with Automatic method switching*: es el único de la lista que decide en cada
+paso si el problema se comporta como no rígido (usa Adams) o como rígido (usa
+BDF). Por eso es el que se pide cuando no se sabe de antemano.
+"""
+
+EJEMPLOS_RIGIDEZ_MD_04 = """
+### 4.3 · Cada opción, con su documentación
+
+| Opción | Documentación | Qué recibe |
+|---|---|---|
+| `method="BDF"` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | multipaso implícito de orden variable: la opción por omisión para rígidos |
+| `method="Radau"` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | Runge-Kutta implícito: más estable, más caro por paso |
+| `method="LSODA"` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | cambia de familia solo, según lo que encuentre |
+| `rtol` y `atol` | [SciPy: solve_ivp](https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html) | el error que toleras; en un rígido, bajarlos casi no cuesta |
+| `ode15s` | [MATLAB: ode15s](https://www.mathworks.com/help/matlab/ref/ode15s.html) | el rígido de MATLAB |
+| `odeset('Stats','on')` | [MATLAB: odeset](https://www.mathworks.com/help/matlab/ref/odeset.html) | cuenta pasos y evaluaciones como `sol.nfev` |
+
+La celda siguiente resuelve un motor rígido con los cuatro integradores y cuenta
+lo que costó cada uno. Los datos son fijos; los tuyos vienen en el caso.
+"""
+
+EJEMPLOS_RIGIDEZ_04 = r'''
+#@title 🧰 4.3 · El mismo motor con cuatro integradores
+import numpy as np
+from scipy.integrate import solve_ivp
+
+
+def motor(t, estado):
+    """Derivadas de un motor de CD: [di/dt, domega/dt]."""
+    i, omega = estado
+    return [(12.0 - 2.0 * i - 0.05 * omega) / 2.0e-4,
+            (0.05 * i - 1.0e-3 * omega - 0.01) / 1.0e-3]
+
+
+print("El mismo problema, cuatro maneras de resolverlo:")
+print(f"{'metodo':7s} {'omega(0.5)':>12s} {'nfev':>7s} {'pasos':>7s}")
+filas = {}
+for metodo in ("RK45", "BDF", "Radau", "LSODA"):
+    filas[metodo] = solve_ivp(motor, [0.0, 0.5], [0.0, 0.0], method=metodo)
+    print(f"{metodo:7s} {filas[metodo].y[1][-1]:12.4f} "
+          f"{filas[metodo].nfev:7d} {filas[metodo].t.size:7d}")
+
+print()
+print("RK45 llega al mismo numero, pero con dos ordenes de magnitud mas trabajo.")
+
+COMPARACION_RIGIDA = {"evaluaciones": {metodo: int(filas[metodo].nfev) for metodo in filas}}
+'''
+
+CONFIGURA_RIGIDEZ_04 = '''
+#@title 📊 4.4 · Laboratorio de rigidez
+# Cambia el extremo del intervalo y vuelve a ejecutar: la escala rapida sigue
+# igual de rapida y el costo de RK45 no baja.
+T_FINAL = 0.5
+RIGIDEZ = laboratorio("rigidez", {"t_final": T_FINAL})
+'''
+
+OBSERVA_RIGIDEZ_04 = """
+### 4.4 · Qué observar en el laboratorio de rigidez
+
+1. **Panel 1.** La corriente en los primeros milisegundos: sube de golpe por la
+   inductancia y se acomoda en la constante eléctrica, marcada con la línea
+   punteada. Esa es la escala rápida.
+2. **Panel 2.** La velocidad hasta el final del intervalo. Las cuatro curvas se
+   encima: todos los métodos llegan al mismo número. La diferencia no está en el
+   resultado, está en el costo.
+3. **Panel 3.** Las evaluaciones. RK45 hace más de diez mil para dar la misma
+   respuesta que BDF consigue con un centenar: el paso lo está imponiendo la
+   parte eléctrica, no la precisión que se le pidió.
+
+> **La decisión.** Un sistema con dos ritmos distintos no se resuelve bajando la
+> tolerancia ni afinando el método explícito: se cambia de familia. El implícito
+> resuelve en cada paso una ecuación (cuesta más por paso), y a cambio puede dar
+> pasos cien veces más grandes.
+"""
+
+CASO_04 = """
+## 5.1 · Caso de ingeniería: el motor de corriente directa
+
+Un motor de CD arranca con un escalón de tensión. Tiene dos ecuaciones acopladas
+—corriente y velocidad— y dos constantes de tiempo muy distintas. Ejecuta la
+celda siguiente: te da **tus** parámetros, tus dos escalas de tiempo y la lista
+de métodos admitidos con lo que vale cada uno. Elige tú.
+
+<details><summary>Pista 1 · por dónde empezar</summary>
+
+El vector de estado es `[i, omega]`. Las dos derivadas ya vienen despejadas en el
+enunciado: cópialas tal cual, en ese orden. Si las inviertes, la simulación se
+cae.
+
+</details>
+
+<details><summary>Pista 2 · qué forma tiene la respuesta</summary>
+
+Dos números en un diccionario: `"omega_final"` (rad/s, la velocidad al final del
+intervalo) y `"i_max"` (A, el pico de corriente del arranque).
+
+</details>
+
+<details><summary>Pista 3 · qué propiedad del problema mirar</summary>
+
+El pico de corriente dura menos de un milisegundo. Si le pides al integrador
+pocos instantes, se lo salta: pide una malla fina con `t_eval` (miles de
+puntos) o usa `dense_output=True`. Y elige el método pensando en las dos
+constantes de tiempo que te dieron, no en la precisión.
+
+</details>
+"""
+
+ESQUELETO_04 = """
+### 5.1.1 · Tu solución
+
+El esqueleto trae el nombre de la función, el vector de estado y el paso donde
+se reporta el resultado. Te faltan la malla de instantes, las dos derivadas del
+vector de estado —que salen del enunciado— y la llamada al integrador con el
+método que elegiste.
+"""
+
+CODIGO_CASO_04 = '''
+#@title 🛠️ 5.1.1 · Solución del caso
+import numpy as np
+from scipy.integrate import solve_ivp
+
+DATOS = CASO["datos"]
+R, L, Ke, Kt = DATOS["R"], DATOS["L"], DATOS["Ke"], DATOS["Kt"]
+J, b, V, TL = DATOS["J"], DATOS["b"], DATOS["V"], DATOS["TL"]
+
+
+def motor(t, estado):
+    """Derivadas del motor: [di/dt, domega/dt]."""
+    i, omega = estado
+    di_dt = ____
+    domega_dt = ____
+    return [di_dt, domega_dt]
+
+
+# Paso 1: los instantes donde quieres la solución. El pico de corriente vive en
+# el primer milisegundo: con pocos puntos te lo pierdes.
+MALLA = np.linspace(0.0, DATOS["t_final"], 5000)
+
+# Paso 2: resuelve con el método que elegiste.
+solucion = ____
+
+# Paso 3: lee los dos números que te piden.
+omega_final = ____
+i_max = ____
+
+print(f"Velocidad final: {omega_final:.4f} rad/s")
+print(f"Corriente máxima: {i_max:.4f} A")
+print(f"Evaluaciones:    {solucion.nfev}")
+'''
+
+REVISA_04 = '''
+#@title ✅ 5.1.2 · Revisar el caso
+# Declara el método que usaste y entrega tus números.
+VEREDICTO = caso_revisar(metodo="LSODA",
+                         resultados={"omega_final": omega_final, "i_max": i_max})
+'''
+
+CIERRE_MD_04 = """
+## 6 · Cierre
+
+`calificar()` suma tus tres preguntas y el caso, y normaliza a 100. El resultado
+queda en `NOTA` y `TOPE`, por si quieres consultarlo después.
+
+`enviar()` manda el resultado al backend del curso y `consultar_calificacion()`
+te dice lo que quedó guardado. Sin conexión, `enviar()` avisa y no falla.
+
+Este cuaderno era el de decidir. Si te quedó duda de qué pedir en cada caso, la
+[guía de EDO multipaso y rigidez](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/catalogo_04_edo_multipaso.md)
+tiene la tabla de decisión y los nombres en Python y en MATLAB.
+"""
+
+
+def cuaderno_04():
+    """Arma el cuaderno U5_04 completo."""
+    cuaderno = _nuevo("EDO multipaso y rigidez")
+    celdas = [
+        _md(_rellena(TITULO_04)),
+        _py(_entorno("u5_04_edo_multipaso")),
+        _py(CUENTA),
+        _md(_rellena(INTRO_04)),
+        _py("""
+#@title 🧪 2.2 · Pregunta 1
+pregunta(1)
+"""),
+        _md(_rellena(MULTIPASO_MD_04)),
+        _md(_rellena(TABLA_04)),
+        _md(_rellena(EJEMPLOS_MD_04)),
+        _py(EJEMPLOS_04),
+        _py(CONFIGURA_04),
+        _md(OBSERVA_04),
+        _py("""
+#@title 🧪 3.5 · Pregunta 2
+pregunta(2)
+"""),
+        _md(_rellena(RIGIDEZ_MD_04)),
+        _md(_rellena(RIGIDEZ_FIGURA_MD_04)),
+        _md(_rellena(RIGIDEZ_PASO_MD_04)),
+        _md(EJEMPLO_26_1_MD_04),
+        _py(EJEMPLO_26_1_04),
+        _md(_rellena(FIGURAS_26_2_MD_04)),
+        _md(RIGIDEZ_EJEMPLO_MD_04),
+        _py(EJEMPLO_RIGIDEZ_04),
+        _md(_rellena(TABLA_RIGIDEZ_04)),
+        _md(_rellena(EJEMPLOS_RIGIDEZ_MD_04)),
+        _py(EJEMPLOS_RIGIDEZ_04),
+        _py(CONFIGURA_RIGIDEZ_04),
+        _md(OBSERVA_RIGIDEZ_04),
+        _md(CASO_04),
+        _py("""
+#@title 🏭 5.1 · Tus datos y los métodos admitidos
+CASO = caso()
+"""),
+        _md(ESQUELETO_04),
+        _py(CODIGO_CASO_04),
+        _py(REVISA_04),
+        _py("""
+#@title 🧪 5.1.3 · Pregunta 3
+pregunta(3)
+"""),
+        _md(_rellena(CIERRE_MD_04)),
+    ]
+    celdas.extend(_preguntas_del_cierre())
+    cuaderno["cells"] = celdas
+    marcar(cuaderno)
+    return cuaderno
+
+
+# ---------------------------------------------------------------------------
+# Cuaderno 05 · Proyecto integrador
+# ---------------------------------------------------------------------------
+
+ENTORNO_LIBRE = '''
+#@title ⚙️ 1.1 · Entorno — ejecuta esta celda primero
+# ---------------------------------------------------------------------------
+# No hay nada que editar. En Google Colab deja el material del curso en tu
+# Drive (te pedirá permiso del Drive una vez); en local usa el del repositorio.
+# Este cuaderno NO califica nada: no pide cuenta ni manda resultados.
+# ---------------------------------------------------------------------------
+import os
+import sys
+import urllib.request
+from pathlib import Path
+
+CARPETA_MATERIAL = "CursoMN/material"
+ORIGEN = "https://raw.githubusercontent.com/@REPO@/main"
+ARCHIVOS = @ARCHIVOS@
+
+try:
+    import google.colab  # noqa: F401
+    EN_COLAB = True
+except ImportError:
+    EN_COLAB = False
+
+
+def _raiz_local():
+    """Sube desde la carpeta del cuaderno hasta encontrar lib/robomat.py."""
+    candidatas = []
+    nb = globals().get("__vsc_ipynb_file__")
+    if nb:
+        candidatas.append(os.path.dirname(os.path.abspath(nb)))
+    candidatas.append(os.getcwd())
+    for base in candidatas:
+        carpeta = Path(base)
+        for _ in range(7):
+            if (carpeta / "lib" / "robomat.py").exists():
+                return carpeta
+            carpeta = carpeta.parent
+    return None
+
+
+if EN_COLAB:
+    from google.colab import drive
+    drive.mount("/content/drive")
+    RAIZ = Path("/content/drive/MyDrive") / CARPETA_MATERIAL
+    for relativa in ARCHIVOS:
+        destino = RAIZ / relativa
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(f"{ORIGEN}/{relativa}", timeout=60) as respuesta:
+            destino.write_bytes(respuesta.read())
+else:
+    RAIZ = _raiz_local()
+
+if RAIZ is None:
+    raise RuntimeError("No encuentro el material del curso: abre el cuaderno desde la carpeta notebooks/.")
+
+sys.path.insert(0, str(RAIZ / "lib"))
+from graficos import laboratorio  # noqa: E402
+
+print("✅ Material listo. Este cuaderno no califica nada: es tu banco de celdas.")
+'''
+
+TITULO_05A = """
+# 🧰 Cuaderno 05a · Banco de celdas para tu proyecto
+
+Este cuaderno **no se califica**. Es una caja de herramientas: celdas listas
+para calcular, para copiar y para cambiar por tus datos. El reporte se hace con
+la guía del [cuaderno 05b](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/notebooks/U5_05b_Guia_del_Reporte.ipynb) y se entrega en Google Classroom.
+
+**Cómo se usa**
+
+1. Busca la sección del método que necesitas.
+2. Copia la celda (o cámbiale las líneas marcadas con `# ← tus datos`).
+3. Ejecútala: la celda imprime el número y, cuando tiene sentido, dibuja la
+   figura.
+4. Lleva el número y la figura a tu reporte. **No copies las celdas al
+   reporte**: en el reporte va el resultado, la gráfica y la explicación.
+
+**Qué hay aquí**
+
+| Sección | Métodos | Para qué te sirve |
+|---|---|---|
+| 2 | datos y diagnóstico rápido | ver qué tienes antes de calcular |
+| 3 | derivación | velocidad o aceleración desde un sensor |
+| 4 | integración | distancia, energía, área, ISE |
+| 5 | raíces | cuándo llega a un valor, parámetros que igualan algo |
+| 6 | interpolación | medir en instantes que no coinciden con tus muestras |
+| 7 | sistemas lineales y ajuste | modelos, curvas, parámetros |
+| 8 | ecuaciones diferenciales | simular el sistema y saber si es rígido |
+| 9 | gráficas para el reporte | cajas, animación, tablas |
+
+> **Lo que no está aquí**: la teoría. La teoría está en los cuadernos 01 a 04 y
+> en las guías de `docs/guias/`. Este cuaderno solo calcula.
+"""
+
+DATOS_05A = '''
+#@title 📥 2 · Tus datos
+# Cambia estas dos líneas por tus datos. Sirve cualquier par de columnas que
+# midas: tiempo y señal. Aquí va un ejemplo inventado para que la celda corra.
+import numpy as np
+
+t = np.linspace(0.0, 5.0, 501)                      # ← tus tiempos, en segundos
+y = 2.0 * (1.0 - np.exp(-t / 1.5))                  # ← tu señal, en sus unidades
+
+print(f"{t.size} muestras, de t = {t[0]:g} a t = {t[-1]:g}")
+print(f"paso medio = {np.mean(np.diff(t)):.4g}, paso mínimo = {np.min(np.diff(t)):.4g}")
+print(f"uniforme: {np.allclose(np.diff(t), np.mean(np.diff(t)))}")
+'''
+
+DERIVACION_05A = '''
+#@title 📉 3 · Derivación
+# Atrás, centrada y filtrada. La centrada es más exacta; la de atrás es la única
+# que puede correr en tiempo real. Filtra ANTES de derivar si hay ruido.
+import numpy as np
+import plotly.graph_objects as go
+
+
+def derivada_atras(t, y, i):
+    """Diferencia hacia atrás: causal, sirve en un lazo de tiempo real."""
+    return (y[i] - y[i - 1]) / (t[i] - t[i - 1])
+
+
+def derivada_centrada(t, y, i):
+    """Diferencia centrada: más exacta, pero necesita el dato siguiente."""
+    return (y[i + 1] - y[i - 1]) / (t[i + 1] - t[i - 1])
+
+
+def filtrar_media_movil(y, ventana):
+    """Media móvil de `ventana` muestras, del mismo tamaño que la señal."""
+    return np.convolve(y, np.ones(ventana) / ventana, mode="same")
+
+
+atras = [derivada_atras(t, y, i) for i in range(1, len(t))]
+centrada = [derivada_centrada(t, y, i) for i in range(1, len(t) - 1)]
+suave = filtrar_media_movil(y, 15)
+centrada_filtrada = [derivada_centrada(t, suave, i) for i in range(1, len(t) - 1)]
+
+figura = go.Figure()
+figura.add_trace(go.Scatter(x=t[1:], y=atras, name="atrás"))
+figura.add_trace(go.Scatter(x=t[1:-1], y=centrada, name="centrada"))
+figura.add_trace(go.Scatter(x=t[1:-1], y=centrada_filtrada, name="centrada + filtro"))
+figura.update_layout(template="plotly_white", xaxis_title="t (s)", yaxis_title="dy/dt",
+                     legend=dict(orientation="h", y=1.08), height=420)
+figura.show()
+
+DERIVADAS = {"atras": atras, "centrada": centrada, "centrada_filtrada": centrada_filtrada}
+'''
+
+INTEGRACION_05A = '''
+#@title ∫ 4 · Integración
+# Izquierda, derecha, punto medio, trapecio y Simpson. Con paso uniforme, el
+# trapecio y Simpson son los que valen la pena; con paso irregular, el trapecio
+# con el ancho de cada intervalo.
+import numpy as np
+from scipy.integrate import simpson
+
+anchos = np.diff(t)
+
+
+def integral_izquierda(t, y):
+    """Regla de la izquierda: toma el valor del inicio de cada intervalo."""
+    return float(np.sum(y[:-1] * np.diff(t)))
+
+
+def integral_derecha(t, y):
+    """Regla de la derecha: toma el valor del final de cada intervalo."""
+    return float(np.sum(y[1:] * np.diff(t)))
+
+
+def integral_trapecio(t, y):
+    """Trapecio: promedio de los extremos por el ancho de cada intervalo."""
+    return float(np.sum(0.5 * (y[:-1] + y[1:]) * np.diff(t)))
+
+
+def integral_en_ventana(t, y, a, b, metodo="trapecio"):
+    """Integra solo entre a y b, recortando la señal."""
+    dentro = (t >= a) & (t <= b)
+    funciones = {"izquierda": integral_izquierda, "derecha": integral_derecha,
+                 "trapecio": integral_trapecio,
+                 "simpson": lambda tt, yy: float(simpson(yy, x=tt))}
+    return funciones[metodo](t[dentro], y[dentro])
+
+
+print(f"{'método':10s} {'todo el intervalo':>18s} {'primeros 5 s':>14s}")
+for nombre in ("izquierda", "derecha", "trapecio", "simpson"):
+    print(f"{nombre:10s} {integral_en_ventana(t, y, t[0], t[-1], nombre):18.6f} "
+          f"{integral_en_ventana(t, y, 0.0, min(5.0, t[-1]), nombre):14.6f}")
+
+acumulada = np.concatenate(([0.0], np.cumsum(0.5 * (y[:-1] + y[1:]) * anchos)))
+INTEGRALES = {"trapecio_total": integral_trapecio(t, y), "acumulada": acumulada}
+'''
+
+RAICES_05A = '''
+#@title 🎯 5 · Raíces
+# Para responder "¿en qué instante llega a este valor?" o "¿qué parámetro hace
+# que se cumpla esto?". Aquí, sobre una función cualquiera.
+import numpy as np
+from scipy.optimize import brentq, fsolve
+
+
+def f(x):
+    """Función de prueba: cámbiala por la tuya."""
+    return x**3 - 2.0 * x - 5.0
+
+
+def biseccion(f, a, b, tolerancia=1e-10, maximo=200):
+    """Bisección: parte el intervalo a la mitad hasta que el signo cambia de tan poco."""
+    if f(a) * f(b) > 0:
+        raise ValueError("los extremos deben tener signos opuestos")
+    for _ in range(maximo):
+        medio = 0.5 * (a + b)
+        if abs(f(medio)) < tolerancia or 0.5 * (b - a) < tolerancia:
+            return medio
+        if f(a) * f(medio) < 0:
+            b = medio
+        else:
+            a = medio
+    return 0.5 * (a + b)
+
+
+def newton_raphson(f, x0, derivada=None, tolerancia=1e-10, maximo=100):
+    """Newton-Raphson: usa la pendiente para caer rápido en la raíz."""
+    x = x0
+    for _ in range(maximo):
+        pendiente = derivada(x) if derivada else (f(x + 1e-8) - f(x - 1e-8)) / 2e-8
+        if abs(pendiente) < 1e-14:
+            break
+        nuevo = x - f(x) / pendiente
+        if abs(nuevo - x) < tolerancia:
+            return nuevo
+        x = nuevo
+    return x
+
+
+raiz = {"biseccion": biseccion(f, 2.0, 3.0),
+        "newton": newton_raphson(f, 2.0),
+        "brentq": brentq(f, 2.0, 3.0),
+        "fsolve": float(fsolve(f, 2.0)[0])}
+for nombre, valor in raiz.items():
+    print(f"{nombre:10s} x = {valor:.12f}   f(x) = {f(valor):.2e}")
+RAICES = raiz
+'''
+
+INTERPOLACION_05A = '''
+#@title 🔗 6 · Interpolación
+# Para leer tu señal en instantes que no coinciden con tus muestras: sensores
+# asíncronos, muestreo irregular, o comparar dos equipos que no comparten reloj.
+import numpy as np
+import plotly.graph_objects as go
+from scipy.interpolate import CubicSpline, interp1d
+
+# Muestras irregulares de prueba (cámbialas por las tuyas).
+rng = np.random.default_rng(7)
+t_muestras = np.sort(rng.uniform(0.0, 5.0, 30))
+y_muestras = np.sin(t_muestras) + 0.05 * rng.normal(size=t_muestras.size)
+t_consulta = np.linspace(0.0, 5.0, 300)
+
+lineal = interp1d(t_muestras, y_muestras, kind="linear", fill_value="extrapolate")
+spline = CubicSpline(t_muestras, y_muestras, extrapolate=True)
+
+figura = go.Figure()
+figura.add_trace(go.Scatter(x=t_muestras, y=y_muestras, mode="markers", name="muestras"))
+figura.add_trace(go.Scatter(x=t_consulta, y=lineal(t_consulta), name="lineal"))
+figura.add_trace(go.Scatter(x=t_consulta, y=spline(t_consulta), name="spline cúbico"))
+figura.update_layout(template="plotly_white", xaxis_title="t (s)", yaxis_title="y",
+                     legend=dict(orientation="h", y=1.08), height=420)
+figura.show()
+
+print("Valor en t = 1.234 s:")
+print(f"  lineal: {float(lineal(1.234)):.6f}")
+print(f"  spline: {float(spline(1.234)):.6f}")
+INTERPOLADORES = {"lineal": lineal, "spline": spline}
+'''
+
+AJUSTE_05A = '''
+#@title 📈 7 · Sistemas lineales y ajuste de curvas
+# Un modelo es un sistema de ecuaciones; una curva ajustada es un sistema
+# sobredeterminado resuelto por mínimos cuadrados.
+import numpy as np
+from scipy.optimize import curve_fit
+
+# Sistema lineal: A x = b (cámbialo por el tuyo).
+A = np.array([[4.0, -1.0], [-1.0, 4.0]])
+b = np.array([1.0, 2.0])
+x = np.linalg.solve(A, b)
+print(f"solución del sistema: {np.round(x, 6)}   residual: {np.max(np.abs(A @ x - b)):.2e}")
+
+# Ajuste de una curva con una función con sentido físico.
+def modelo(t, k, tau):
+    """Respuesta de primer orden: se acerca a k con constante de tiempo tau."""
+    return k * (1.0 - np.exp(-t / tau))
+
+
+t_datos = np.linspace(0.0, 5.0, 40)
+y_datos = modelo(t_datos, 2.5, 1.2) + 0.05 * np.random.default_rng(3).normal(size=t_datos.size)
+(parametros, _) = curve_fit(modelo, t_datos, y_datos, p0=[1.0, 1.0])
+print(f"parámetros ajustados: k = {parametros[0]:.4f}, tau = {parametros[1]:.4f}")
+
+# Recta por mínimos cuadrados (la versión lineal, con polyfit).
+pendiente, ordenada = np.polyfit(t_datos, y_datos, 1)
+AJUSTES = {"sistema": x, "k": parametros[0], "tau": parametros[1],
+           "recta": (pendiente, ordenada)}
+'''
+
+EDO_05A = '''
+#@title 🧮 8 · Ecuaciones diferenciales
+# Un paso de Euler a mano (para el lazo de tiempo real), RK4 y el integrador de
+# la librería. Abajo se compara el costo, que es lo que decide en un reporte.
+import numpy as np
+from scipy.integrate import solve_ivp
+
+
+def f(t, y):
+    """PVI de prueba: cámbialo por tu sistema."""
+    return -2.0 * y + np.sin(t)
+
+
+def euler_paso(f, t, y, h):
+    """Un paso de Euler: lo que cabe en un microcontrolador."""
+    return y + f(t, y) * h
+
+
+def rk4_paso(f, t, y, h):
+    """Un paso de RK4: cuatro evaluaciones y orden cuatro."""
+    k1 = f(t, y)
+    k2 = f(t + h / 2, y + k1 * h / 2)
+    k3 = f(t + h / 2, y + k2 * h / 2)
+    k4 = f(t + h, y + k3 * h)
+    return y + (k1 + 2 * k2 + 2 * k3 + k4) * h / 6
+
+
+# Lazo de paso fijo.
+h = 1e-3
+t_lazo = np.arange(0.0, 5.0 + h, h)
+y_lazo = np.zeros(t_lazo.size)
+for i in range(t_lazo.size - 1):
+    y_lazo[i + 1] = euler_paso(f, t_lazo[i], y_lazo[i], h)
+
+# Integrador con método a elección: cámbialo por "BDF" o "Radau" si sospechas rigidez.
+solucion = solve_ivp(f, [0.0, 5.0], [y_lazo[0]], method="RK45", t_eval=t_lazo)
+print(f"lazo de Euler: y(5) = {y_lazo[-1]:.6f}")
+print(f"integral: p{'RK45':6s} y(5) = {solucion.y[0][-1]:.6f}   nfev = {solucion.nfev}   status = {solucion.status}")
+print(f"el lazo costó {t_lazo.size - 1} evaluaciones")
+
+# Diagnóstico de rigidez de un sistema lineal: separación de autovalores.
+J = np.array([[-500.0, 0.0], [0.0, -2.0]])
+autovalores = np.linalg.eigvals(J)
+print(f"autovalores {np.round(autovalores.real, 2)}  cociente {abs(autovalores.real.max() / autovalores.real.min()):,.0f}")
+EDO_LAB = laboratorio("solvers")
+'''
+
+GRAFICAS_05A = '''
+#@title 📊 9 · Gráficas para el reporte
+# Dos cosas que se piden siempre y que casi nadie sabe hacer: la caja que
+# compara métodos y la animación de la trayectoria. Las dos van al reporte.
+import numpy as np
+import plotly.graph_objects as go
+
+# --- Cajas: el mismo método corriendo con varios ruidos -------------------
+ruido = np.linspace(0.0, 0.1, 40)
+errores = {"Euler": [], "RK4": [], "BDF": []}
+for escala in ruido:
+    errores["Euler"].append(0.5 + escala * 10)
+    errores["RK4"].append(0.01 + escala * 0.4)
+    errores["BDF"].append(0.02 + escala * 0.6)
+
+figura = go.Figure()
+for nombre, valores in errores.items():
+    figura.add_trace(go.Box(y=valores, name=nombre, boxpoints="all", jitter=0.3))
+figura.update_layout(template="plotly_white", yaxis_title="error final", height=420,
+                     title="Distribución del error con 40 niveles de ruido")
+figura.show()
+
+# --- Animación: un punto siguiendo una trayectoria -----------------------
+# En el reporte va como GIF; en el cuaderno se ve con el botón de play.
+tiempo = np.linspace(0.0, 2.0 * np.pi, 60)
+x_tray = np.cos(tiempo)
+y_tray = np.sin(tiempo)
+
+figura = go.Figure(
+    data=[go.Scatter(x=x_tray, y=y_tray, mode="lines", line=dict(color="#cccccc")),
+          go.Scatter(x=[x_tray[0]], y=[y_tray[0]], mode="markers",
+                     marker=dict(size=16, color="#d62728"))],
+    layout=go.Layout(template="plotly_white", xaxis=dict(range=[-1.2, 1.2]),
+                     yaxis=dict(range=[-1.2, 1.2], scaleanchor="x"),
+                     updatemenus=[dict(type="buttons", buttons=[
+                         dict(label="▶", method="animate", args=[None])])]))
+figura.frames = [go.Frame(data=[go.Scatter(x=[x_tray[k]], y=[y_tray[k]])])
+                 for k in range(1, x_tray.size)]
+figura.show()
+
+# --- Tabla en markdown, lista para pegar ---------------------------------
+print("| Método | Error final |")
+print("|---|---|")
+for nombre, valores in errores.items():
+    print(f"| {nombre} | {np.mean(valores):.4f} |")
+'''
+
+
+# Material que necesita el cuaderno del reporte: la caja de herramientas y los
+# datos fijos del caso, para que todos vean los mismos números.
+ARCHIVOS_DEL_REPORTE = (
+    "lib/robomat.py",
+    "lib/graficos.py",
+    "lib/pantalla.py",
+    "lib/reporte/__init__.py",
+    "lib/reporte/modelo.py",
+    "lib/reporte/mediciones.py",
+    "lib/reporte/derivacion.py",
+    "lib/reporte/integracion.py",
+    "lib/reporte/interpolacion.py",
+    "lib/reporte/ajuste.py",
+    "lib/reporte/graficas.py",
+    "lib/reporte/tablas.py",
+    "lib/reporte/animacion.py",
+    "lib/reporte/montecarlo.py",
+    "lib/reporte/sensores.py",
+    "datos/seguidor_linea/mediciones.csv",
+)
+
+
+def _entorno_libre(archivos: tuple = ("lib/robomat.py", "lib/graficos.py",
+                                      "lib/pantalla.py")) -> str:
+    """Arma la celda 1.1 de los cuadernos que no califican.
+
+    No descarga el motor privado ni pide cuenta: solo el material de `lib/` y,
+    si se pide, los datos del caso.
+
+    Args:
+        archivos: rutas relativas a la raíz del repositorio.
+
+    Returns:
+        str: el código de la celda.
+    """
+    lista = "(" + ", ".join(f'"{ruta}"' for ruta in archivos) + ")"
+    return ENTORNO_LIBRE.replace("@REPO@", REPO).replace("@ARCHIVOS@", lista)
+
+
+def cuaderno_05a():
+    """Arma el banco de celdas del proyecto final (no califica nada)."""
+    cuaderno = _nuevo("Banco de celdas para el proyecto")
+    celdas = [
+        _md(_rellena(TITULO_05A)),
+        _py(_entorno_libre()),
+        _md("""
+## 2 · Tus datos
+
+Todo empieza por dos columnas: el tiempo y la señal. Cárgalas aquí y revisa si
+el muestreo es uniforme, porque de eso depende qué método puedes usar después.
+"""),
+        _py(DATOS_05A),
+        _md("""
+## 3 · Derivación
+
+Cuaderno 01 y [guía de derivación](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/catalogo_01_derivacion.md).
+"""),
+        _py(DERIVACION_05A),
+        _md("""
+## 4 · Integración
+
+Cuaderno 02 y [guía de integración](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/catalogo_02_integracion.md).
+"""),
+        _py(INTEGRACION_05A),
+        _md("""
+## 5 · Raíces
+
+Unidad 2 del curso. Sirve para responder "¿en qué instante llega?" y para
+despejar el parámetro que hace que algo se cumpla.
+"""),
+        _py(RAICES_05A),
+        _md("""
+## 6 · Interpolación
+
+Unidad 4 del curso. Es la que necesitas cuando tus muestras no caen en los
+instantes que te interesan.
+"""),
+        _py(INTERPOLACION_05A),
+        _md("""
+## 7 · Sistemas lineales y ajuste de curvas
+
+Unidades 3 y 5. Un modelo es un sistema; una curva ajustada es un sistema
+sobredeterminado.
+"""),
+        _py(AJUSTE_05A),
+        _md("""
+## 8 · Ecuaciones diferenciales
+
+Cuadernos 03 y 04, y [guía de EDO multipaso y rigidez](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/catalogo_04_edo_multipaso.md).
+"""),
+        _py(EDO_05A),
+        _md("""
+## 9 · Gráficas que se piden en un reporte
+
+La caja que compara métodos y la animación de la trayectoria. Las dos van al
+reporte; la animación se entrega como GIF.
+"""),
+        _py(GRAFICAS_05A),
+        _md("""
+## 10 · Qué sigue
+
+El reporte no se hace aquí: se hace con la guía del
+[cuaderno 05b](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/notebooks/U5_05b_Guia_del_Reporte.ipynb),
+que trae el ejemplo completo sección por sección y la plantilla de LaTeX.
+"""),
+    ]
+    cuaderno["cells"] = celdas
+    marcar(cuaderno)
+    return cuaderno
+
+
+CODIGO_REPORTE = "https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/lib/reporte"
+GUIA_UNIDAD = "https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/README.md"
+
+TITULO_05B = f"""
+# 📄 Cuaderno 05b · Guía del reporte del proyecto
+
+Este cuaderno **no se califica**. Es el **ejemplo perfecto** de un reporte del
+proyecto final, sección por sección, con las figuras y tablas ya hechas.
+
+La idea es simple: cada sección del reporte que vas a entregar aparece aquí con
+su texto, su figura y la celda que la produce. Tú cambias el caso, no la
+estructura.
+
+**Lo que sí tienes que hacer tú**: elegir tu caso, correr las celdas con tus
+datos y escribir tu interpretación. **Lo que no**: programar el método ni pelear
+con una gráfica.
+
+| Documento | Para qué |
+|---|---|
+| Este cuaderno | aprender la estructura y ver el estándar de calidad |
+| [Reporte en LaTeX](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/tree/main/reporte) | plantilla con el ejemplo ya escrito |
+| [Banco de celdas (05a)](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/notebooks/U5_05a_Banco_de_Celdas.ipynb) | celdas sueltas para tu propio caso |
+| [Lineamientos y rúbrica](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/proyecto/lineamientos.md) | qué se evalúa y cuánto vale |
+"""
+
+COMO_USAR_05B = """
+## 0 · Cómo usar esta guía
+
+Cada bloque de markdown de aquí abajo **es** una sección del reporte; la celda
+que le sigue la produce. La columna del medio dice en qué sección del reporte
+cae.
+
+| Sección del reporte | Celda | Qué produce |
+|---|---|---|
+| 1 · Introducción y planteamiento | 1.1 | diagrama de flujo del problema |
+| 2.1 · Ecuaciones y parámetros | 2.1 | tabla de parámetros y diagnóstico de rigidez |
+| 2.2 · Cadena de métodos | — | tabla (texto) |
+| 2.3 · Criterio ingenieril | — | las cuatro preguntas contestadas |
+| 2.4 · Métodos que no se ven | — | tabla (texto) |
+| 3 · Implementación | 3.1 | enlaces al código |
+| 4.1 · Sensores | 4.1 | señal medida y su tabla |
+| 4.2 · Derivada filtrada | 4.2 | figura y tabla de error |
+| 4.3 · Interpolación asíncrona | 4.3 | figura y tabla |
+| 4.4 · Integral en la ventana | 4.4 | tabla de las cuatro reglas |
+| 4.5 · Rigidez | 4.5 | tabla de evaluaciones |
+| 4.6 · Identificación del sistema | 4.6 | figura de ajuste y tabla |
+| 4.7 · Control digital | 4.7 | barrido del periodo y trayectoria |
+| 4.8 · Animación | 4.8 | animación y GIF |
+| 4.9 · Comparación estadística | 4.9 | cajas, intervalo y prueba |
+| 5 · Conclusiones | — | texto |
+| 6 · Referencias | — | texto |
+
+> **Aviso honesto**: este ejemplo está hecho para un equipo de 5 a 8 integrantes.
+> Si tu equipo es más chico, al final hay una sección que dice **qué quitar** sin
+> que el reporte pierda sentido.
+"""
+
+SECCION_1_05B = """
+## 1 · Introducción y planteamiento del caso
+
+### 1.1 Contexto de ingeniería
+
+Un robot móvil de tracción diferencial debe seguir una línea circular de un metro
+de radio mientras transporta una carga. Cada rueda la mueve un motor de corriente
+directa con su propio encoder, y un sensor de línea mide qué tan lejos va del
+trazado. Los encoders no entregan una señal limpia ni periódica, y el
+controlador corre en un microcontrolador que solo ve el mundo cada 20 ms.
+
+El objetivo del reporte no es el robot: es **decidir qué métodos numéricos hacen
+falta y justificar por qué**. El robot es el escenario que obliga a usarlos
+todos.
+
+### Diagrama de flujo del problema
+
+*Figura 1.1. Cadena del proyecto: cada bloque es una etapa y arriba va la unidad
+del curso que la resuelve. La produce la celda
+siguiente.*
+
+**Objetivo y alcance.** Simular el seguidor, medir su desempeño, identificar su
+modelo y decidir, con evidencia cuantitativa, qué métodos se dejarían en
+operación. Alcance: derivación, integración, interpolación, ajuste de curvas,
+ecuaciones diferenciales (con diagnóstico de rigidez) y un lazo de control
+digital.
+"""
+
+CODIGO_FLUJO = '''
+#@title 🗺️ 1.1 · Diagrama de flujo del problema
+# Se dibuja con Plotly para que quede nítido en el PDF.
+import plotly.graph_objects as go
+
+etapas = [
+    (0.5, 3.0, "Sensor<br>encoder + línea"),
+    (2.5, 3.0, "Suavizado y<br>derivada"),
+    (4.5, 3.0, "Interpolación<br>asíncrona"),
+    (6.5, 3.0, "EDO del<br>motor"),
+    (8.5, 3.0, "Control<br>ZOH"),
+]
+unidades = ["Unidad 5", "Unidad 5", "Unidad 4", "Unidad 5", "Modelo"]
+
+figura = go.Figure()
+for x, y, texto in etapas:
+    figura.add_shape(type="rect", x0=x - 0.85, x1=x + 0.85, y0=y - 0.6, y1=y + 0.6,
+                     line=dict(color="#1f77b4", width=2), fillcolor="rgba(31,119,180,0.12)")
+    figura.add_annotation(x=x, y=y, text=texto, showarrow=False, font=dict(size=12))
+for x, unidad in zip([0.5, 2.5, 4.5, 6.5, 8.5], unidades):
+    figura.add_annotation(x=x, y=2.05, text=unidad, showarrow=False,
+                          font=dict(size=10, color="#666666"))
+for x in (1.35, 3.35, 5.35, 7.35):
+    figura.add_annotation(x=x + 0.3, y=3.0, ax=x, ay=3.0, axref="x", ayref="y",
+                          text="", showarrow=True, arrowhead=2, arrowcolor="#888888")
+figura.update_layout(template="plotly_white", height=330, showlegend=False,
+                     xaxis=dict(visible=False, range=[-0.7, 9.7]),
+                     yaxis=dict(visible=False, range=[1.7, 3.9]),
+                     margin=dict(l=10, r=10, t=20, b=10))
+figura.show()
+
+DIAGRAMA = "figuras/flujo.png"
+'''
+
+SECCION_2_05B = """
+## 2 · Modelo matemático y justificación metodológica
+
+### 2.1 Ecuaciones gobernantes y parámetros
+
+El motor de cada rueda se describe con dos ecuaciones acopladas: la eléctrica y
+la mecánica.
+
+$$L\\,\\frac{\\mathrm{d}i}{\\mathrm{d}t} = V - R\\,i - K_e\\,\\omega$$
+
+$$J\\,\\frac{\\mathrm{d}\\omega}{\\mathrm{d}t} = K_t\\,i - b\\,\\omega - T_L$$
+
+El robot, con tracción diferencial, se mueve según
+
+$$\\frac{\\mathrm{d}x}{\\mathrm{d}t} = v\\cos\\theta, \\qquad \\frac{\\mathrm{d}y}{\\mathrm{d}t} = v\\sin\\theta, \\qquad \\frac{\\mathrm{d}\\theta}{\\mathrm{d}t} = u$$
+
+donde $u$ es la corrección de rumbo que calcula el controlador. El error lateral
+contra una línea circular de radio $R_\\ell$ es
+
+$$e = \\sqrt{x^2 + y^2} - R_\\ell$$
+
+**Los parámetros.** La tabla de abajo los lista y agrega el diagnóstico: es el
+paso que casi nadie hace y que decide el resto del reporte.
+"""
+
+CODIGO_2_1 = '''
+#@title 📐 2.1 · Parámetros y diagnóstico de rigidez
+from reporte import modelo, tablas
+
+rigido, tau_e, tau_m = modelo.es_rigido()
+print(f"Constante eléctrica  L/R = {tau_e * 1e3:.3f} ms")
+print(f"Constante mecánica   J/b = {tau_m:.3f} s")
+print(f"Razón entre las dos      = {tau_m / tau_e:,.0f}")
+print(f"¿Es rígido?              = {'sí' if rigido else 'no'}")
+print()
+print(tablas.tabla(["Parámetro", "Valor", "Unidad"],
+                   [[k, v, ""] for k, v in modelo.MOTOR.items()]))
+print()
+print(tablas.tabla(["Elemento", "Valor", "Unidad"],
+                   [[k, v, ""] for k, v in modelo.ROBOT.items()]))
+print()
+print(f"Periodo de control Ts = {modelo.CONTROL['Ts'] * 1e3:.0f} ms")
+PARAMETROS = {"rigido": rigido, "tau_e": tau_e, "tau_m": tau_m}
+'''
+
+SENSOR_PASO_05B = """
+### 2.1.1 De dónde sale la lectura del sensor (paso a paso)
+
+La información con la que el robot sigue la línea no es magia: sale de **8
+fototransistores** en una tira delante del robot. Todo está en
+[`lib/reporte/sensores.py`](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/lib/reporte/sensores.py),
+y la celda siguiente lo recorre función por función:
+
+1. **`posiciones(x, y, theta)`** — coloca cada sensor en el mundo. La tira va
+   perpendicular al rumbo, a 2 cm del centro, con 4 mm entre sensor y sensor.
+2. **`leer_bits(...)`** — cada sensor vale 1 si la línea (la circunferencia de
+   1 m de radio) pasa debajo de él, 0 si no.
+3. **`byte(bits)`** — los 8 bits forman un número de 0 a 255.
+4. **`error_desde_bits(bits)`** — el error es el **centroide** de los sensores
+   encendidos, pasado a metros. Si ninguno está encendido, la línea se perdió.
+
+El robot **solo** conoce ese byte y ese error. Lo demás (el error real de
+`modelo.error_de_linea`) es la verdad de la simulación, que sirve para medir qué
+tan bien va, pero que el robot nunca ve.
+"""
+
+CODIGO_SENSOR_05B = '''
+#@title 🔬 2.1.1 · El sensor, función por función
+from reporte import modelo, sensores
+
+robot = modelo.ROBOT
+x, y, theta = robot["x0"], robot["y0"], robot["theta0"]
+
+# 1) Dónde está cada sensor en el mundo.
+sx, sy = sensores.posiciones(x, y, theta)
+print("Posición de los 8 sensores (x, y), en metros:")
+for k, (px, py) in enumerate(zip(sx, sy)):
+    print(f"  sensor {k}: ({px:.4f}, {py:.4f})")
+
+# 2) Qué lee cada uno (1 = línea debajo, 0 = no).
+bits = sensores.leer_bits(x, y, theta)
+print()
+print(f"Bits leídos: {bits.tolist()}")
+
+# 3) El byte que forman.
+print(f"Byte: {sensores.byte(bits)} (en binario: {sensores.byte(bits):08b})")
+
+# 4) El error, como centroide de los encendidos.
+e_leido = sensores.error_desde_bits(bits)
+e_real = float(modelo.error_de_linea(x, y))
+print()
+print(f"Error que ve el robot (cuantizado): {e_leido:+.4f} m")
+print(f"Error real (la verdad):            {e_real:+.4f} m")
+'''
+
+CADENA_05B = """
+### 2.2 Cadena de métodos numéricos seleccionados
+
+No se eligen sueltos: se eligen porque el anterior deja el problema planteado.
+
+| Etapa | Método | Por qué ese |
+|---|---|---|
+| Medición | muestreo irregular + ruido simulado | es lo que entrega un encoder real |
+| Suavizado | media móvil y Savitzky-Golay | el ruido se amplifica al derivar |
+| Derivada | diferencia hacia adelante y centrada | la causal sirve en tiempo real; la centrada es más exacta |
+| Interpolación | lineal, spline cúbico y Lagrange local | los dos sensores no comparten reloj |
+| Integración | izquierda, derecha, trapecio y Simpson | miden la misma área con distinto error |
+| EDO | RK45, BDF, Radau y LSODA | el sistema es rígido en unas condiciones y no en otras |
+| Identificación | mínimos cuadrados no lineales | un modelo de primer orden explica la respuesta |
+| Control | búsqueda pura + alimentación directa, con ZOH | el lazo corre a tasa fija en un microcontrolador |
+
+### 2.3 Criterio ingenieril: las cuatro preguntas obligatorias
+
+**1. ¿Por qué fue indispensable usar métodos numéricos?**
+
+Porque nada del problema tiene forma cerrada útil. Las mediciones son discretas
+y con ruido (no hay función que derivar), el motor es un sistema de dos
+ecuaciones acopladas con dos escalas de tiempo, y el lazo de control necesita un
+número cada 20 ms. Un desarrollo analítico daría una fórmula que nadie puede
+evaluar con datos de un encoder.
+
+**2. ¿Por qué se eligieron estos métodos y se descartaron otros?**
+
+- **Derivada:** se descartó derivar sin filtrar porque el ruido se amplifica
+  como $1/h$; la tabla del apartado 4.2 lo cuantifica.
+- **Interpolación:** se descartó el polinomio de Lagrange global porque oscila y
+  se desborda con 300 muestras; se usó Lagrange local solo como comparación.
+- **Integración:** se descartó Simpson sobre los datos del encoder porque el
+  muestreo es irregular y Simpson exige paso uniforme.
+- **EDO:** se descartó RK45 en el escenario rígido porque el paso lo impone la
+  estabilidad, no la precisión; ahí gana BDF.
+- **Control:** se descartó sintonizar a mano porque el modelo ya da las
+  ganancias: alimentación directa de la curvatura más corrección proporcional.
+
+**3. ¿Cómo se adaptaron las herramientas base?**
+
+Se cambiaron los parámetros físicos (el motor del ejemplo, la geometría del
+robot), el periodo de muestreo del controlador y las tolerancias de los
+integradores. El código base está en
+[`lib/reporte/`](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/tree/main/lib/reporte)
+y cada función documenta qué recibe.
+
+**4. ¿Qué significado físico tienen las tablas y gráficas?**
+
+Cada figura del apartado 4 trae, debajo, una frase que dice qué se aprende de
+ella. Ese es el trabajo del reporte: la gráfica no se explica sola.
+
+### 2.4 Los métodos que no se ven, pero están dentro
+
+Esta es la sección que distingue un reporte de una lista de resultados. Muchos
+métodos numéricos no aparecen porque van **dentro** de otra cosa:
+
+| Donde parece que no hay método | Qué hay dentro |
+|---|---|
+| `BDF` y `Radau` resuelven sistemas rígidos | en cada paso hay que resolver un **sistema de ecuaciones no lineal**: Newton-Raphson con su jacobiano |
+| `solve_ivp` devuelve valores en instantes arbitrarios | interpolación del *dense output* (un polinomio por tramo) |
+| El spline cúbico dibuja una curva suave | un **sistema tridiagonal** cuyas incógnitas son las segundas derivadas |
+| La regresión ajusta el modelo | **mínimos cuadrados** por descomposición QR y búsqueda iterativa (Levenberg-Marquardt) |
+| La búsqueda pura del controlador | una **raíz** y una tangente: geometría resuelta con `arctan2` |
+| El control de paso de `RK45` | estimar el error y **buscar** el paso que cumple la tolerancia |
+| El filtro de Savitzky-Golay | un ajuste polinomial por mínimos cuadrados en cada ventana |
+
+Escribir esta tabla en el reporte demuestra que se entiende que la librería no
+hace magia: hace, muy bien, lo que ya se vio en el curso.
+"""
+
+SECCION_3_05B = f"""
+## 3 · Implementación computacional
+
+### 3.1 Arquitectura del código
+
+El código está partido por familia de funciones, para que se encuentre por el
+nombre del archivo y no haya que leer un archivo gigante:
+
+| Archivo | Qué contiene |
+|---|---|
+| [`modelo.py`]({CODIGO_REPORTE}/modelo.py) | motor, cinemática, controlador, diagnóstico de rigidez |
+| [`mediciones.py`]({CODIGO_REPORTE}/mediciones.py) | simulación del encoder y del sensor de línea |
+| [`derivacion.py`]({CODIGO_REPORTE}/derivacion.py) | velocidad desde conteos, filtros y error |
+| [`integracion.py`]({CODIGO_REPORTE}/integracion.py) | las cuatro reglas y las integrales del caso |
+| [`interpolacion.py`]({CODIGO_REPORTE}/interpolacion.py) | lineal, spline y Lagrange local |
+| [`ajuste.py`]({CODIGO_REPORTE}/ajuste.py) | identificación por mínimos cuadrados |
+| [`montecarlo.py`]({CODIGO_REPORTE}/montecarlo.py) | repetición con ruido y prueba pareada |
+| [`graficas.py`]({CODIGO_REPORTE}/graficas.py) | figuras con el estilo del reporte |
+| [`tablas.py`]({CODIGO_REPORTE}/tablas.py) | tablas en markdown |
+| [`animacion.py`]({CODIGO_REPORTE}/animacion.py) | animación interactiva y GIF |
+
+### 3.2 Cómo se adapta cada bloque
+
+El cuaderno llama **una línea** por figura o tabla; la explicación del método va
+en el texto del reporte, no en el código. Eso es lo que pide la rúbrica: "no
+pegar scripts completos sin explicación".
+"""
+
+SECCION_4_05B = """
+## 4 · Resultados, simulación y análisis comparativo
+
+Todo lo que sigue se produce con los datos del curso (los mismos para todos), así
+que los números del PDF deben coincidir con los del cuaderno. Si no coinciden,
+alguien cambió los parámetros.
+
+### 4.1 La señal de los sensores
+
+Hay dos sensores y ninguno entrega una señal limpia:
+
+- **El encoder** da cuentas enteras en instantes irregulares (el bus no es
+  periódico) y a veces cuenta un pulso de más o de menos. Se usa en la sección
+  4.2 para derivar.
+- **El sensor de línea** son 8 fototransistores: su lectura es un byte, y del
+  byte sale un error **cuantizado** (solo unos pocos niveles, no una posición
+  continua). Se explicó paso a paso en la sección 2.1.1.
+
+La celda siguiente muestra lo que el robot **ve** (el error del byte) contra lo
+que **es** (el error real). La diferencia entre las dos curvas es la
+cuantización: el robot no distingue posiciones más finas que la separación entre
+sensores.
+"""
+
+CODIGO_4_1 = '''
+#@title 📡 4.1 · Lo que ve el robot contra la verdad
+import numpy as np
+import plotly.graph_objects as go
+from reporte import mediciones, modelo
+
+med = mediciones.generar()
+sim = modelo.simular_seguidor(8.0)
+
+print(f"Muestras del encoder: {med['t'].size} en {med['t'][-1]:.2f} s")
+print(f"Paso entre muestras: {np.mean(np.diff(med['t'])) * 1000:.2f} ms de media, "
+      f"de {np.min(np.diff(med['t'])) * 1000:.2f} a {np.max(np.diff(med['t'])) * 1000:.2f} ms")
+print(f"Separación entre los 8 sensores de línea: {modelo.ROBOT['sep_sensor'] * 1000:.0f} mm")
+
+figura = go.Figure()
+figura.add_trace(go.Scatter(x=sim["t"], y=sim["e_sensor"], mode="lines",
+                            name="lo que ve el robot (byte)", line=dict(color="#d62728", width=1.5)))
+figura.add_trace(go.Scatter(x=sim["t"], y=sim["e"], mode="lines",
+                            name="error real", line=dict(color="#1f77b4", width=2)))
+figura.update_layout(template="plotly_white", height=380, xaxis_title="t (s)",
+                     yaxis_title="error lateral (m)", legend=dict(orientation="h", y=1.1))
+figura.show()
+SENSORES = {"e_final": float(sim["e"][-1]), "ise": sim["ise"]}
+'''
+
+SECCION_4_2_05B = """
+### 4.2 Derivada: el ruido se amplifica
+
+Derivar es restar dos muestras y dividir entre un paso pequeño. Si la señal
+tiene ruido, esa resta amplifica el ruido: por eso se filtra **antes** de
+derivar. La comparación cuantitativa es la que justifica el filtro.
+"""
+
+CODIGO_4_2 = '''
+#@title 📉 4.2 · Derivada sin filtro, con media móvil y con Savitzky-Golay
+from reporte import derivacion, graficas, tablas
+
+comparacion = derivacion.comparar_derivadas(med["t"], med["cuentas_izq"], med["w_exacta"])
+print(tablas.tabla_derivadas(comparacion["errores"]))
+graficas.figura_derivadas(comparacion).show()
+DERIVADA = comparacion["errores"]
+'''
+
+SECCION_4_3_05B = """
+### 4.3 Interpolación asíncrona
+
+El encoder y el sensor de línea no comparten reloj: sus muestras no caen en los
+mismos instantes. Para compararlos o para leer la señal en el instante en que
+dispara otro sensor hay que interpolar. La pregunta es con qué.
+"""
+
+CODIGO_4_3 = '''
+#@title 🔗 4.3 · Interpolación en instantes arbitrarios
+import numpy as np
+from reporte import graficas, interpolacion
+
+t_consulta = np.linspace(med["t"][0], med["t"][-1], 400)
+valores = {m: interpolacion.en_instantes(med["t"], med["e"], t_consulta, m)
+           for m in ("lineal", "spline", "lagrange")}
+verdad = np.interp(t_consulta, sim["t"], sim["e"])
+errores = interpolacion.error_de_interpolacion(med["t"], med["e"], t_consulta, verdad)
+
+print(f"{'método':10s} {'error RMS':>12s}")
+for nombre, valor in errores.items():
+    print(f"{nombre:10s} {valor:12.5f}")
+
+graficas.figura_interpolacion(med["t"], med["e"], t_consulta, valores).show()
+INTERPOLACION = errores
+'''
+
+SECCION_4_4_05B = """
+### 4.4 Integral en los primeros 5 segundos
+
+Con el error del seguidor se mide el desempeño del controlador (el ISE, integral
+del error al cuadrado). Con la corriente se mediría la carga consumida. La misma
+área se calcula con cuatro reglas y se comparan.
+"""
+
+CODIGO_4_4 = '''
+#@title ∫ 4.4 · Cuatro reglas sobre la misma ventana
+from reporte import integracion, tablas
+
+reglas = integracion.comparar_integrales(sim["t"], sim["e"] ** 2, 0.0, 5.0)
+print(tablas.tabla_integrales(reglas))
+print()
+print(f"ISE en los primeros 5 s: {integracion.ise(sim['t'][sim['t'] <= 5.0], sim['e'][sim['t'] <= 5.0]):.6f}")
+print(f"ISE en todo el intervalo: {sim['ise']:.6f}")
+INTEGRALES = reglas
+'''
+
+SECCION_4_5_05B = """
+### 4.5 ¿Es rígido el sistema? La comparación que lo decide
+
+Esta es la sección central. Un sistema es rígido cuando tiene dos escalas de
+tiempo muy separadas: aquí, la eléctrica es 1000 veces más rápida que la
+mecánica. Pero **la rigidez depende de las condiciones**, así que se mide en tres
+escenarios y con cuatro integradores. La evidencia es el número de evaluaciones
+de la pendiente (`nfev`).
+"""
+
+CODIGO_4_5 = '''
+#@title 🔬 4.5 · Rigidez en tres escenarios
+from reporte import modelo, tablas
+
+costos = modelo.tabla_de_rigidez()
+print(tablas.tabla_rigidez(costos))
+print()
+print("Lectura: con inductancia grande, RK45 es tan barato como el implícito.")
+print("Con el motor real, RK45 pide dos órdenes más de evaluaciones para el mismo")
+print("resultado: el paso lo impone la estabilidad, no la precisión.")
+RIGIDEZ = costos
+'''
+
+SECCION_4_6_05B = """
+### 4.6 Identificación del sistema
+
+Con la respuesta al escalón se ajusta un modelo de primer orden por mínimos
+cuadrados. Después se comparan sus parámetros con los polos del modelo de segundo
+orden: si el polo rápido no aparece en el ajuste, es porque es invisible en la
+respuesta, y eso **explica** la rigidez de otra forma.
+"""
+
+CODIGO_4_6 = '''
+#@title 📈 4.6 · Regresión y polos del modelo
+from reporte import ajuste, graficas, tablas
+
+respuesta = ajuste.respuesta_al_escalon()
+identificacion = ajuste.identificar(respuesta["t"], respuesta["omega"])
+print(tablas.tabla_ajuste(identificacion))
+graficas.figura_ajuste(respuesta["t"], respuesta["omega"], identificacion).show()
+AJUSTE = identificacion
+'''
+
+SECCION_4_7_05B = """
+### 4.7 Control digital: el retenedor de orden cero
+
+El controlador **no** corre dentro del solver. En un robot real corre en un
+microcontrolador cada $T_s$ y mantiene su orden constante entre muestras: eso es
+un retenedor de orden cero (ZOH). El solver integra la planta con un paso más
+fino, pero la orden no cambia hasta la siguiente muestra.
+
+Eso deja una pregunta de ingeniería: **¿qué tan rápido hay que muestrear?** La
+tabla lo responde con el mismo criterio que todo el reporte: midiendo.
+"""
+
+CODIGO_4_7 = '''
+#@title 🎛️ 4.7 · Periodo de muestreo del controlador y trayectoria
+from reporte import graficas, modelo, tablas
+
+print("Con las ganancias que salen del modelo:")
+barrido = modelo.comparar_periodos_de_control()
+print(tablas.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
+                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.6f}", f"{fila['e_max']:.4f}"]
+                    for Ts, fila in barrido.items()]))
+print()
+print("Con un controlador más agresivo, el periodo sí se nota (mira 200 ms):")
+rapido = {"Kp": 150.0, "Kd": 25.0, "Ld": 0.4}
+barrido_rapido = modelo.comparar_periodos_de_control(ganancias=rapido)
+print(tablas.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
+                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.2e}", f"{fila['e_max']:.4f}"]
+                    for Ts, fila in barrido_rapido.items()]))
+graficas.figura_trayectoria(sim).show()
+PERIODOS = {"normal": barrido, "rapido": barrido_rapido}
+'''
+
+SECCION_4_8_05B = """
+### 4.8 Animación de la trayectoria
+
+Una animación convence más que una tabla, pero en el PDF va como GIF y en la
+exposición como figura interactiva. Las dos salen de la misma simulación.
+
+**Cómo pedirle una animación a una IA** (útil y honesto decirlo en el reporte):
+
+> "Tengo un robot que sigue una circunferencia de radio 1 m. Tienes `t`, `x`, `y`
+> y `theta` en arreglos de numpy, muestreados cada 1 ms durante 8 s. Genera una
+> animación en la que se vean la circunferencia, la trayectoria recorrida hasta
+> el instante actual y un marcador del robot. Que sea un GIF de ~200 cuadros,
+> con la misma escala en los dos ejes."
+
+Lo que hay que revisar de lo que devuelva: la escala igual en $x$ y en $y$, que
+el marcador esté en el cuadro correcto y que el archivo no pese más de unos MB.
+"""
+
+CODIGO_4_8 = '''
+#@title 🎬 4.8 · Animación (interactiva y GIF)
+from reporte import animacion
+
+animacion.animar_plotly(sim, cada=40).show()
+
+# El GIF se guarda para el PDF y para subirlo junto con el reporte.
+ruta_gif = animacion.guardar_gif(sim, "datos/seguidor_linea/trayectoria.gif", cada=40)
+print(f"GIF guardado en {ruta_gif}")
+print("En Colab: descárgalo con Archivos → datos/seguidor_linea/trayectoria.gif")
+ANIMACION = ruta_gif
+'''
+
+SECCION_4_9_05B = """
+### 4.9 Comparación estadística: ¿el filtro sirve de verdad?
+
+Una gráfica con dos curvas no demuestra nada: puede ser casualidad del ruido.
+Aquí se corre el lazo 20 veces con ruidos distintos, con el mismo ruido para las
+dos configuraciones (comparación **pareada**), y se aplica una prueba t. Con eso
+se puede afirmar si la diferencia es real.
+"""
+
+CODIGO_4_9 = '''
+#@title 📊 4.9 · Monte Carlo, cajas e intervalo de confianza
+import numpy as np
+from scipy.stats import ttest_rel
+from reporte import graficas, montecarlo, tablas
+
+rapido = {"Kp": 80.0, "Kd": 16.0, "Ld": 0.4}
+resultado = montecarlo.comparar_filtros(n=20, p_flip=0.05, ganancias=rapido)
+
+print(tablas.tabla_comparacion_montecarlo(
+    {"sin filtro": resultado["sin_filtro"], "con filtro": resultado["filtrado"]}))
+print()
+print(f"Mejora media: {resultado['ganancia_pct']:.1f} %")
+print(f"Prueba t pareada: t = {resultado['t']:.2f}, p = {resultado['p']:.2e}")
+print("Con p < 0.05 se rechaza que las dos configuraciones sean iguales.")
+
+graficas.boxplot_montecarlo(
+    {"sin filtro": resultado["sin_filtro"], "con filtro": resultado["filtrado"]}).show()
+MONTE_CARLO = resultado
+'''
+
+SECCION_5_05B = """
+## 5 · Conclusiones y decisión de ingeniería
+
+**Veredicto técnico.** Si esto fuera un producto, se dejaría en operación:
+
+1. **Filtro de media móvil sobre la medición** antes de usarla en el lazo: mejora
+   el ISE de forma medible y cuesta nueve sumas.
+2. **BDF o LSODA** para simular el motor: con el motor real, un explícito paga
+   dos órdenes más de evaluaciones por la misma respuesta.
+3. **Control cada 20 ms**: con el lazo del modelo el periodo no es crítico, pero
+   deja margen si mañana se suben las ganancias.
+4. **Spline cúbico** para leer los sensores en instantes que no coinciden: el
+   error es comparable al lineal pero sin los quiebres, y el Lagrange global no
+   se usa porque oscila.
+
+**Limitaciones y trabajo futuro.** Con ruido mayor o un motor más rápido, el
+periodo de muestreo sí se vuelve crítico (se midió: con ganancias agresivas,
+muestrear a 200 ms multiplica el error por casi un orden). El modelo no incluye
+deslizamiento de ruedas ni fricción seca; incluirlos obligaría a volver a
+identificar el sistema.
+"""
+
+SECCION_6_05B = """
+## 6 · Referencias bibliográficas
+
+1. S. C. Chapra y R. P. Canale, *Métodos numéricos para ingenieros*, 7.ª ed.
+   México: McGraw-Hill, 2015. Capítulos 21 a 26.
+2. E. Hairer y G. Wanner, *Solving Ordinary Differential Equations II: Stiff and
+   Differential-Algebraic Problems*, 2.ª ed. Berlín: Springer, 1996.
+3. L. Shampine, *Numerical Solution of Ordinary Differential Equations*. Nueva
+   York: Chapman & Hall, 1994.
+4. SciPy developers, "Integration and ODEs (`scipy.integrate`)", *SciPy
+   documentation*. [En línea]. Disponible en:
+   https://docs.scipy.org/doc/scipy/reference/integrate.html
+5. R. Siegwart, I. R. Nourbakhsh y D. Scaramuzza, *Introduction to Autonomous
+   Mobile Robots*, 2.ª ed. Cambridge, MA: MIT Press, 2011.
+"""
+
+CHECKLIST_05B = """
+## 7 · Checklist de adaptación y qué quitar si el equipo es pequeño
+
+### Para convertir este ejemplo en **tu** reporte
+
+| Paso | Qué cambiar | Dónde |
+|---|---|---|
+| 1 | El caso y sus parámetros | `lib/reporte/modelo.py`, diccionarios `MOTOR` y `ROBOT` |
+| 2 | Las ecuaciones del modelo | si tu sistema no es un motor, reescribe `motor()` |
+| 3 | Las mediciones | tu CSV, o simula el sensor de tu caso |
+| 4 | Las figuras | cambian solas: todas salen de los datos |
+| 5 | La interpretación | **esto sí lo escribes tú**: qué significa cada número para tu caso |
+| 6 | Las referencias | las tuyas, citadas en el texto |
+
+### Qué quitar según el tamaño del equipo
+
+La rúbrica pide que el alcance sea proporcional al equipo. Si son menos
+integrantes, se puede **entregar el mismo caso con menos etapas**, sin que el
+reporte pierda sentido:
+
+| Equipo | Etapas que se conservan | Etapas que se pueden quitar |
+|---|---|---|
+| 1–2 | derivada o integración + EDO | control, Monte Carlo, interpolación, animación |
+| 3–4 | derivación + interpolación + EDO | control, Monte Carlo |
+| 5–8 | todo | nada: es el estándar de este documento |
+
+**Atajo legítimo**: si no tienen mediciones, usen datos ya procesados (el CSV de
+`datos/seguidor_linea/`) y digan en el reporte de dónde salieron. Lo que no se
+vale es inventar resultados y presentarlos como medidos.
+
+### Errores que cuestan puntos
+
+1. **Presentar la gráfica sin interpretarla.** Cada figura necesita su frase.
+2. **Decir "es rígido" sin evidencia.** Falta el `nfev` y la comparación.
+3. **Usar Simpson con paso irregular.** Los datos del encoder no son uniformes.
+4. **Reportar el controlador como si corriera continuo.** En un robot real hay
+   muestreo: dilo y mide el periodo.
+5. **No comparar métodos.** La rúbrica pide al menos dos en una misma etapa.
+6. **Citar sin citar en el texto.** La bibliografía del final debe aparecer
+   referida en el cuerpo.
+"""
+
+
+def cuaderno_05b():
+    """Arma la guía del reporte del proyecto final (no califica)."""
+    cuaderno = _nuevo("Guía del reporte del proyecto")
+    celdas = [
+        _md(_rellena(TITULO_05B)),
+        _py(_entorno_libre(ARCHIVOS_DEL_REPORTE)),
+        _md(COMO_USAR_05B),
+        _md(_rellena(SECCION_1_05B)),
+        _py(CODIGO_FLUJO),
+        _md(_rellena(SECCION_2_05B)),
+        _py(CODIGO_2_1),
+        _md(_rellena(SENSOR_PASO_05B)),
+        _py(CODIGO_SENSOR_05B),
+        _md(CADENA_05B),
+        _md(SECCION_3_05B),
+        _md(SECCION_4_05B),
+        _py(CODIGO_4_1),
+        _md(SECCION_4_2_05B),
+        _py(CODIGO_4_2),
+        _md(SECCION_4_3_05B),
+        _py(CODIGO_4_3),
+        _md(SECCION_4_4_05B),
+        _py(CODIGO_4_4),
+        _md(SECCION_4_5_05B),
+        _py(CODIGO_4_5),
+        _md(SECCION_4_6_05B),
+        _py(CODIGO_4_6),
+        _md(SECCION_4_7_05B),
+        _py(CODIGO_4_7),
+        _md(SECCION_4_8_05B),
+        _py(CODIGO_4_8),
+        _md(SECCION_4_9_05B),
+        _py(CODIGO_4_9),
+        _md(_rellena(SECCION_5_05B)),
+        _md(_rellena(SECCION_6_05B)),
+        _md(CHECKLIST_05B),
+    ]
+    cuaderno["cells"] = celdas
+    marcar(cuaderno)
+    return cuaderno
+
+
 CUADERNOS = {
     "01": ("U5_01_Derivacion_Numerica.ipynb", cuaderno_01),
     "02": ("U5_02_Integracion_Numerica.ipynb", cuaderno_02),
     "03": ("U5_03_EDO_Un_Paso.ipynb", cuaderno_03),
+    "04": ("U5_04_EDO_Multipaso.ipynb", cuaderno_04),
+    "05a": ("U5_05a_Banco_de_Celdas.ipynb", cuaderno_05a),
+    "05b": ("U5_05b_Guia_del_Reporte.ipynb", cuaderno_05b),
 }
 
 

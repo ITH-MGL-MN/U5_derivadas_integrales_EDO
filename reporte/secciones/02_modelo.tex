@@ -28,13 +28,39 @@ contra una línea circular de radio $R_\ell$ es
 	e = \sqrt{x^2 + y^2} - R_\ell
 \end{equation}
 
+\subsubsection{De dónde sale la medición: el sensor de 8 fototransistores}
+
+El robot \textbf{no} conoce $e$: conoce la lectura de 8 fototransistores en una
+tira delante de él. La tira va perpendicular al rumbo, a una distancia
+$s_f$ del centro, con separación $s_p$ entre sensores. El sensor $k$ está en el
+mundo en
+
+\begin{equation}
+	x_k = x + s_f\cos\theta - s_{p}\!\left(k - \tfrac{n-1}{2}\right)\sin\theta,
+	\qquad
+	y_k = y + s_f\sin\theta + s_{p}\!\left(k - \tfrac{n-1}{2}\right)\cos\theta
+\end{equation}
+
+y entrega 1 si la línea pasa debajo de él, 0 si no. Los 8 bits forman un byte, y
+el error que se lee es el centroide de los sensores encendidos:
+
+\begin{equation}
+	\hat e = s_p\left( \bar k - \frac{n-1}{2} \right),
+	\qquad
+	\bar k = \frac{1}{n_e}\sum_{k\in S} k
+\end{equation}
+
+donde $S$ es el conjunto de sensores encendidos y $n_e$ su número. Ese error
+está \textbf{cuantizado} a pasos de $s_p = 4\ \mathrm{mm}$; si ningún sensor ve
+la línea, $S$ queda vacío y la línea se da por perdida.
+
 Los parámetros se listan en las Tablas~\ref{tab:motor} y~\ref{tab:robot}. El diagnóstico que condiciona todo el
 reporte es que la constante eléctrica es de $0.2\ \mathrm{ms}$ y la mecánica de
 $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 
 \begin{table}[h!]
 	\centering
-	\caption{Parámetros del motor de corriente directa. Fuente: elaboración propia.}
+	\caption{Parámetros del motor de corriente directa.}
 	\label{tab:motor}
 	\begin{tabular}{lll}
 		\toprule
@@ -53,7 +79,7 @@ $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 
 \begin{table}[h!]
 	\centering
-	\caption{Parámetros del robot y del lazo de control. Fuente: elaboración propia.}
+	\caption{Parámetros del robot y del lazo de control.}
 	\label{tab:robot}
 	\begin{tabular}{lll}
 		\toprule
@@ -63,6 +89,10 @@ $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 		Media distancia entre ruedas $d$ & 0.075 & m \\
 		Radio de la línea $R_\ell$ & 1.0 & m \\
 		Velocidad de avance $v_0$ & 0.3 & m/s \\
+		Sensores de línea $n$ & 8 & — \\
+		Separación entre sensores $s_p$ & 0.004 & m \\
+		Distancia de la tira $s_f$ & 0.02 & m \\
+		Ancho de la línea & 0.012 & m \\
 		Periodo de control $T_s$ & 0.02 & s \\
 		Paso de integración & $2\times10^{-4}$ & s \\
 		\bottomrule
@@ -76,7 +106,7 @@ planteado. La Tabla~\ref{tab:cadena} lo resume.
 
 \begin{table}[h!]
 	\centering
-	\caption{Cadena de métodos y el criterio de cada elección. Fuente: elaboración propia.}
+	\caption{Cadena de métodos y el criterio de cada elección.}
 	\label{tab:cadena}
 	\begin{tabular}{p{0.22\textwidth}p{0.28\textwidth}p{0.40\textwidth}}
 		\toprule
@@ -131,7 +161,7 @@ numéricos no aparecen porque van \emph{dentro} de otra cosa
 
 \begin{table}[h!]
 	\centering
-	\caption{Métodos numéricos escondidos dentro de las herramientas usadas. Fuente: elaboración propia.}
+	\caption{Métodos numéricos escondidos dentro de las herramientas usadas.}
 	\label{tab:invisibles}
 	\begin{tabular}{p{0.42\textwidth}p{0.48\textwidth}}
 		\toprule

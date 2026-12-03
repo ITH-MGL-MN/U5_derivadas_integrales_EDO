@@ -3,16 +3,17 @@
 \subsection{La señal del sensor}
 
 El encoder entrega cuentas enteras, en instantes irregulares, con pulsos de más y
-de menos; el sensor de línea agrega ruido gaussiano de
-$\sigma = 4\ \mathrm{mm}$. La Figura~\ref{fig:sensores} compara la medición con el
-error real: el sensor no es una versión ruidosa de la verdad, es una señal con su
-propia estadística, y eso es lo que hay que tratar antes de derivar.
+de menos. El sensor de línea son 8 fototransistores separados 4 mm: su lectura es
+un byte, y de ese byte sale un error \textbf{cuantizado}, no una posición
+continua. La Figura~\ref{fig:sensores} compara lo que el robot ve (el error del
+byte) con el error real: la diferencia entre las dos curvas es justo la
+cuantización del sensor, y eso es lo que hay que tratar antes de derivar.
 
 \begin{figure}[h!]
 	\centering
 	\includegraphics[width=0.9\textwidth]{sensores.png}
-	\caption{Error lateral medido (ruidoso) contra el error real. Fuente:
-		elaboración propia.}
+	\caption{Error lateral que ve el robot (byte cuantizado) contra el error
+		real.}
 	\label{fig:sensores}
 \end{figure}
 
@@ -27,8 +28,7 @@ la aplana y Savitzky-Golay conserva mejor los cambios de tendencia.
 
 \begin{table}[h!]
 	\centering
-	\caption{Error RMS de cada camino de derivación contra la velocidad real.
-		Fuente: elaboración propia.}
+	\caption{Error RMS de cada camino de derivación contra la velocidad real.}
 	\label{tab:derivada}
 	\begin{tabular}{lc}
 		\toprule
@@ -44,8 +44,7 @@ la aplana y Savitzky-Golay conserva mejor los cambios de tendencia.
 \begin{figure}[h!]
 	\centering
 	\includegraphics[width=0.9\textwidth]{derivada.png}
-	\caption{Velocidad estimada desde los conteos y error RMS de cada camino.
-		Fuente: elaboración propia.}
+	\caption{Velocidad estimada desde los conteos y error RMS de cada camino.}
 	\label{fig:derivada}
 \end{figure}
 
@@ -66,7 +65,7 @@ desborda (por eso se implementó una versión local, con cinco puntos).
 	\centering
 	\includegraphics[width=0.9\textwidth]{interpolacion.png}
 	\caption{Muestras irregulares del sensor e interpolación lineal y por spline
-		cúbico. Fuente: elaboración propia.}
+		cúbico.}
 	\label{fig:interpolacion}
 \end{figure}
 
@@ -81,7 +80,7 @@ regla se elige por la malla (trapecio para paso irregular) y no por precisión.
 \begin{table}[h!]
 	\centering
 	\caption{Integral del error al cuadrado en los primeros cinco segundos, por
-		regla. Fuente: elaboración propia.}
+		regla.}
 	\label{tab:integral}
 	\begin{tabular}{lc}
 		\toprule
@@ -106,7 +105,7 @@ en tres escenarios y la evidencia es el número de evaluaciones de la pendiente
 \begin{table}[h!]
 	\centering
 	\caption{Evaluaciones de la pendiente por escenario e integrador, con
-		$10^{-3}$ de tolerancia relativa. Fuente: elaboración propia.}
+		$10^{-3}$ de tolerancia relativa.}
 	\label{tab:rigidez}
 	\begin{tabular}{lrrrr}
 		\toprule
@@ -123,7 +122,7 @@ en tres escenarios y la evidencia es el número de evaluaciones de la pendiente
 	\centering
 	\includegraphics[width=0.95\textwidth]{rigidez.png}
 	\caption{Evaluaciones de la pendiente por escenario e integrador, en escala
-		logarítmica. Fuente: elaboración propia.}
+		logarítmica.}
 	\label{fig:rigidez}
 \end{figure}
 
@@ -147,7 +146,7 @@ $0.2\ \mathrm{ms}$, mil veces menor.
 \begin{table}[h!]
 	\centering
 	\caption{Regresión de primer orden contra los polos del modelo de segundo
-		orden. Fuente: elaboración propia.}
+		orden.}
 	\label{tab:ajuste}
 	\begin{tabular}{lll}
 		\toprule
@@ -162,8 +161,7 @@ $0.2\ \mathrm{ms}$, mil veces menor.
 \begin{figure}[h!]
 	\centering
 	\includegraphics[width=0.9\textwidth]{ajuste.png}
-	\caption{Respuesta al escalón, modelo de primer orden ajustado y residuo.
-		Fuente: elaboración propia.}
+	\caption{Respuesta al escalón, modelo de primer orden ajustado y residuo.}
 	\label{fig:ajuste}
 \end{figure}
 
@@ -181,20 +179,18 @@ rápido hay que muestrear? La Tabla~\ref{tab:periodos} la responde midiendo.
 
 \begin{table}[h!]
 	\centering
-	\caption{ISE del lazo con distintos periodos de muestreo. Fuente:
-		elaboración propia.}
+	\caption{ISE del lazo con distintos periodos de muestreo, con las ganancias
+		del modelo y con ganancias agresivas.}
 	\label{tab:periodos}
 	\begin{tabular}{lccc}
 		\toprule
-		& \multicolumn{2}{c}{Ganancias del modelo} & Ganancias agresivas \\
-		\cmidrule(lr){2-3}
-		$T_s$ (ms) & ISE & error máx. (m) & ISE \\
+		$T_s$ (ms) & ISE (modelo) & ISE (agresivo) & error máx. (m) \\
 		\midrule
-		5 & 0.006864 & 0.0800 & 0.0019 \\
-		20 & 0.006824 & 0.0800 & 0.0019 \\
-		50 & 0.006745 & 0.0800 & 0.0018 \\
-		100 & 0.006613 & 0.0800 & 0.0148 \\
-		200 & 0.006353 & 0.0800 & --- \\
+		5 & $2.16\times10^{-5}$ & $8.99\times10^{-6}$ & 0.0050 \\
+		20 & $2.16\times10^{-5}$ & $7.35\times10^{-6}$ & 0.0050 \\
+		50 & $2.13\times10^{-5}$ & $8.14\times10^{-6}$ & 0.0050 \\
+		100 & $2.00\times10^{-5}$ & $1.28\times10^{-5}$ & 0.0050 \\
+		200 & $2.38\times10^{-5}$ & $6.97\times10^{-5}$ & 0.0090 \\
 		\bottomrule
 	\end{tabular}
 \end{table}
@@ -202,17 +198,16 @@ rápido hay que muestrear? La Tabla~\ref{tab:periodos} la responde midiendo.
 \begin{figure}[h!]
 	\centering
 	\includegraphics[width=0.62\textwidth]{trayectoria.png}
-	\caption{Trayectoria del robot sobre la línea circular. Fuente: elaboración
-		propia.}
+	\caption{Trayectoria del robot sobre la línea circular.}
 	\label{fig:trayectoria}
 \end{figure}
 
-\textbf{Lectura.} Con las ganancias que salen del modelo el lazo es lento (banda
-de aproximadamente $0.5\ \mathrm{rad/s}$) y el periodo no importa: de $5$ a
-$200\ \mathrm{ms}$ el ISE cambia menos del $10\ \%$. Con un controlador más
-agresivo el lazo se acelera y a partir de $100\ \mathrm{ms}$ el error crece ocho
-veces. La regla de ingeniería es que el muestreo sea al menos diez veces más
-rápido que la banda del lazo cerrado.
+\textbf{Lectura.} Con las ganancias que salen del modelo el lazo es lento y el
+periodo apenas importa: de $5$ a $200\ \mathrm{ms}$ el ISE se mantiene en el
+mismo orden. Con un controlador agresivo el error es más chico, pero a partir de
+$200\ \mathrm{ms}$ el muestreo deja de sostener la corrección: el ISE sube casi
+un orden y el error máximo crece. La regla de ingeniería es que el muestreo sea
+al menos diez veces más rápido que la dinámica del lazo cerrado.
 
 \subsection{Animación de la trayectoria}
 
@@ -230,8 +225,7 @@ Tabla~\ref{tab:montecarlo} y la Figura~\ref{fig:montecarlo} resumen el resultado
 
 \begin{table}[h!]
 	\centering
-	\caption{ISE con y sin filtro de la medición, veinte corridas pareadas.
-		Fuente: elaboración propia.}
+	\caption{ISE con y sin filtro de la medición, veinte corridas pareadas.}
 	\label{tab:montecarlo}
 	\begin{tabular}{lccc}
 		\toprule
@@ -249,8 +243,7 @@ Tabla~\ref{tab:montecarlo} y la Figura~\ref{fig:montecarlo} resumen el resultado
 \begin{figure}[h!]
 	\centering
 	\includegraphics[width=0.6\textwidth]{montecarlo.png}
-	\caption{Distribución del ISE con y sin filtro de la medición. Fuente:
-		elaboración propia.}
+	\caption{Distribución del ISE con y sin filtro de la medición.}
 	\label{fig:montecarlo}
 \end{figure}
 
