@@ -1,7 +1,7 @@
 # 5 · Proyecto integrador
 
-Versión larga del enunciado del
-[cuaderno 05](../../notebooks/U5_05_Proyecto_Integrador.ipynb), para imprimir o
+Versión larga del proyecto. El ejemplo resuelto, paso a paso y con el reporte completo, está en
+[cuaderno 05b](../../notebooks/U5_05b_Guia_del_Reporte.ipynb), para imprimir o
 leer sin el cuaderno. Los datos numéricos son los de tu semilla: están en el
 cuaderno, no aquí.
 
