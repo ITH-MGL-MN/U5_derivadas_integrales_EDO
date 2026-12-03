@@ -1,0 +1,124 @@
+"""Pruebas del paquete `lib/reporte` y del ejemplo del reporte.
+
+El reporte del proyecto final no se califica, pero su ejemplo debe ser correcto
+y reproducible: estas pruebas lo garantizan para que el PDF y el cuaderno
+siempre muestren los mismos números.
+"""
+
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ / "lib"))
+
+from reporte import (ajuste, animacion, derivacion, integracion,  # noqa: E402
+                     interpolacion, mediciones, modelo, tablas)
+
+
+class TestModelo(unittest.TestCase):
+    """El modelo del seguidor y el diagnóstico de rigidez."""
+
+    def test_el_seguidor_converge_a_la_linea(self):
+        sim = modelo.simular_seguidor(8.0)
+        self.assertLess(abs(float(sim["e"][-1])), 0.01,
+                        "el seguidor debe quedar sobre la línea")
+        self.assertLess(sim["ise"], 0.05)
+
+    def test_el_control_corre_por_muestras_y_no_dentro_del_solver(self):
+        """La orden debe quedarse constante entre dos muestras (ZOH)."""
+        sim = modelo.simular_seguidor(2.0)
+        Ts = modelo.CONTROL["Ts"]
+        guardado = sim["t"][1] - sim["t"][0]
+        # Número de cambios de orden: no puede haber más que muestras de control.
+        cambios = int(np.sum(np.diff(sim["u"]) != 0))
+        self.assertLessEqual(cambios, int(2.0 / Ts) + 1)
+        self.assertGreater(guardado, 0.0)
+
+    def test_con_un_lazo_rapido_el_periodo_de_muestreo_importa(self):
+        """Un controlador agresivo se degrada si el muestreo es demasiado lento."""
+        rapido = {"Kp": 150.0, "Kd": 25.0, "Ki": 0.0, "Ld": 0.4}
+        fino = modelo.simular_seguidor(8.0, Ts=0.002, ganancias=rapido)
+        grueso = modelo.simular_seguidor(8.0, Ts=0.1, ganancias=rapido)
+        self.assertGreater(grueso["ise"], fino["ise"] * 3,
+                           "con muestreo lento el error debe crecer")
+
+    def test_la_rigidez_se_muestra_en_el_numero_de_evaluaciones(self):
+        tabla = modelo.tabla_de_rigidez()
+        no_rigido = tabla["A · motor con inductancia grande (no rígido)"]
+        rigido = tabla["B · motor real (rígido por la inductancia)"]
+        # En el no rígido RK45 es barato; en el rígido, BDF le gana por mucho.
+        self.assertLess(no_rigido["RK45"], 200)
+        self.assertGreater(rigido["RK45"], rigido["BDF"] * 20)
+
+    def test_la_regresion_encuentra_el_polo_lento_del_modelo(self):
+        resp = ajuste.respuesta_al_escalon()
+        ident = ajuste.identificar(resp["t"], resp["omega"])
+        primero = ident["primer_orden"]
+        segundo = ident["segundo_orden"]
+        self.assertAlmostEqual(primero["tau"], segundo["tau_lento"], delta=0.02)
+        self.assertGreater(segundo["razon"], 100)
+
+
+class TestSensores(unittest.TestCase):
+    """Las mediciones se generan de forma reproducible."""
+
+    def test_el_encoder_es_irregular_y_ruidoso(self):
+        med = mediciones.generar()
+        pasos = np.diff(med["t"])
+        self.assertGreater(med["t"].size, 100)
+        self.assertGreater(np.std(pasos), 0.0,
+                           "el muestreo debe ser irregular, no uniforme")
+
+    def test_derivar_sin_filtrar_es_peor_que_filtrar(self):
+        med = mediciones.generar()
+        comp = derivacion.comparar_derivadas(med["t"], med["cuentas_izq"], med["w_exacta"])
+        self.assertLess(comp["errores"]["media_movil"], comp["errores"]["sin_filtro"] / 2)
+
+    def test_las_mediciones_son_reproducibles(self):
+        a = mediciones.generar()
+        b = mediciones.generar()
+        np.testing.assert_array_equal(a["t"], b["t"])
+        np.testing.assert_array_equal(a["cuentas_izq"], b["cuentas_izq"])
+
+
+class TestMetodos(unittest.TestCase):
+    """Los métodos numéricos del reporte dan resultados coherentes."""
+
+    def setUp(self):
+        self.sim = modelo.simular_seguidor(8.0)
+        self.med = mediciones.generar()
+
+    def test_las_cuatro_reglas_de_integracion_coinciden(self):
+        integrales = integracion.comparar_integrales(self.sim["t"], self.sim["e"] ** 2, 0.0, 5.0)
+        valores = list(integrales.values())
+        self.assertLess(max(valores) - min(valores), 1e-3 * max(valores))
+
+    def test_la_interpolacion_recupera_la_senal(self):
+        t_consulta = np.linspace(self.med["t"][0], self.med["t"][-1], 200)
+        verdad = np.interp(t_consulta, self.sim["t"], self.sim["e"])
+        errores = interpolacion.error_de_interpolacion(self.med["t"], self.med["e"],
+                                                       t_consulta, verdad)
+        self.assertLess(errores["lineal"], 0.02)
+
+    def test_la_animacion_genera_un_gif(self):
+        ruta = RAIZ / "datos" / "seguidor_linea" / "_tmp_prueba.gif"
+        destino = animacion.guardar_gif(self.sim, ruta, cada=200)
+        self.assertTrue(Path(destino).exists())
+        self.assertGreater(Path(destino).stat().st_size, 1000)
+        Path(destino).unlink()
+
+
+class TestTablas(unittest.TestCase):
+    """Las tablas salen en markdown y listas para pegar."""
+
+    def test_tabla_rigidez_tiene_todas_las_columnas(self):
+        tabla = tablas.tabla_rigidez(modelo.tabla_de_rigidez())
+        for columna in ("RK45", "BDF", "Radau", "LSODA"):
+            self.assertIn(columna, tabla)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

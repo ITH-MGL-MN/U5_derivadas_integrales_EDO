@@ -40,3 +40,6 @@ docs/_extraccion_*.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Animaciones generadas por el cuaderno (se regeneran con una celda)
+datos/seguidor_linea/*.gif
