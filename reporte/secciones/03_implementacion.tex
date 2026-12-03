@@ -1,0 +1,54 @@
+\section{Implementación computacional}
+
+\subsection{Arquitectura del código}
+
+El código está partido por familia de funciones, para que se encuentre por el
+nombre del archivo y no haya que leer un archivo gigante
+(Tabla~\ref{tab:archivos}). Esa es también la razón por la que el reporte puede
+citar una función concreta en lugar de ``el programa''.
+
+\begin{table}[h!]
+	\centering
+	\caption{Archivos de la caja de herramientas y su responsabilidad. Fuente: elaboración propia.}
+	\label{tab:archivos}
+	\begin{tabular}{ll}
+		\toprule
+		Archivo & Qué contiene \\
+		\midrule
+		\texttt{modelo.py} & motor, cinemática, controlador y diagnóstico de rigidez \\
+		\texttt{mediciones.py} & simulación del encoder y del sensor de línea \\
+		\texttt{derivacion.py} & velocidad desde conteos, filtros y error \\
+		\texttt{integracion.py} & las cuatro reglas y las integrales del caso \\
+		\texttt{interpolacion.py} & interpolación lineal, spline y Lagrange local \\
+		\texttt{ajuste.py} & identificación por mínimos cuadrados \\
+		\texttt{montecarlo.py} & repetición con ruido y prueba pareada \\
+		\texttt{graficas.py} & figuras con el estilo del reporte \\
+		\texttt{tablas.py} & tablas en markdown \\
+		\texttt{animacion.py} & animación interactiva y GIF \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\subsection{Explicación de los algoritmos}
+
+El cuaderno llama una línea por figura y el método se explica en el texto, no en
+el código. Dos fragmentos que sí conviene mostrar son el paso de integración con
+control digital y el cálculo de la orden, porque son donde se decide el
+comportamiento del lazo.
+
+\begin{verbatim}
+# La planta se integra con dt fino, pero la orden se congela hasta Ts.
+if t_actual >= siguiente_muestra:
+    e = error_de_linea(x, y)                    # medición del sensor
+    delta = error_de_rumbo(theta, x, y)         # error de rumbo
+    u = curvatura + Kp*e - Kd*delta             # orden del controlador
+    siguiente_muestra += Ts                     # retenedor de orden cero
+\end{verbatim}
+
+\subsection{Diseño de los experimentos}
+
+Se evalúan tres escenarios de rigidez (inductancia grande, motor real y motor con
+controlador de velocidad), seis periodos de muestreo del controlador y veinte
+corridas de Monte Carlo con el mismo ruido para las dos configuraciones de
+filtrado. Todos los datos son fijos (semilla del curso), de modo que los números
+de este reporte son reproducibles.

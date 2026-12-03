@@ -1,0 +1,260 @@
+\section{Resultados, simulación y análisis comparativo}
+
+\subsection{La señal del sensor}
+
+El encoder entrega cuentas enteras, en instantes irregulares, con pulsos de más y
+de menos; el sensor de línea agrega ruido gaussiano de
+$\sigma = 4\ \mathrm{mm}$. La Figura~\ref{fig:sensores} compara la medición con el
+error real: el sensor no es una versión ruidosa de la verdad, es una señal con su
+propia estadística, y eso es lo que hay que tratar antes de derivar.
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.9\textwidth]{sensores.png}
+	\caption{Error lateral medido (ruidoso) contra el error real. Fuente:
+		elaboración propia.}
+	\label{fig:sensores}
+\end{figure}
+
+\subsection{Derivada: el ruido se amplifica}
+\label{sec:derivada}
+
+Derivar es restar dos muestras y dividir entre un paso pequeño; si la señal
+tiene ruido, esa resta lo amplifica. La Tabla~\ref{tab:derivada} cuantifica el
+error de los tres caminos \cite{chapra2015} y la Figura~\ref{fig:derivada} lo muestra: la
+estimación sin filtro oscila con amplitud comparable a la señal, la media móvil
+la aplana y Savitzky-Golay conserva mejor los cambios de tendencia.
+
+\begin{table}[h!]
+	\centering
+	\caption{Error RMS de cada camino de derivación contra la velocidad real.
+		Fuente: elaboración propia.}
+	\label{tab:derivada}
+	\begin{tabular}{lc}
+		\toprule
+		Camino & Error RMS (rad/s) \\
+		\midrule
+		Sin filtro & 10.36 \\
+		Media móvil de 9 muestras & 1.62 \\
+		Savitzky-Golay (ventana 9, orden 2) & 2.71 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.9\textwidth]{derivada.png}
+	\caption{Velocidad estimada desde los conteos y error RMS de cada camino.
+		Fuente: elaboración propia.}
+	\label{fig:derivada}
+\end{figure}
+
+Filtrar reduce el error en más de seis veces. La media móvil gana porque el
+movimiento es suave; con cambios bruscos, Savitzky-Golay sería preferible.
+
+\subsection{Interpolación asíncrona}
+
+El encoder y el sensor de línea no comparten reloj. La
+Figura~\ref{fig:interpolacion} interpola la lectura del sensor en instantes
+arbitrarios con tres métodos. El error RMS de los tres es del orden de
+$3$--$4\ \mathrm{mm}$, es decir, del tamaño del ruido: la elección no la decide
+la exactitud sino la forma de la curva. El spline evita los quiebres del lineal
+y el Lagrange global se descarta porque con cientos de muestras oscila y se
+desborda (por eso se implementó una versión local, con cinco puntos).
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.9\textwidth]{interpolacion.png}
+	\caption{Muestras irregulares del sensor e interpolación lineal y por spline
+		cúbico. Fuente: elaboración propia.}
+	\label{fig:interpolacion}
+\end{figure}
+
+\subsection{Integral en los primeros 5 segundos}
+
+El desempeño del controlador se mide con el ISE, la integral del error al
+cuadrado. La Tabla~\ref{tab:integral} compara las cuatro reglas sobre la misma
+ventana: las diferencias son del orden de $10^{-5}$, porque la señal es suave y
+el paso es fino. La conclusión es que en este caso cualquiera sirve, y que la
+regla se elige por la malla (trapecio para paso irregular) y no por precisión.
+
+\begin{table}[h!]
+	\centering
+	\caption{Integral del error al cuadrado en los primeros cinco segundos, por
+		regla. Fuente: elaboración propia.}
+	\label{tab:integral}
+	\begin{tabular}{lc}
+		\toprule
+		Regla & ISE en $[0,\,5]$ s \\
+		\midrule
+		Izquierda & 0.006878 \\
+		Derecha & 0.006872 \\
+		Trapecio & 0.006875 \\
+		Simpson & 0.006875 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\subsection{¿Es rígido el sistema?}
+\label{sec:rigidez}
+
+Aquí está la comparación central del reporte \cite{hairer1996}. La rigidez no es una propiedad fija
+del sistema: depende de sus escalas de tiempo. Se midió con cuatro integradores \cite{scipy}
+en tres escenarios y la evidencia es el número de evaluaciones de la pendiente
+(Tabla~\ref{tab:rigidez} y Figura~\ref{fig:rigidez}).
+
+\begin{table}[h!]
+	\centering
+	\caption{Evaluaciones de la pendiente por escenario e integrador, con
+		$10^{-3}$ de tolerancia relativa. Fuente: elaboración propia.}
+	\label{tab:rigidez}
+	\begin{tabular}{lrrrr}
+		\toprule
+		Escenario & RK45 & BDF & Radau & LSODA \\
+		\midrule
+		A · inductancia grande & 68 & 72 & 93 & 69 \\
+		B · motor real & 10598 & 118 & 128 & 114 \\
+		C · motor con control & 9740 & 170 & 216 & 196 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.95\textwidth]{rigidez.png}
+	\caption{Evaluaciones de la pendiente por escenario e integrador, en escala
+		logarítmica. Fuente: elaboración propia.}
+	\label{fig:rigidez}
+\end{figure}
+
+\textbf{Lectura.} En el escenario A el sistema no es rígido: los cuatro
+integradores cuestan lo mismo, porque la parte eléctrica y la mecánica tienen el
+mismo ritmo. En el escenario B, con el motor real, RK45 pide casi dos órdenes más
+de evaluaciones para el mismo resultado: el paso lo impone la estabilidad, no la
+precisión. El escenario C confirma que el controlador también puede volver rígido
+un sistema, al agregar un polo rápido al lazo. Es decir: \emph{el sistema es
+rígido con el motor real y no lo es con una inductancia grande}.
+
+\subsection{Identificación del sistema dinámico}
+
+Con la respuesta al escalón se ajustó un modelo de primer orden por mínimos
+cuadrados \cite{shampine1994}: $k = 10.38\ \mathrm{rad/s}$ y $\tau = 0.189\ \mathrm{s}$, con un
+residuo RMS de $0.0024$. La Tabla~\ref{tab:ajuste} lo compara con los polos del
+modelo de segundo orden sacados de la matriz del sistema: el polo lento vale
+$0.1887\ \mathrm{s}$ —casi idéntico al ajustado— y el rápido vale
+$0.2\ \mathrm{ms}$, mil veces menor.
+
+\begin{table}[h!]
+	\centering
+	\caption{Regresión de primer orden contra los polos del modelo de segundo
+		orden. Fuente: elaboración propia.}
+	\label{tab:ajuste}
+	\begin{tabular}{lll}
+		\toprule
+		Modelo & Parámetros & Residuo / razón \\
+		\midrule
+		Primer orden (regresión) & $k = 10.38$, $\tau = 0.189$ & $0.00244$ \\
+		Polos de segundo orden & $\tau_\text{lento} = 0.1887$, $\tau_\text{rápido} = 0.0002$ & razón 943 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.9\textwidth]{ajuste.png}
+	\caption{Respuesta al escalón, modelo de primer orden ajustado y residuo.
+		Fuente: elaboración propia.}
+	\label{fig:ajuste}
+\end{figure}
+
+\textbf{Lectura.} El polo rápido no aparece en la regresión porque es invisible
+en la respuesta: se agota antes de la primera muestra útil. Que exista es lo que
+hace rígido al sistema, y explica por qué un integrador explícito paga tantos
+pasos aunque la curva se vea suave.
+
+\subsection{Control digital con retenedor de orden cero}
+\label{sec:control}
+
+El controlador no corre dentro del solver: corre cada $T_s$ y mantiene su orden
+constante entre muestras (ZOH). Eso deja una pregunta de ingeniería: ¿qué tan
+rápido hay que muestrear? La Tabla~\ref{tab:periodos} la responde midiendo.
+
+\begin{table}[h!]
+	\centering
+	\caption{ISE del lazo con distintos periodos de muestreo. Fuente:
+		elaboración propia.}
+	\label{tab:periodos}
+	\begin{tabular}{lccc}
+		\toprule
+		& \multicolumn{2}{c}{Ganancias del modelo} & Ganancias agresivas \\
+		\cmidrule(lr){2-3}
+		$T_s$ (ms) & ISE & error máx. (m) & ISE \\
+		\midrule
+		5 & 0.006864 & 0.0800 & 0.0019 \\
+		20 & 0.006824 & 0.0800 & 0.0019 \\
+		50 & 0.006745 & 0.0800 & 0.0018 \\
+		100 & 0.006613 & 0.0800 & 0.0148 \\
+		200 & 0.006353 & 0.0800 & --- \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.62\textwidth]{trayectoria.png}
+	\caption{Trayectoria del robot sobre la línea circular. Fuente: elaboración
+		propia.}
+	\label{fig:trayectoria}
+\end{figure}
+
+\textbf{Lectura.} Con las ganancias que salen del modelo el lazo es lento (banda
+de aproximadamente $0.5\ \mathrm{rad/s}$) y el periodo no importa: de $5$ a
+$200\ \mathrm{ms}$ el ISE cambia menos del $10\ \%$. Con un controlador más
+agresivo el lazo se acelera y a partir de $100\ \mathrm{ms}$ el error crece ocho
+veces. La regla de ingeniería es que el muestreo sea al menos diez veces más
+rápido que la banda del lazo cerrado.
+
+\subsection{Animación de la trayectoria}
+
+La Figura~\ref{fig:trayectoria} es un cuadro de la animación que acompaña a este
+reporte (\texttt{img/trayectoria.gif}). Se generó con el mismo arreglo de
+posiciones que produjo la simulación, con la escala igual en los dos ejes para
+que la circunferencia no se vea ovalada.
+
+\subsection{Comparación estadística: ¿el filtro sirve de verdad?}
+
+Una gráfica con dos curvas no demuestra nada. Se corrió el lazo veinte veces con
+ruidos distintos, usando el mismo ruido en las dos configuraciones (comparación
+pareada) y un controlador más agresivo para que el ruido se note. La
+Tabla~\ref{tab:montecarlo} y la Figura~\ref{fig:montecarlo} resumen el resultado.
+
+\begin{table}[h!]
+	\centering
+	\caption{ISE con y sin filtro de la medición, veinte corridas pareadas.
+		Fuente: elaboración propia.}
+	\label{tab:montecarlo}
+	\begin{tabular}{lccc}
+		\toprule
+		Configuración & Media & Desv. est. & IC 95\,\% \\
+		\midrule
+		Sin filtro & 0.00236 & 0.00018 & [0.00228, 0.00244] \\
+		Con filtro & 0.00220 & 0.00017 & [0.00213, 0.00227] \\
+		\bottomrule
+	\end{tabular}
+
+	\smallskip
+	\footnotesize Prueba $t$ pareada: $p < 10^{-6}$, mejora media de $6.7\ \%$.
+\end{table}
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=0.6\textwidth]{montecarlo.png}
+	\caption{Distribución del ISE con y sin filtro de la medición. Fuente:
+		elaboración propia.}
+	\label{fig:montecarlo}
+\end{figure}
+
+\textbf{Lectura.} La mejora media es de $6.7\ \%$ y la prueba $t$ pareada da
+$p < 10^{-6}$: la diferencia no es casualidad. Con las ganancias originales del
+modelo la mejora es de solo $1.7\ \%$, lo que también es un resultado: el filtro
+importa cuando el lazo es rápido.

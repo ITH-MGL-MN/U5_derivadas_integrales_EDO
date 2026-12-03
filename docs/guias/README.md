@@ -16,7 +16,7 @@ propia guía, con las figuras del libro que le corresponden.
 | 2 | [Integración numérica](catalogo_02_integracion.md) | `U5_02` | rectángulo, trapecio, Simpson, cuadratura adaptativa |
 | 3 | [EDO de un paso](catalogo_03_edo_un_paso.md) | `U5_03` | Euler, Heun, punto medio, RK4 y los solvers |
 | 4 | [EDO multipaso y rigidez](catalogo_04_edo_multipaso.md) | `U5_04` | Adams–Bashforth–Moulton, BDF, Radau, LSODA |
-| 5 | [Proyecto integrador](guia_integrador.md) | `U5_05` | lazo causal, indicadores y elección del integrador |
+| 5 | [Proyecto integrador](guia_integrador.md) | `U5_05` | reporte del proyecto: estructura, ejemplo y plantilla LaTeX |
 
 Cada guía incluye las figuras del libro que le tocan, con su lectura. Las
 imágenes están en [`../figuras/libro/`](../figuras/libro/) y su procedencia
