@@ -606,6 +606,10 @@ class TestCuaderno03(AyudaCuaderno, unittest.TestCase):
     SUSTITUCIONES = {
         'raise NotImplementedError("Escribe aquí tu paso de Euler")':
             "return y + f(t, y) * h",
+        "m = ____": 'm = DATOS["m"]',
+        "c = ____": 'c = DATOS["c"]',
+        "k = ____": 'k = DATOS["k"]',
+        "F = ____": 'F = DATOS["F"]',
         "dx_dt = ____":
             "dx_dt = v",
         "dv_dt = ____":
@@ -673,65 +677,27 @@ class TestCuaderno04(AyudaCuaderno, unittest.TestCase):
         self.assertLess(veredicto["puntos"], veredicto["maximo"])
 
 
-class TestCuaderno05(AyudaCuaderno, unittest.TestCase):
-    """Cuaderno 05 · proyecto integrador (lazo causal + indicadores + solver)."""
+class TestBancoDeCeldas(unittest.TestCase):
+    """Cuaderno 05a · banco de celdas: corre completo y no califica nada."""
 
-    RUTA = RAIZ / "notebooks" / "U5_05_Proyecto_Integrador.ipynb"
-    CUADERNO = "u5_05_integrador"
-    RESPUESTAS = ["2", "3", "3"]
+    RUTA = RAIZ / "notebooks" / "U5_05a_Banco_de_Celdas.ipynb"
 
-    SUSTITUCIONES = {
-        '"R": ____,': '"R": ENUNCIADO["datos"]["R"],',
-        '"L": ____,': '"L": ENUNCIADO["datos"]["L"],',
-        '"Ke": ____,': '"Ke": ENUNCIADO["datos"]["Ke"],',
-        '"Kt": ____,': '"Kt": ENUNCIADO["datos"]["Kt"],',
-        '"J": ____,': '"J": ENUNCIADO["datos"]["J"],',
-        '"b": ____,': '"b": ENUNCIADO["datos"]["b"],',
-        '"V": ____,': '"V": ENUNCIADO["datos"]["V"],',
-        '"TL": ____,': '"TL": ENUNCIADO["datos"]["TL"],',
-        '"t_final": ____,': '"t_final": ENUNCIADO["datos"]["t_final"],',
-        '"dt": ____,': '"dt": ENUNCIADO["datos"]["dt"],',
-        "di_dt = ____":
-            "di_dt = (V - R * i - Ke * w) / L",
-        "domega_dt = ____":
-            "domega_dt = (Kt * i - b * w - TL) / J",
-        'raise NotImplementedError("Escribe aquí tu paso de Euler")':
-            "return y + f(t, y) * h",
-        "corriente[n + 1] = ____":
-            "corriente[n + 1] = corriente[n] + di_dt * dt",
-        "omega[n + 1] = ____":
-            "omega[n + 1] = omega[n] + domega_dt * dt",
-        "omega_causal = ____":
-            "omega_causal = float(omega[-1])",
-        "for k in ____]":
-            "for k in range(1, len(t) - 1)]",
-        "aceleracion_max = ____":
-            "aceleracion_max = max(abs(valor) for valor in aceleraciones)",
-        "carga_mah = ____":
-            "carga_mah = integral_derecha(t, corriente) / 3.6",
-        "solucion = ____":
-            ('solucion = solve_ivp(motor, [0.0, t_final], [0.0, 0.0],\n'
-             '                      method="RK45", t_eval=t)'),
-        "omega_solver = ____":
-            "omega_solver = float(solucion.y[1][-1])",
-        "nfev_solver = ____":
-            "nfev_solver = int(solucion.nfev)",
-    }
+    def test_todas_las_celdas_corren_y_dejan_sus_resultados(self):
+        import nbformat
+        import plotly.graph_objects as go
 
-    def test_el_lazo_causal_coincide_con_la_referencia(self):
-        self._ejecutar()
-        rng = identidad.rng_de(self.CORREO, sal=5)
-        datos = casos.datos(self.CUADERNO, rng)
-        referencia = casos.cargar(self.CUADERNO)["referencia"](datos, "RK45")
-        self.assertAlmostEqual(self.espacio["omega_causal"],
-                               referencia["omega_causal"], places=6)
-        self.assertAlmostEqual(self.espacio["aceleracion_max"],
-                               referencia["aceleracion_max"], places=3)
-
-    def test_el_integrador_acierta_y_el_metodo_correcto_da_el_maximo(self):
-        self._ejecutar()
-        veredicto = self.espacio["VEREDICTO"]
-        self.assertAlmostEqual(veredicto["puntos"], veredicto["maximo"], places=6)
+        if not self.RUTA.exists():
+            self.skipTest("Falta el cuaderno: corre python tools/crear_cuadernos.py")
+        cuaderno = nbformat.read(str(self.RUTA), as_version=4)
+        espacio = {"__name__": "__main__"}
+        with mock.patch.object(go.Figure, "show", lambda *a, **k: None), \
+             contextlib.redirect_stdout(io.StringIO()):
+            for celda in cuaderno.cells:
+                if celda.cell_type == "code":
+                    exec(compile(celda.source, "<banco>", "exec"), espacio)
+        for nombre in ("DERIVADAS", "INTEGRALES", "RAICES", "INTERPOLADORES",
+                       "AJUSTES", "EDO_LAB"):
+            self.assertIn(nombre, espacio)
 
 
 class TestLaboratoriosInteractivos(unittest.TestCase):

@@ -20,7 +20,7 @@ cuadernos:
   u5_02_integracion: U5_02_Integracion_Numerica
   u5_03_edo_un_paso: U5_03_EDO_Un_Paso
   u5_04_edo_multipaso: U5_04_EDO_Multipaso
-  u5_05_integrador: U5_05_Proyecto_Integrador
+  u5_05a_banco: U5_05a_Banco_de_Celdas
 
 evaluacion:
   dominio_correo: hermosillo.tecnm.mx   # el correo del alumno debe ser de aquí

@@ -72,7 +72,8 @@ U5_derivadas_integrales_EDO/
 │   ├── U5_02_Integracion_Numerica.ipynb
 │   ├── U5_03_EDO_Un_Paso.ipynb
 │   ├── U5_04_EDO_Multipaso.ipynb
-│   └── U5_05_Proyecto_Integrador.ipynb
+│   ├── U5_05a_Banco_de_Celdas.ipynb
+│   └── U5_05b_Guia_del_Reporte.ipynb
 │
 ├── lib/                            # material de consulta, solo lectura
 │   ├── robomat.py                  # base del curso (API intacta, copiada de U4)
@@ -84,7 +85,7 @@ U5_derivadas_integrales_EDO/
 │   ├── u5_02_integracion.txt
 │   ├── u5_03_edo_un_paso.txt
 │   ├── u5_04_edo_multipaso.txt
-│   └── u5_05_integrador.txt
+│   └── (el 05 no se califica: no lleva paquete)
 │
 ├── docs/
 │   ├── guias/catalogo_metodos.md   # LA tabla maestra (§6)

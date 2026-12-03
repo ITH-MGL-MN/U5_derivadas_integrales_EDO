@@ -2384,525 +2384,478 @@ pregunta(3)
 # Cuaderno 05 · Proyecto integrador
 # ---------------------------------------------------------------------------
 
-TITULO_05 = """
-# 🧩 Cuaderno 05 · Proyecto integrador
+ENTORNO_LIBRE = '''
+#@title ⚙️ 1.1 · Entorno — ejecuta esta celda primero
+# ---------------------------------------------------------------------------
+# No hay nada que editar. En Google Colab deja el material del curso en tu
+# Drive (te pedirá permiso del Drive una vez); en local usa el del repositorio.
+# Este cuaderno NO califica nada: no pide cuenta ni manda resultados.
+# ---------------------------------------------------------------------------
+import os
+import sys
+import urllib.request
+from pathlib import Path
 
-Este cuaderno no enseña nada nuevo: es el proyecto donde las tres herramientas
-de la unidad se usan **juntas** sobre el mismo sistema. Y se hace como se hace un
-proyecto de verdad: **por pasos**, con una comprobación después de cada uno.
+CARPETA_MATERIAL = "CursoMN/material"
+ORIGEN = "https://raw.githubusercontent.com/@REPO@/main"
+ARCHIVOS = ("lib/robomat.py", "lib/graficos.py", "lib/pantalla.py")
 
-Un motor de corriente directa, un lazo de tiempo real a 1 ms, dos indicadores de
-ingeniería y un integrador con el método que tú elijas. Los cuatro números se
-califican contra la referencia de **tu mismo camino**, así que no hay una única
-respuesta correcta: hay caminos bien y mal elegidos.
+try:
+    import google.colab  # noqa: F401
+    EN_COLAB = True
+except ImportError:
+    EN_COLAB = False
 
-**Los seis pasos**
 
-| Paso | Qué escribes | Qué comprueba el cuaderno |
+def _raiz_local():
+    """Sube desde la carpeta del cuaderno hasta encontrar lib/robomat.py."""
+    candidatas = []
+    nb = globals().get("__vsc_ipynb_file__")
+    if nb:
+        candidatas.append(os.path.dirname(os.path.abspath(nb)))
+    candidatas.append(os.getcwd())
+    for base in candidatas:
+        carpeta = Path(base)
+        for _ in range(7):
+            if (carpeta / "lib" / "robomat.py").exists():
+                return carpeta
+            carpeta = carpeta.parent
+    return None
+
+
+if EN_COLAB:
+    from google.colab import drive
+    drive.mount("/content/drive")
+    RAIZ = Path("/content/drive/MyDrive") / CARPETA_MATERIAL
+    for relativa in ARCHIVOS:
+        destino = RAIZ / relativa
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(f"{ORIGEN}/{relativa}", timeout=60) as respuesta:
+            destino.write_bytes(respuesta.read())
+else:
+    RAIZ = _raiz_local()
+
+if RAIZ is None:
+    raise RuntimeError("No encuentro el material del curso: abre el cuaderno desde la carpeta notebooks/.")
+
+sys.path.insert(0, str(RAIZ / "lib"))
+from graficos import laboratorio  # noqa: E402
+
+print("✅ Material listo. Este cuaderno no califica nada: es tu banco de celdas.")
+'''
+
+TITULO_05A = """
+# 🧰 Cuaderno 05a · Banco de celdas para tu proyecto
+
+Este cuaderno **no se califica**. Es una caja de herramientas: celdas listas
+para calcular, para copiar y para cambiar por tus datos. El reporte se hace con
+la guía del [cuaderno 05b](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/notebooks/U5_05b_Guia_del_Reporte.ipynb) y se entrega en Google Classroom.
+
+**Cómo se usa**
+
+1. Busca la sección del método que necesitas.
+2. Copia la celda (o cámbiale las líneas marcadas con `# ← tus datos`).
+3. Ejecútala: la celda imprime el número y, cuando tiene sentido, dibuja la
+   figura.
+4. Lleva el número y la figura a tu reporte. **No copies las celdas al
+   reporte**: en el reporte va el resultado, la gráfica y la explicación.
+
+**Qué hay aquí**
+
+| Sección | Métodos | Para qué te sirve |
 |---|---|---|
-| 1 | Los datos de tu motor | que los copiaste bien |
-| 2 | La ecuación del motor | que la escribiste en el código |
-| 3 | El paso de Euler | que avanza un paso como debe |
-| 4 | El lazo de 1 ms | que el lazo llega al número correcto |
-| 5 | Los dos indicadores | que los sacaste de tu lazo |
-| 6 | El integrador | que resuelve el mismo sistema |
+| 2 | datos y diagnóstico rápido | ver qué tienes antes de calcular |
+| 3 | derivación | velocidad o aceleración desde un sensor |
+| 4 | integración | distancia, energía, área, ISE |
+| 5 | raíces | cuándo llega a un valor, parámetros que igualan algo |
+| 6 | interpolación | medir en instantes que no coinciden con tus muestras |
+| 7 | sistemas lineales y ajuste | modelos, curvas, parámetros |
+| 8 | ecuaciones diferenciales | simular el sistema y saber si es rígido |
+| 9 | gráficas para el reporte | cajas, animación, tablas |
 
-Cada comprobación te dice **qué** revisar, no la respuesta. Si un paso sale en
-rojo, no sigas: el siguiente lo va a arrastrar.
-
-**Lo que se califica**: tres preguntas de 20 puntos y el proyecto de 40 (20 por
-el método que declares y 5 por cada uno de los cuatro números). Las
-comprobaciones por paso no dan puntos: son tu red de seguridad.
+> **Lo que no está aquí**: la teoría. La teoría está en los cuadernos 01 a 04 y
+> en las guías de `docs/guias/`. Este cuaderno solo calcula.
 """
 
-INTRO_05 = """
-## 2.1 · El proyecto en una página
-
-El sistema es un motor de corriente directa con carga inercial. Tiene dos
-ecuaciones acopladas —corriente y velocidad— y **no es rígido**: su parte
-eléctrica tarda milisegundos y la mecánica segundos, pero con una diferencia que
-un lazo de 1 ms alcanza a cubrir. Eso importa: significa que aquí el problema es
-de **exactitud y de costo**, no de estabilidad.
-
-El proyecto se hace en seis pasos, y cada uno tiene su celda de comprobación:
-
-| Paso | Qué haces | Con qué | Qué queda en la variable |
-|---|---|---|---|
-| **1** | Copias los datos de tu motor en un diccionario | el enunciado | `PARAMETROS` |
-| **2** | Escribes la ecuación del motor | lo que sabes del cuaderno 03 | `pendiente` |
-| **3** | Escribes un paso de Euler | la ecuación (25.2) | `euler_paso` |
-| **4** | Corres el lazo de 1 ms | los dos anteriores | `omega_causal` |
-| **5** | Sacas los indicadores de tu lazo | la centrada del 01 y la regla del 02 | `aceleracion_max`, `carga_mah` |
-| **6** | Resuelves el mismo sistema con la librería | el método que elijas del cuaderno 04 | `omega_solver`, `nfev_solver` |
-
-**La ruta de trabajo.** Ejecuta en orden. Cada comprobación termina con "puedes
-seguir" o con una pista: si está en rojo, corrige ahí antes de avanzar.
-
-**Si algo no cuadra y la pista no alcanza:**
-
-| Síntoma | Causa probable | Qué mirar |
-|---|---|---|
-| La comprobación de la ecuación falla sólo en un punto | un signo o un término cambiado | el orden de las restas y que cada derivada vaya con su incógnita |
-| El lazo escupe `inf` o `nan` | el paso rebasó la estabilidad | revisa que el paso sea de 1 ms |
-| La aceleración máxima sale diminuta | la estás evaluando en $t = 0$ | recorre los puntos interiores de la malla |
-| La carga sale del orden de 1e-6 | la reportaste en Ah en vez de mAh | la regla de la derecha se divide entre 3.6, no entre 3600 |
-| `omega_solver` no cuadra | el estado inicial o el intervalo | `[0.0, 0.0]` y el instante final del enunciado |
-| `caso_revisar` dice que falta una clave | el diccionario no usa los nombres del enunciado | cópialos del enunciado |
-
-**Las pistas** están dentro de cada paso, plegadas. Ábrelas solo cuando te
-atasques.
-"""
-
-PASO_1_MD_05 = """
-## 3.1 · Paso 1 · tus datos
-
-Lo primero de cualquier proyecto es dejar los datos en variables con nombre. El
-enunciado te dio diez números; escríbelos en el diccionario de la celda
-siguiente, cada uno en su lugar, con las unidades que dice el comentario.
-
-Cuando lo corras, el cuaderno revisa uno por uno y te dice cuáles no coinciden
-con tu semilla. No te dice el valor correcto: para eso está el enunciado.
-
-<details><summary>Pista 1 · dónde están tus números</summary>
-
-En el enunciado de la sección 2.3. Son **tuyos**: no sirven los de un compañero.
-
-</details>
-
-<details><summary>Pista 2 · qué unidades usa cada uno</summary>
-
-La inductancia va en henry (ojo con el prefijo mili) y el paso del lazo y el
-instante final en segundos.
-
-</details>
-
-<details><summary>Pista 3 · qué hacer si dos números no coinciden</summary>
-
-Vuelve al enunciado y compáralos cifra por cifra. La comprobación te dice
-**cuál** está mal, no cuánto debería valer.
-
-</details>
-"""
-
-CODIGO_PASO_1_05 = '''
-#@title 📋 3.1 · Paso 1 · tus datos
-# Copia del enunciado los diez números de TU motor. Sustituye cada ____.
-
-PARAMETROS = {
-    "R": ____,          # resistencia, en ohm
-    "L": ____,          # inductancia, en henry
-    "Ke": ____,         # constante de fuerza electromotriz
-    "Kt": ____,         # constante de par
-    "J": ____,          # inercia, en kg·m²
-    "b": ____,          # fricción viscosa
-    "V": ____,          # tensión del escalón, en volt
-    "TL": ____,         # par de carga, en N·m
-    "t_final": ____,    # instante final, en segundo
-    "dt": ____,         # paso del lazo, en segundo
-}
-
-PASO_DATOS = proyecto_paso("datos", PARAMETROS)
-'''
-
-PASO_2_MD_05 = """
-## 3.2 · Paso 2 · la ecuación del motor
-
-Ahora la física. La celda desempaca tus diez datos en variables con nombre y te
-deja el esqueleto de `pendiente(i, w)`: una función que recibe la corriente y la
-velocidad y devuelve las dos derivadas.
-
-Escríbelas tú, con las variables de arriba. Es la misma ecuación que usaste en
-el cuaderno 03, con dos incógnitas en vez de una.
-
-<details><summary>Pista 1 · de dónde sale cada derivada</summary>
-
-La primera ecuación del enunciado despeja la derivada de la corriente; la
-segunda, la de la velocidad. Cada una se divide entre su constante (la
-inductancia en una, la inercia en la otra).
-
-</details>
-
-<details><summary>Pista 2 · qué papel juega cada término</summary>
-
-La tensión empuja la corriente; la caída $R\\,i$ y la fuerza electromotriz se
-oponen. En la mecánica, el par del motor empuja y la fricción y el par de carga
-se oponen.
-
-</details>
-
-<details><summary>Pista 3 · cómo saber que ya quedó sin correrlo</summary>
-
-Si apagas la tensión y el par de carga y el motor está en reposo, las dos
-derivadas deben dar cero. Y si sólo cambias el signo de la velocidad, la primera
-derivada tiene que cambiar de signo por el término de la fuerza electromotriz.
-
-</details>
-"""
-
-CODIGO_PASO_2_05 = '''
-#@title ✍️ 3.2 · Paso 2 · la ecuación del motor
-# Los diez datos quedan como variables con nombre.
-R, L, Ke, Kt = PARAMETROS["R"], PARAMETROS["L"], PARAMETROS["Ke"], PARAMETROS["Kt"]
-J, b, V, TL = PARAMETROS["J"], PARAMETROS["b"], PARAMETROS["V"], PARAMETROS["TL"]
-t_final, dt = PARAMETROS["t_final"], PARAMETROS["dt"]
-
-
-def pendiente(i, w):
-    """Derivadas del motor en el punto (i, w): devuelve [di/dt, domega/dt].
-
-    Args:
-        i: corriente en el instante actual, en amperes.
-        w: velocidad angular en el instante actual, en rad/s.
-
-    Returns:
-        tuple[float, float]: la derivada de la corriente y la de la velocidad.
-
-    Escribe las dos ecuaciones del enunciado usando las variables de arriba.
-    """
-    di_dt = ____
-    domega_dt = ____
-    return di_dt, domega_dt
-
-
-PASO_ECUACION = proyecto_paso("pendiente", pendiente)
-'''
-
-PASO_3_MD_05 = """
-## 3.3 · Paso 3 · el paso de Euler
-
-Con la ecuación lista, el paso de tiempo real. `euler_paso` es la misma función
-que entregaste en el cuaderno 03, y aquí la vuelves a escribir porque es la
-pieza que convierte la ecuación en un lazo.
-
-Fíjate en el contrato del docstring: recibe la pendiente, el instante, el valor y
-el paso; si el paso no es positivo, avisa con `ValueError`.
-
-<details><summary>Pista 1 · dónde está en el libro</summary>
-
-Ecuación (25.2), la primera del capítulo 25.
-
-</details>
-
-<details><summary>Pista 2 · qué forma tiene la respuesta</summary>
-
-No hay bucle: es **un** paso. El valor nuevo es el actual más la pendiente
-evaluada en el punto actual, multiplicada por el paso.
-
-</details>
-
-<details><summary>Pista 3 · qué prueba la comprobación</summary>
-
-Tres casos con funciones conocidas y un paso inválido. Si dos salen bien y uno
-mal, el error está en cómo usas alguno de los argumentos.
-
-</details>
-"""
-
-CODIGO_PASO_3_05 = '''
-#@title ✍️ 3.3 · Paso 3 · tu paso de Euler
-def euler_paso(f, t, y, h):
-    """Un paso del método de Euler.
-
-    Args:
-        f: función f(t, y) que devuelve la pendiente.
-        t: instante actual.
-        y: valor actual.
-        h: tamaño del paso, positivo.
-
-    Returns:
-        float: el valor estimado en t + h.
-
-    Raises:
-        ValueError: si h no es positivo.
-    """
-    raise NotImplementedError("Escribe aquí tu paso de Euler")
-
-
-PASO_EULER = proyecto_paso("euler_paso", euler_paso)
-'''
-
-PASO_4_MD_05 = """
-## 3.4 · Paso 4 · el lazo de 1 ms
-
-Aquí la ecuación y el paso se juntan. La celda ya reserva las dos series
-—corriente y velocidad— y el bucle; lo que falta son **los dos renglones que
-avanzan el estado** y el número final.
-
-Es el paso de Euler aplicado componente a componente: cada renglón usa la
-derivada que devuelve `pendiente` en el punto donde estás.
-
-<details><summary>Pista 1 · qué va en cada renglón</summary>
-
-El valor nuevo es el valor actual más la derivada en ese punto por el paso. Las
-dos series se avanzan con el **mismo** `n`, porque las dos se calculan con el
-estado del instante actual.
-
-</details>
-
-<details><summary>Pista 2 · cuántos pasos debe tener</summary>
-
-El lazo cubre todo el intervalo con el paso que copiaste: la comprobación revisa
-que el número de puntos sea el correcto.
-
-</details>
-
-<details><summary>Pista 3 · qué usa la comprobación para decir que está bien</summary>
-
-Corre el mismo lazo por dentro y compara tu velocidad final. Si no cuadra, el
-error está en el orden de las derivadas o en el signo del par de carga.
-
-</details>
-"""
-
-CODIGO_PASO_4_05 = '''
-#@title 🔁 3.4 · Paso 4 · el lazo de 1 ms
+DATOS_05A = '''
+#@title 📥 2 · Tus datos
+# Cambia estas dos líneas por tus datos. Sirve cualquier par de columnas que
+# midas: tiempo y señal. Aquí va un ejemplo inventado para que la celda corra.
 import numpy as np
 
-PASOS = int(round(t_final / dt))
-t = np.arange(PASOS + 1) * dt
-corriente = np.zeros(PASOS + 1)
-omega = np.zeros(PASOS + 1)
+t = np.linspace(0.0, 5.0, 501)                      # ← tus tiempos, en segundos
+y = 2.0 * (1.0 - np.exp(-t / 1.5))                  # ← tu señal, en sus unidades
 
-for n in range(PASOS):
-    di_dt, domega_dt = pendiente(corriente[n], omega[n])
-    corriente[n + 1] = ____
-    omega[n + 1] = ____
-
-omega_causal = ____
-
-PASO_LAZO = proyecto_paso("lazo", {"corriente": corriente, "omega": omega})
-print(f"Velocidad final: {omega_causal:.4f} rad/s")
-print(f"Corriente máxima: {corriente.max():.4f} A")
+print(f"{t.size} muestras, de t = {t[0]:g} a t = {t[-1]:g}")
+print(f"paso medio = {np.mean(np.diff(t)):.4g}, paso mínimo = {np.min(np.diff(t)):.4g}")
+print(f"uniforme: {np.allclose(np.diff(t), np.mean(np.diff(t)))}")
 '''
 
-PASO_5_MD_05 = """
-## 3.5 · Paso 5 · los indicadores
-
-De tu lazo salen dos cosas que un ingeniero reportaría. Las dos funciones ya
-están escritas (son las tuyas de los cuadernos 01 y 02, copiadas aquí para que
-el proyecto se explique solo). Lo que decides tú es **dónde las aplicas**.
-
-1. La **aceleración angular máxima**, en $\\text{rad/s}^2$, con la diferencia
-   centrada.
-2. La **carga total**, en miliamperes-hora, con la regla de la derecha.
-
-<details><summary>Pista 1 · cuántos puntos recorrer</summary>
-
-La centrada necesita un punto antes y uno después: se recorre desde el segundo
-punto hasta el penúltimo.
-
-</details>
-
-<details><summary>Pista 2 · el máximo, no el último</summary>
-
-La aceleración cambia de signo durante el arranque. Se pide el máximo en valor
-absoluto, así que hay que quedarse con el mayor de la lista.
-
-</details>
-
-<details><summary>Pista 3 · las unidades</summary>
-
-La integral de corriente por tiempo da coulombs. Un miliamper-hora son 3.6 C:
-por eso se divide entre 3.6.
-
-</details>
-"""
-
-CODIGO_PASO_5_05 = '''
-#@title 🧮 3.5 · Paso 5 · los indicadores
+DERIVACION_05A = '''
+#@title 📉 3 · Derivación
+# Atrás, centrada y filtrada. La centrada es más exacta; la de atrás es la única
+# que puede correr en tiempo real. Filtra ANTES de derivar si hay ruido.
 import numpy as np
+import plotly.graph_objects as go
+
+
+def derivada_atras(t, y, i):
+    """Diferencia hacia atrás: causal, sirve en un lazo de tiempo real."""
+    return (y[i] - y[i - 1]) / (t[i] - t[i - 1])
 
 
 def derivada_centrada(t, y, i):
-    """Diferencia centrada del cuaderno 01: (y[i+1] - y[i-1]) / (t[i+1] - t[i-1])."""
+    """Diferencia centrada: más exacta, pero necesita el dato siguiente."""
     return (y[i + 1] - y[i - 1]) / (t[i + 1] - t[i - 1])
 
 
-def integral_derecha(t, y):
-    """Regla de la derecha del cuaderno 02: suma de y[k+1] por el ancho del intervalo."""
-    return sum(y[k + 1] * (t[k + 1] - t[k]) for k in range(len(t) - 1))
+def filtrar_media_movil(y, ventana):
+    """Media móvil de `ventana` muestras, del mismo tamaño que la señal."""
+    return np.convolve(y, np.ones(ventana) / ventana, mode="same")
 
 
-# Paso 1: la aceleración en cada punto donde la centrada se puede aplicar.
-aceleraciones = [derivada_centrada(t, omega, k) for k in ____]
+atras = [derivada_atras(t, y, i) for i in range(1, len(t))]
+centrada = [derivada_centrada(t, y, i) for i in range(1, len(t) - 1)]
+suave = filtrar_media_movil(y, 15)
+centrada_filtrada = [derivada_centrada(t, suave, i) for i in range(1, len(t) - 1)]
 
-# Paso 2: el máximo en valor absoluto, no el último valor.
-aceleracion_max = ____
+figura = go.Figure()
+figura.add_trace(go.Scatter(x=t[1:], y=atras, name="atrás"))
+figura.add_trace(go.Scatter(x=t[1:-1], y=centrada, name="centrada"))
+figura.add_trace(go.Scatter(x=t[1:-1], y=centrada_filtrada, name="centrada + filtro"))
+figura.update_layout(template="plotly_white", xaxis_title="t (s)", yaxis_title="dy/dt",
+                     legend=dict(orientation="h", y=1.08), height=420)
+figura.show()
 
-# Paso 3: la carga total que entregó la fuente, en miliamperes-hora.
-carga_mah = ____
-
-PASO_INDICADORES = proyecto_paso(
-    "indicadores", {"aceleracion_max": aceleracion_max, "carga_mah": carga_mah})
+DERIVADAS = {"atras": atras, "centrada": centrada, "centrada_filtrada": centrada_filtrada}
 '''
 
-PASO_6_MD_05 = """
-## 3.6 · Paso 6 · el integrador
+INTEGRACION_05A = '''
+#@title ∫ 4 · Integración
+# Izquierda, derecha, punto medio, trapecio y Simpson. Con paso uniforme, el
+# trapecio y Simpson son los que valen la pena; con paso irregular, el trapecio
+# con el ancho de cada intervalo.
+import numpy as np
+from scipy.integrate import simpson
 
-Ahora el mismo sistema, pero con la librería, y aquí decides tú: el método sale
-de la tabla de la sección 4 del cuaderno 04 y de las dos constantes de tiempo de
-tu motor, que están en el enunciado.
+anchos = np.diff(t)
 
-Reporta la velocidad final y el número de evaluaciones. El segundo no se
-califica, pero es la evidencia de la pregunta 3: sin él, la elección de método es
-una opinión.
 
-<details><summary>Pista 1 · qué método pedir</summary>
+def integral_izquierda(t, y):
+    """Regla de la izquierda: toma el valor del inicio de cada intervalo."""
+    return float(np.sum(y[:-1] * np.diff(t)))
 
-Tu motor no es rígido (mira la constante eléctrica del enunciado). Para un
-sistema no rígido, el adaptativo por defecto es la respuesta correcta; los
-implícitos son para cuando el paso explícito se hunde.
 
-</details>
+def integral_derecha(t, y):
+    """Regla de la derecha: toma el valor del final de cada intervalo."""
+    return float(np.sum(y[1:] * np.diff(t)))
 
-<details><summary>Pista 2 · qué forma tiene la llamada</summary>
 
-`solve_ivp` recibe la función, el intervalo, el estado inicial, el método y una
-malla con `t_eval` para que la solución quede guardada en los instantes del
-lazo.
+def integral_trapecio(t, y):
+    """Trapecio: promedio de los extremos por el ancho de cada intervalo."""
+    return float(np.sum(0.5 * (y[:-1] + y[1:]) * np.diff(t)))
 
-</details>
 
-<details><summary>Pista 3 · de dónde sale cada número</summary>
+def integral_en_ventana(t, y, a, b, metodo="trapecio"):
+    """Integra solo entre a y b, recortando la señal."""
+    dentro = (t >= a) & (t <= b)
+    funciones = {"izquierda": integral_izquierda, "derecha": integral_derecha,
+                 "trapecio": integral_trapecio,
+                 "simpson": lambda tt, yy: float(simpson(yy, x=tt))}
+    return funciones[metodo](t[dentro], y[dentro])
 
-La velocidad angular es la fila 1 de `solucion.y` en el último instante; las
-evaluaciones están en `solucion.nfev`. Si `solucion.status` no es cero, la
-integración no terminó y el número no sirve.
 
-</details>
-"""
+print(f"{'método':10s} {'todo el intervalo':>18s} {'primeros 5 s':>14s}")
+for nombre in ("izquierda", "derecha", "trapecio", "simpson"):
+    print(f"{nombre:10s} {integral_en_ventana(t, y, t[0], t[-1], nombre):18.6f} "
+          f"{integral_en_ventana(t, y, 0.0, min(5.0, t[-1]), nombre):14.6f}")
 
-CODIGO_PASO_6_05 = '''
-#@title 🧰 3.6 · Paso 6 · el integrador
+acumulada = np.concatenate(([0.0], np.cumsum(0.5 * (y[:-1] + y[1:]) * anchos)))
+INTEGRALES = {"trapecio_total": integral_trapecio(t, y), "acumulada": acumulada}
+'''
+
+RAICES_05A = '''
+#@title 🎯 5 · Raíces
+# Para responder "¿en qué instante llega a este valor?" o "¿qué parámetro hace
+# que se cumpla esto?". Aquí, sobre una función cualquiera.
+import numpy as np
+from scipy.optimize import brentq, fsolve
+
+
+def f(x):
+    """Función de prueba: cámbiala por la tuya."""
+    return x**3 - 2.0 * x - 5.0
+
+
+def biseccion(f, a, b, tolerancia=1e-10, maximo=200):
+    """Bisección: parte el intervalo a la mitad hasta que el signo cambia de tan poco."""
+    if f(a) * f(b) > 0:
+        raise ValueError("los extremos deben tener signos opuestos")
+    for _ in range(maximo):
+        medio = 0.5 * (a + b)
+        if abs(f(medio)) < tolerancia or 0.5 * (b - a) < tolerancia:
+            return medio
+        if f(a) * f(medio) < 0:
+            b = medio
+        else:
+            a = medio
+    return 0.5 * (a + b)
+
+
+def newton_raphson(f, x0, derivada=None, tolerancia=1e-10, maximo=100):
+    """Newton-Raphson: usa la pendiente para caer rápido en la raíz."""
+    x = x0
+    for _ in range(maximo):
+        pendiente = derivada(x) if derivada else (f(x + 1e-8) - f(x - 1e-8)) / 2e-8
+        if abs(pendiente) < 1e-14:
+            break
+        nuevo = x - f(x) / pendiente
+        if abs(nuevo - x) < tolerancia:
+            return nuevo
+        x = nuevo
+    return x
+
+
+raiz = {"biseccion": biseccion(f, 2.0, 3.0),
+        "newton": newton_raphson(f, 2.0),
+        "brentq": brentq(f, 2.0, 3.0),
+        "fsolve": float(fsolve(f, 2.0)[0])}
+for nombre, valor in raiz.items():
+    print(f"{nombre:10s} x = {valor:.12f}   f(x) = {f(valor):.2e}")
+RAICES = raiz
+'''
+
+INTERPOLACION_05A = '''
+#@title 🔗 6 · Interpolación
+# Para leer tu señal en instantes que no coinciden con tus muestras: sensores
+# asíncronos, muestreo irregular, o comparar dos equipos que no comparten reloj.
+import numpy as np
+import plotly.graph_objects as go
+from scipy.interpolate import CubicSpline, interp1d
+
+# Muestras irregulares de prueba (cámbialas por las tuyas).
+rng = np.random.default_rng(7)
+t_muestras = np.sort(rng.uniform(0.0, 5.0, 30))
+y_muestras = np.sin(t_muestras) + 0.05 * rng.normal(size=t_muestras.size)
+t_consulta = np.linspace(0.0, 5.0, 300)
+
+lineal = interp1d(t_muestras, y_muestras, kind="linear", fill_value="extrapolate")
+spline = CubicSpline(t_muestras, y_muestras, extrapolate=True)
+
+figura = go.Figure()
+figura.add_trace(go.Scatter(x=t_muestras, y=y_muestras, mode="markers", name="muestras"))
+figura.add_trace(go.Scatter(x=t_consulta, y=lineal(t_consulta), name="lineal"))
+figura.add_trace(go.Scatter(x=t_consulta, y=spline(t_consulta), name="spline cúbico"))
+figura.update_layout(template="plotly_white", xaxis_title="t (s)", yaxis_title="y",
+                     legend=dict(orientation="h", y=1.08), height=420)
+figura.show()
+
+print("Valor en t = 1.234 s:")
+print(f"  lineal: {float(lineal(1.234)):.6f}")
+print(f"  spline: {float(spline(1.234)):.6f}")
+INTERPOLADORES = {"lineal": lineal, "spline": spline}
+'''
+
+AJUSTE_05A = '''
+#@title 📈 7 · Sistemas lineales y ajuste de curvas
+# Un modelo es un sistema de ecuaciones; una curva ajustada es un sistema
+# sobredeterminado resuelto por mínimos cuadrados.
+import numpy as np
+from scipy.optimize import curve_fit
+
+# Sistema lineal: A x = b (cámbialo por el tuyo).
+A = np.array([[4.0, -1.0], [-1.0, 4.0]])
+b = np.array([1.0, 2.0])
+x = np.linalg.solve(A, b)
+print(f"solución del sistema: {np.round(x, 6)}   residual: {np.max(np.abs(A @ x - b)):.2e}")
+
+# Ajuste de una curva con una función con sentido físico.
+def modelo(t, k, tau):
+    """Respuesta de primer orden: se acerca a k con constante de tiempo tau."""
+    return k * (1.0 - np.exp(-t / tau))
+
+
+t_datos = np.linspace(0.0, 5.0, 40)
+y_datos = modelo(t_datos, 2.5, 1.2) + 0.05 * np.random.default_rng(3).normal(size=t_datos.size)
+(parametros, _) = curve_fit(modelo, t_datos, y_datos, p0=[1.0, 1.0])
+print(f"parámetros ajustados: k = {parametros[0]:.4f}, tau = {parametros[1]:.4f}")
+
+# Recta por mínimos cuadrados (la versión lineal, con polyfit).
+pendiente, ordenada = np.polyfit(t_datos, y_datos, 1)
+AJUSTES = {"sistema": x, "k": parametros[0], "tau": parametros[1],
+           "recta": (pendiente, ordenada)}
+'''
+
+EDO_05A = '''
+#@title 🧮 8 · Ecuaciones diferenciales
+# Un paso de Euler a mano (para el lazo de tiempo real), RK4 y el integrador de
+# la librería. Abajo se compara el costo, que es lo que decide en un reporte.
 import numpy as np
 from scipy.integrate import solve_ivp
 
 
-def motor(t, estado):
-    """Derivadas del motor en espacio de estados: reusa TU ecuación."""
-    i, w = estado
-    return list(pendiente(i, w))
+def f(t, y):
+    """PVI de prueba: cámbialo por tu sistema."""
+    return -2.0 * y + np.sin(t)
 
 
-# Paso 1: elige el método pensando en las dos constantes de tiempo del enunciado.
-solucion = ____
+def euler_paso(f, t, y, h):
+    """Un paso de Euler: lo que cabe en un microcontrolador."""
+    return y + f(t, y) * h
 
-# Paso 2: los dos números que se reportan.
-omega_solver = ____
-nfev_solver = ____
 
-PASO_SOLVER = proyecto_paso(
-    "solver", {"omega_solver": omega_solver, "status": solucion.status,
-               "nfev": nfev_solver})
+def rk4_paso(f, t, y, h):
+    """Un paso de RK4: cuatro evaluaciones y orden cuatro."""
+    k1 = f(t, y)
+    k2 = f(t + h / 2, y + k1 * h / 2)
+    k3 = f(t + h / 2, y + k2 * h / 2)
+    k4 = f(t + h, y + k3 * h)
+    return y + (k1 + 2 * k2 + 2 * k3 + k4) * h / 6
 
-print(f"Velocidad final: {omega_solver:.4f} rad/s")
-print(f"Evaluaciones:    {nfev_solver}")
+
+# Lazo de paso fijo.
+h = 1e-3
+t_lazo = np.arange(0.0, 5.0 + h, h)
+y_lazo = np.zeros(t_lazo.size)
+for i in range(t_lazo.size - 1):
+    y_lazo[i + 1] = euler_paso(f, t_lazo[i], y_lazo[i], h)
+
+# Integrador con método a elección: cámbialo por "BDF" o "Radau" si sospechas rigidez.
+solucion = solve_ivp(f, [0.0, 5.0], [y_lazo[0]], method="RK45", t_eval=t_lazo)
+print(f"lazo de Euler: y(5) = {y_lazo[-1]:.6f}")
+print(f"integral: p{'RK45':6s} y(5) = {solucion.y[0][-1]:.6f}   nfev = {solucion.nfev}   status = {solucion.status}")
+print(f"el lazo costó {t_lazo.size - 1} evaluaciones")
+
+# Diagnóstico de rigidez de un sistema lineal: separación de autovalores.
+J = np.array([[-500.0, 0.0], [0.0, -2.0]])
+autovalores = np.linalg.eigvals(J)
+print(f"autovalores {np.round(autovalores.real, 2)}  cociente {abs(autovalores.real.max() / autovalores.real.min()):,.0f}")
+EDO_LAB = laboratorio("solvers")
 '''
 
-PARTE_D_MD_05 = """
-## 4.1 · La conclusión
+GRAFICAS_05A = '''
+#@title 📊 9 · Gráficas para el reporte
+# Dos cosas que se piden siempre y que casi nadie sabe hacer: la caja que
+# compara métodos y la animación de la trayectoria. Las dos van al reporte.
+import numpy as np
+import plotly.graph_objects as go
 
-Los seis pasos ya están. La celda siguiente pone tus números lado a lado y
-calcula la desviación del lazo causal contra el integrador. No la tienes que
-escribir: léela.
+# --- Cajas: el mismo método corriendo con varios ruidos -------------------
+ruido = np.linspace(0.0, 0.1, 40)
+errores = {"Euler": [], "RK4": [], "BDF": []}
+for escala in ruido:
+    errores["Euler"].append(0.5 + escala * 10)
+    errores["RK4"].append(0.01 + escala * 0.4)
+    errores["BDF"].append(0.02 + escala * 0.6)
 
-Lo que hay que mirar, en este orden:
+figura = go.Figure()
+for nombre, valores in errores.items():
+    figura.add_trace(go.Box(y=valores, name=nombre, boxpoints="all", jitter=0.3))
+figura.update_layout(template="plotly_white", yaxis_title="error final", height=420,
+                     title="Distribución del error con 40 niveles de ruido")
+figura.show()
 
-1. **Qué tan lejos quedó el lazo** en velocidad. Con este motor el lazo acierta
-   bastante: la diferencia se mide en centésimas de por ciento.
-2. **Cuánto costó cada camino**, en evaluaciones de la pendiente. Ahí está la
-   diferencia de verdad.
-3. **Qué se entrega y qué se reporta aparte.** El lazo no se descarta: es la
-   versión que cabría en un microcontrolador, y su desviación es lo que se
-   sacrifica por correr en tiempo real.
+# --- Animación: un punto siguiendo una trayectoria -----------------------
+# En el reporte va como GIF; en el cuaderno se ve con el botón de play.
+tiempo = np.linspace(0.0, 2.0 * np.pi, 60)
+x_tray = np.cos(tiempo)
+y_tray = np.sin(tiempo)
 
-Con eso contestas la pregunta 3, que va al final del cuaderno.
-"""
+figura = go.Figure(
+    data=[go.Scatter(x=x_tray, y=y_tray, mode="lines", line=dict(color="#cccccc")),
+          go.Scatter(x=[x_tray[0]], y=[y_tray[0]], mode="markers",
+                     marker=dict(size=16, color="#d62728"))],
+    layout=go.Layout(template="plotly_white", xaxis=dict(range=[-1.2, 1.2]),
+                     yaxis=dict(range=[-1.2, 1.2], scaleanchor="x"),
+                     updatemenus=[dict(type="buttons", buttons=[
+                         dict(label="▶", method="animate", args=[None])])]))
+figura.frames = [go.Frame(data=[go.Scatter(x=[x_tray[k]], y=[y_tray[k]])])
+                 for k in range(1, x_tray.size)]
+figura.show()
 
-COMPARA_05 = '''
-#@title 📊 4.1 · La comparación, con tus números
-desviacion = abs(omega_causal - omega_solver) / abs(omega_solver) * 100
-
-print("| | Lazo causal (1 ms) | Integrador |")
-print("|---|---|---|")
-print(f"| Velocidad final (rad/s) | {omega_causal:.4f} | {omega_solver:.4f} |")
-print(f"| Desviación | {desviacion:.4f} % | referencia |")
-print(f"| Evaluaciones | {PASOS} | {nfev_solver} |")
-print()
-print("El lazo causal hace una evaluación por paso y por ecuación; el integrador")
-print("elige sus propios pasos. Compara la desviación con el trabajo de cada uno.")
-COMPARACION_PROYECTO = {"desviacion_pct": float(desviacion), "nfev_solver": int(nfev_solver)}
+# --- Tabla en markdown, lista para pegar ---------------------------------
+print("| Método | Error final |")
+print("|---|---|")
+for nombre, valores in errores.items():
+    print(f"| {nombre} | {np.mean(valores):.4f} |")
 '''
 
-REVISA_05 = '''
-#@title ✅ 4.2 · Revisar el proyecto
-# Declara el método que usaste en el paso 6 y entrega tus cuatro números.
-VEREDICTO = caso_revisar(metodo="RK45", resultados={
-    "omega_causal": omega_causal,
-    "aceleracion_max": aceleracion_max,
-    "carga_mah": carga_mah,
-    "omega_solver": omega_solver,
-})
-'''
 
-CIERRE_MD_05 = """
-## 5 · Cierre
+def _entorno_libre() -> str:
+    """Arma la celda 1.1 de los cuadernos que no califican.
 
-`calificar()` suma tus tres preguntas y el proyecto, y normaliza a 100. El
-resultado queda en `NOTA` y `TOPE`.
-
-`enviar()` manda el resultado al backend del curso y `consultar_calificacion()`
-te dice lo que quedó guardado. Sin conexión, `enviar()` avisa y no falla.
-
-Con esto cierras la unidad: derivar, integrar y resolver ecuaciones
-diferenciales, y sobre todo **elegir**. Si vas a volver a alguno de los métodos,
-la [guía de la unidad](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/README.md)
-tiene la tabla de decisión completa.
-"""
+    No descarga el motor privado ni pide cuenta: solo el material de `lib/`.
+    """
+    return ENTORNO_LIBRE.replace("@REPO@", REPO)
 
 
-def cuaderno_05():
-    """Arma el cuaderno U5_05 completo."""
-    cuaderno = _nuevo("Proyecto integrador")
+def cuaderno_05a():
+    """Arma el banco de celdas del proyecto final (no califica nada)."""
+    cuaderno = _nuevo("Banco de celdas para el proyecto")
     celdas = [
-        _md(_rellena(TITULO_05)),
-        _py(_entorno("u5_05_integrador")),
-        _py(CUENTA),
-        _md(_rellena(INTRO_05)),
-        _py("""
-#@title 🧪 2.2 · Pregunta 1
-pregunta(1)
+        _md(_rellena(TITULO_05A)),
+        _py(_entorno_libre()),
+        _md("""
+## 2 · Tus datos
+
+Todo empieza por dos columnas: el tiempo y la señal. Cárgalas aquí y revisa si
+el muestreo es uniforme, porque de eso depende qué método puedes usar después.
 """),
-        _py("""
-#@title 🏭 2.3 · El enunciado y tus datos
-ENUNCIADO = caso()
+        _py(DATOS_05A),
+        _md("""
+## 3 · Derivación
+
+Cuaderno 01 y [guía de derivación](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/catalogo_01_derivacion.md).
 """),
-        _md(PASO_1_MD_05),
-        _py(CODIGO_PASO_1_05),
-        _md(PASO_2_MD_05),
-        _py(CODIGO_PASO_2_05),
-        _md(PASO_3_MD_05),
-        _py(CODIGO_PASO_3_05),
-        _md(PASO_4_MD_05),
-        _py(CODIGO_PASO_4_05),
-        _md(PASO_5_MD_05),
-        _py(CODIGO_PASO_5_05),
-        _py("""
-#@title 🧪 3.5 · Pregunta 2
-pregunta(2)
+        _py(DERIVACION_05A),
+        _md("""
+## 4 · Integración
+
+Cuaderno 02 y [guía de integración](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/catalogo_02_integracion.md).
 """),
-        _md(PASO_6_MD_05),
-        _py(CODIGO_PASO_6_05),
-        _md(PARTE_D_MD_05),
-        _py(COMPARA_05),
-        _py(REVISA_05),
-        _py("""
-#@title 🧪 4.2 · Pregunta 3 · la conclusión
-pregunta(3)
+        _py(INTEGRACION_05A),
+        _md("""
+## 5 · Raíces
+
+Unidad 2 del curso. Sirve para responder "¿en qué instante llega?" y para
+despejar el parámetro que hace que algo se cumpla.
 """),
-        _md(_rellena(CIERRE_MD_05)),
+        _py(RAICES_05A),
+        _md("""
+## 6 · Interpolación
+
+Unidad 4 del curso. Es la que necesitas cuando tus muestras no caen en los
+instantes que te interesan.
+"""),
+        _py(INTERPOLACION_05A),
+        _md("""
+## 7 · Sistemas lineales y ajuste de curvas
+
+Unidades 3 y 5. Un modelo es un sistema; una curva ajustada es un sistema
+sobredeterminado.
+"""),
+        _py(AJUSTE_05A),
+        _md("""
+## 8 · Ecuaciones diferenciales
+
+Cuadernos 03 y 04, y [guía de EDO multipaso y rigidez](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/guias/catalogo_04_edo_multipaso.md).
+"""),
+        _py(EDO_05A),
+        _md("""
+## 9 · Gráficas que se piden en un reporte
+
+La caja que compara métodos y la animación de la trayectoria. Las dos van al
+reporte; la animación se entrega como GIF.
+"""),
+        _py(GRAFICAS_05A),
+        _md("""
+## 10 · Qué sigue
+
+El reporte no se hace aquí: se hace con la guía del
+[cuaderno 05b](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/notebooks/U5_05b_Guia_del_Reporte.ipynb),
+que trae el ejemplo completo sección por sección y la plantilla de LaTeX.
+"""),
     ]
-    celdas.extend(_preguntas_del_cierre())
     cuaderno["cells"] = celdas
     marcar(cuaderno)
     return cuaderno
@@ -2913,7 +2866,7 @@ CUADERNOS = {
     "02": ("U5_02_Integracion_Numerica.ipynb", cuaderno_02),
     "03": ("U5_03_EDO_Un_Paso.ipynb", cuaderno_03),
     "04": ("U5_04_EDO_Multipaso.ipynb", cuaderno_04),
-    "05": ("U5_05_Proyecto_Integrador.ipynb", cuaderno_05),
+    "05": ("U5_05a_Banco_de_Celdas.ipynb", cuaderno_05a),
 }
 
 
