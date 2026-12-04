@@ -35,6 +35,7 @@ docs/_extraccion_*.json
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+reporte/build/
 
 # Sistema
 .DS_Store
