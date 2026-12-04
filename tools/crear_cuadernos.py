@@ -2799,6 +2799,7 @@ ARCHIVOS_DEL_REPORTE = (
     "lib/reporte/animacion.py",
     "lib/reporte/montecarlo.py",
     "lib/reporte/sensores.py",
+    "lib/reporte/componentes.py",
     "datos/seguidor_linea/mediciones.csv",
 )
 
@@ -2928,6 +2929,7 @@ cae.
 |---|---|---|
 | 1 · Introducción y planteamiento | 1.1 | diagrama de flujo del problema |
 | 2.1 · Ecuaciones y parámetros | 2.1 | tabla de parámetros y diagnóstico de rigidez |
+| 2.1 · Componentes del robot | 2.1.0 | esquema del robot y del sensor |
 | 2.2 · Cadena de métodos | — | tabla (texto) |
 | 2.3 · Criterio ingenieril | — | las cuatro preguntas contestadas |
 | 2.4 · Métodos que no se ven | — | tabla (texto) |
@@ -3054,6 +3056,71 @@ print(tablas.tabla(["Elemento", "Valor", "Unidad"],
 print()
 print(f"Periodo de control Ts = {modelo.CONTROL['Ts'] * 1e3:.0f} ms")
 PARAMETROS = {"rigido": rigido, "tau_e": tau_e, "tau_m": tau_m}
+'''
+
+COMPONENTES_05B = """
+### 2.1.0 ¿Qué es cada cosa? El robot, pieza por pieza
+
+En el reporte se habla de "el motor", "la tira", "el chasis". Si el lector no
+ubica esas piezas, las ecuaciones no le dicen nada. Estas dos figuras son el
+mapa.
+
+La primera es el robot completo: la planta (quién es quién), el perfil (las
+cotas que sí importan) y una lista numerada que vale para las dos vistas. La
+segunda es el sensor: por qué un fototransistor devuelve 1 o 0, y cómo ocho bits
+se convierten en un error lateral.
+
+Son **dibujos propios**, no fotografías de fabricante: por eso se pueden
+publicar sin pedir permiso y por eso las cotas son exactamente las del modelo. El
+código está en
+[`lib/reporte/componentes.py`](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/lib/reporte/componentes.py).
+
+**De la pieza al parámetro.** Esta es la traducción que necesitas para escribir
+la tabla de parámetros de tu reporte:
+
+| Pieza | Parámetro | Valor en el ejemplo |
+|---|---|---|
+| Rueda motriz | radio $r$ | 30 mm |
+| Par de ruedas | separación $2d$ | 150 mm |
+| Tira de sensores | número $n$ | 8 fototransistores |
+| Tira de sensores | paso $s_p$ | 4 mm |
+| Tira de sensores | distancia al centro $s_f$ | 20 mm |
+| Línea negra | ancho | 12 mm |
+| Batería | tensión $V$ | 6 V |
+
+**Equivalencia comercial.** El modelo no copia un producto, pero sus números son
+los de un robot pequeño real. Si tu reporte quiere respaldarse con hardware que
+existe, cita estos:
+
+| Pieza | Producto comercial | Dimensiones |
+|---|---|---|
+| Chasis diferencial | [Pololu Romi Chassis Kit](https://www.pololu.com/product/3504) | $163 \\times 149 \\times 70$ mm, 160 g |
+| Motor de CD 6 V con encoder | [Pololu 25D Metal Gearmotor](https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf) | $\\varnothing 25 \\times 56$ mm, 95–110 g |
+| Rueda | [Pololu Wheel 60×8 mm](https://www.pololu.com/product/1420) | $\\varnothing 60 \\times 8$ mm, 11.3 g |
+| Tira de reflectancia | [Pololu QTR-8RC](https://www.pololu.com/docs/pdf/0j12/qtr-8x.pdf) | $74.9 \\times 12.7 \\times 3.2$ mm, 3.09 g |
+
+Dos honestidades que conviene escribir en el reporte: la tira comercial estándar
+separa sus sensores $9.525$ mm y el modelo usa 4 mm (versión de alta densidad);
+y la tira va montada más adelante de los $s_f = 20$ mm del modelo, porque un
+sensor más alejado del centro anticipa la curva y haría el lazo más fácil de lo
+que es.
+"""
+
+CODIGO_COMPONENTES_05B = '''
+#@title 🔧 2.1.0 · El robot, pieza por pieza
+import matplotlib.pyplot as plt
+from reporte import componentes
+
+# 1) Planta, perfil y la lista numerada de los nueve componentes.
+componentes.mapa_del_robot()
+plt.show()
+
+# 2) El sensor: el par LED/fototransistor y la tira de 8 con su byte.
+componentes.detalle_del_sensor()
+plt.show()
+
+# Si tu caso es otro robot, cambia los valores en modelo.ROBOT y estas figuras
+# se redibujan solas: no hay nada dibujado "a mano" aquí.
 '''
 
 SENSOR_PASO_05B = """
@@ -3547,6 +3614,8 @@ def cuaderno_05b():
         _py(CODIGO_FLUJO),
         _md(_rellena(SECCION_2_05B)),
         _py(CODIGO_2_1),
+        _md(_rellena(COMPONENTES_05B)),
+        _py(CODIGO_COMPONENTES_05B),
         _md(_rellena(SENSOR_PASO_05B)),
         _py(CODIGO_SENSOR_05B),
         _md(CADENA_05B),

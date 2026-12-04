@@ -1,8 +1,8 @@
 """Genera las figuras PNG del reporte en LaTeX.
 
 Las figuras del cuaderno son de Plotly (interactivas); el PDF necesita PNG. Este
-script produce las mismas ocho figuras con matplotlib, más el GIF de la
-trayectoria, en `reporte/img/`.
+script produce las mismas figuras con matplotlib, más el GIF de la trayectoria y
+los dos esquemas de componentes, en `reporte/img/`.
 
 Uso:
 
@@ -154,6 +154,18 @@ def identificacion() -> None:
     _guardar(figura, "ajuste.png")
 
 
+def componentes_img() -> None:
+    """Esquema del robot: planta, perfil y leyenda de componentes."""
+    from reporte import componentes
+    _guardar(componentes.mapa_del_robot(), "componentes.png")
+
+
+def sensor_detalle_img() -> None:
+    """Esquema del sensor: principio físico y tira de 8 con su byte."""
+    from reporte import componentes
+    _guardar(componentes.detalle_del_sensor(), "sensor_detalle.png")
+
+
 def trayectoria() -> None:
     """La línea y la trayectoria del robot."""
     sim = modelo.simular_seguidor(8.0)
@@ -173,7 +185,7 @@ def trayectoria() -> None:
 
 def cajas() -> None:
     """Cajas del Monte Carlo con y sin filtro."""
-    rapido = {"Kp": 80.0, "Kd": 16.0, "Ki": 0.0, "Ld": 0.4}
+    rapido = {"Kp": 80.0, "Kd": 16.0, "Ld": 0.4}
     resultado = montecarlo.comparar_filtros(n=20, p_flip=0.05, ganancias=rapido)
     figura, eje = plt.subplots(figsize=(6.5, 4))
     eje.boxplot([resultado["sin_filtro"], resultado["filtrado"]],
@@ -197,6 +209,8 @@ def main() -> int:
     DESTINO.mkdir(parents=True, exist_ok=True)
     print("Generando figuras del reporte:")
     flujo()
+    componentes_img()
+    sensor_detalle_img()
     sensores()
     derivadas()
     interpolacion_figura()

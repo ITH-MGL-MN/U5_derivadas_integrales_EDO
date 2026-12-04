@@ -92,6 +92,28 @@ class TestSensorDeLinea(unittest.TestCase):
         self.assertIsNone(sensores.error_desde_bits(np.zeros(8, dtype=int)))
 
 
+class TestComponentes(unittest.TestCase):
+    """Los esquemas del robot y del sensor se dibujan con los datos del modelo."""
+
+    def test_las_dos_figuras_se_construyen(self):
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from matplotlib.figure import Figure
+        from reporte import componentes
+
+        for figura in (componentes.mapa_del_robot(),
+                       componentes.detalle_del_sensor()):
+            self.assertIsInstance(figura, Figure)
+            self.assertEqual(len(figura.axes), 3)
+            plt.close(figura)
+
+    def test_la_tira_cubre_la_linea_del_modelo(self):
+        """Ocho sensores a 4 mm deben cubrir la línea de 12 mm con margen."""
+        hueco = (modelo.ROBOT["n_sensores"] - 1) * modelo.ROBOT["sep_sensor"]
+        self.assertGreater(hueco, modelo.ROBOT["ancho_linea"])
+
+
 class TestSensores(unittest.TestCase):
     """Las mediciones se generan de forma reproducible."""
 

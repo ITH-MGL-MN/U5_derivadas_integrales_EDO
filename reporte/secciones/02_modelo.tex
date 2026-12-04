@@ -2,6 +2,57 @@
 
 \subsection{Ecuaciones gobernantes y parámetros}
 
+\subsubsection{El robot físico: qué es cada componente}
+
+Antes de la primera ecuación conviene saber de qué se está hablando. La
+Figura~\ref{fig:componentes} nombra cada pieza del robot y la cota que le
+corresponde en el modelo; la Figura~\ref{fig:sensor_detalle} explica, con el
+mismo ejemplo numérico, cómo esas piezas producen el número que el robot usa.
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=\textwidth]{componentes.png}
+	\caption{Componentes del seguidor de línea. Arriba a la izquierda, la planta:
+		los dos motores con encoder mueven las ruedas y fijan la separación
+		$2d = 150\ \mathrm{mm}$; la tira de ocho sensores va $s_f = 20\ \mathrm{mm}$
+		delante del centro y la línea de $12\ \mathrm{mm}$ pasa bajo ella. Arriba a
+		la derecha, el perfil: el radio de rueda $r = 30\ \mathrm{mm}$ es lo que
+		convierte giro en avance. La lista numerada vale para las dos vistas.}
+	\label{fig:componentes}
+\end{figure}
+
+Los parámetros del modelo (Tabla~\ref{tab:robot}) no reproducen un producto
+específico: son del orden de magnitud de los chasis diferenciales comerciales de
+la Tabla~\ref{tab:comerciales}, y lo que sí se conserva es la estructura ---dos
+motores con encoder, una tira de sensores y un lazo a tasa fija---.
+
+\begin{table}[h!]
+	\centering
+	\caption{Componentes reales equivalentes al del modelo.}
+	\label{tab:comerciales}
+	\begin{tabular}{p{0.26\textwidth}p{0.28\textwidth}p{0.26\textwidth}p{0.14\textwidth}}
+		\toprule
+		Pieza del modelo & Equivalente comercial & Dimensiones & Masa \\
+		\midrule
+		Chasis diferencial ($2d = 150\ \mathrm{mm}$) & Pololu Romi Chassis Kit \cite{pololu_romi} & $163 \times 149 \times 70\ \mathrm{mm}$ & $160\ \mathrm{g}$ \\
+		Motor de CD de $6\ \mathrm{V}$ con encoder & Pololu 25D Metal Gearmotor \cite{pololu_25d} & $\varnothing 25 \times 56\ \mathrm{mm}$ & $95$--$110\ \mathrm{g}$ \\
+		Rueda ($r = 30\ \mathrm{mm}$) & Pololu Wheel $60 \times 8\ \mathrm{mm}$ \cite{pololu_wheel60} & $\varnothing 60 \times 8\ \mathrm{mm}$ & $11.3\ \mathrm{g}$ \\
+		Tira de reflectancia ($n = 8$) & Pololu QTR-8RC \cite{pololu_qtr8rc} & $74.9 \times 12.7 \times 3.2\ \mathrm{mm}$ & $3.1\ \mathrm{g}$ \\
+		Robot completo (referencia) & Pololu 3pi+ 32U4 \cite{pololu_3pi} & $97 \times 96 \times 36\ \mathrm{mm}$ & $100\ \mathrm{g}$ \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Dos diferencias se declaran en lugar de esconderse. Primero, la tira comercial
+estándar separa sus sensores $9.525\ \mathrm{mm}$; el modelo usa
+$s_p = 4\ \mathrm{mm}$, propio de una versión de alta densidad, y con ocho
+sensores cubre $28\ \mathrm{mm}$, suficiente para una línea de
+$12\ \mathrm{mm}$. Segundo, el ancho de vía del chasis comercial ($149\ \mathrm{mm}$)
+es consistente con la separación entre ruedas del modelo ($150\ \mathrm{mm}$),
+pero la tira se monta más adelante de lo que dice $s_f = 20\ \mathrm{mm}$: se
+dejó corta porque un sensor más alejado del centro anticipa la curvatura y
+volvería el lazo más fácil de lo que es en la práctica.
+
 El motor de cada rueda se describe con dos ecuaciones acopladas: la eléctrica y
 la mecánica \cite{chapra2015}.
 
@@ -53,6 +104,19 @@ el error que se lee es el centroide de los sensores encendidos:
 donde $S$ es el conjunto de sensores encendidos y $n_e$ su número. Ese error
 está \textbf{cuantizado} a pasos de $s_p = 4\ \mathrm{mm}$; si ningún sensor ve
 la línea, $S$ queda vacío y la línea se da por perdida.
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[width=\textwidth]{sensor_detalle.png}
+	\caption{Cómo se produce la lectura. A la izquierda, un par LED
+		infrarrojo/fototransistor sobre el fondo claro: la luz vuelve y el bit vale
+		1. En medio, el mismo par sobre la línea negra: casi no hay reflexión y el
+		bit vale 0. A la derecha, la tira completa con el robot un paso de sensor
+		por dentro de la línea: se encienden cuatro sensores,
+		$\mathrm{bits} = 01111000$, el byte vale 30 y el centroide da
+		$\hat e = -4\ \mathrm{mm}$. Esos tres números son todo lo que el robot ve.}
+	\label{fig:sensor_detalle}
+\end{figure}
 
 Los parámetros se listan en las Tablas~\ref{tab:motor} y~\ref{tab:robot}. El diagnóstico que condiciona todo el
 reporte es que la constante eléctrica es de $0.2\ \mathrm{ms}$ y la mecánica de
