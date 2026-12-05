@@ -1,3 +1,4 @@
+\RequirePackage{fix-cm}   % tamaños de letra de Computer Modern sin huecos
 \LoadClass[11pt,a4paper]{article}
 % --- Paquetes de Idioma y Tipografía ---
 \usepackage[utf8]{inputenc}
@@ -41,7 +42,7 @@
 
 \hypersetup{
     colorlinks=true,
-    linkcolor=black,
+    linkcolor=red,
     citecolor=colorreferences,
     urlcolor=blue
 }

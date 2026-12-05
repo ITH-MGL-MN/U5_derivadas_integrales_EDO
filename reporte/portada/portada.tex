@@ -1,3 +1,6 @@
+% La portada no lleva número, pero titlepage sí la cuenta: se desactiva el
+% ancla de página para que no choque con la de la página 1 del contenido.
+\hypersetup{pageanchor=false}
 \begin{titlepage}
 	\centering
 	%-------------------------------------------
@@ -130,3 +133,4 @@
 	\fi
 
 \end{titlepage}
+\hypersetup{pageanchor=true}

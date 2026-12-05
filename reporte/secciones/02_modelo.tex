@@ -9,7 +9,7 @@ Antes de la primera ecuación conviene saber de qué se está hablando. La
 corresponde en el modelo; la \autoref{fig:sensor_detalle} explica, con el
 mismo ejemplo numérico, cómo esas piezas producen el número que el robot usa.
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
 	\centering
 	\input{figuras/robot_componentes}
 
@@ -51,7 +51,7 @@ específico: son del orden de magnitud de los chasis diferenciales comerciales d
 la \autoref{tab:comerciales}, y lo que sí se conserva es la estructura: dos
 motores con encoder, una tira de sensores y un lazo a tasa fija.
 
-\begin{table}[h!]
+\begin{table}[ht!]
 	\centering
 	\caption{Componentes reales equivalentes al del modelo.}
 	\label{tab:comerciales}
@@ -72,7 +72,7 @@ fotografías son del fabricante y se citan como tales; los esquemas de las
 figuras anteriores son de elaboración propia justamente para poder acotarlos con
 los valores del modelo.
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
 	\centering
 	\begin{minipage}{0.31\textwidth}
 		\centering
@@ -163,7 +163,7 @@ y entrega 1 si la línea pasa debajo de él, 0 si no. Los $n$ bits forman un byt
 \end{equation}
 donde $\hat e$ es el error lateral estimado, $S$ el conjunto de sensores encendidos, $n_e$ su número y $\bar k$ el índice medio de esos sensores. Ese error está \textbf{cuantizado} a pasos de $s_p = 4\ \mathrm{mm}$; si ningún sensor ve la línea, $S$ queda vacío y la línea se da por perdida.
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
 	\centering
 	\input{figuras/sensor_detalle}
 	\caption{Cómo se produce la lectura. A la izquierda, un par LED
@@ -179,7 +179,7 @@ Los parámetros se listan en la \autoref{tab:motor} y en la \autoref{tab:robot}.
 reporte es que la constante eléctrica es de $0.2\ \mathrm{ms}$ y la mecánica de
 $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 
-\begin{table}[h!]
+\begin{table}[ht!]
 	\centering
 	\caption{Parámetros del motor de corriente directa.}
 	\label{tab:motor}
@@ -195,7 +195,7 @@ $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 	\end{tblr}
 \end{table}
 
-\begin{table}[h!]
+\begin{table}[ht!]
 	\centering
 	\caption{Parámetros del robot y del lazo de control.}
 	\label{tab:robot}
@@ -220,7 +220,7 @@ $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 Ningún método se elige suelto: se elige porque el anterior deja el problema
 planteado. La \autoref{tab:cadena} lo resume.
 
-\begin{table}[h!]
+\begin{table}[ht!]
 	\centering
 	\caption{Cadena de métodos y el criterio de cada elección.}
 	\label{tab:cadena}
@@ -266,7 +266,7 @@ Esta sección distingue un reporte de una lista de resultados. Muchos métodos
 numéricos no aparecen porque van \emph{dentro} de otra cosa
 (\autoref{tab:invisibles}).
 
-\begin{table}[h!]
+\begin{table}[ht!]
 	\centering
 	\caption{Métodos numéricos escondidos dentro de las herramientas usadas.}
 	\label{tab:invisibles}

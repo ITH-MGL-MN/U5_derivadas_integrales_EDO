@@ -9,7 +9,7 @@ continua. La \autoref{fig:sensores} compara lo que el robot ve (el error del
 byte) con el error real: la diferencia entre las dos curvas es justo la
 cuantización del sensor, y eso es lo que hay que tratar antes de derivar.
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
 	\centering
 	\includegraphics[width=0.9\textwidth]{sensores.pdf}
 	\caption{Error lateral que ve el robot (byte cuantizado) contra el error
@@ -26,7 +26,7 @@ error de los tres caminos \cite{chapra2015} y la \autoref{fig:derivada} lo muest
 estimación sin filtro oscila con amplitud comparable a la señal, la media móvil
 la aplana y Savitzky-Golay conserva mejor los cambios de tendencia.
 
-\begin{table}[h!]
+\begin{table}[ht!]
 	\centering
 	\caption{Error RMS de cada camino de derivación contra la velocidad real.}
 	\label{tab:derivada}
@@ -38,7 +38,7 @@ la aplana y Savitzky-Golay conserva mejor los cambios de tendencia.
 	\end{tblr}
 \end{table}
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
 	\centering
 	\includegraphics[width=0.9\textwidth]{derivada.pdf}
 	\caption{Velocidad estimada desde los conteos y error RMS de cada camino.}
@@ -58,7 +58,7 @@ decide la exactitud sino la forma de la curva. El spline evita los quiebres del 
 y el Lagrange global se descarta porque con cientos de muestras oscila y se
 desborda (por eso se implementó una versión local, con cinco puntos).
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
 	\centering
 	\includegraphics[width=0.9\textwidth]{interpolacion.pdf}
 	\caption{Muestras irregulares del sensor e interpolación lineal y por spline
@@ -74,7 +74,7 @@ ventana: las diferencias son del orden de $10^{-7}$, porque la señal es suave y
 el paso es fino. La conclusión es que en este caso cualquiera sirve, y que la
 regla se elige por la malla (trapecio para paso irregular) y no por precisión.
 
-\begin{table}[h!]
+\begin{table}[ht!]
 	\centering
 	\caption{Integral del error al cuadrado en los primeros cinco segundos, por
 		regla.}
@@ -96,7 +96,7 @@ del sistema: depende de sus escalas de tiempo. Se midió con cuatro integradores
 en tres escenarios y la evidencia es el número de evaluaciones de la pendiente
 (\autoref{tab:rigidez} y \autoref{fig:rigidez}).
 
-\begin{table}[h!]
+\begin{table}[ht!]
 	\centering
 	\caption{Evaluaciones de la pendiente por escenario e integrador, con
 		$10^{-3}$ de tolerancia relativa.}
@@ -109,7 +109,7 @@ en tres escenarios y la evidencia es el número de evaluaciones de la pendiente
 	\end{tblr}
 \end{table}
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
 	\centering
 	\includegraphics[width=0.95\textwidth]{rigidez.pdf}
 	\caption{Evaluaciones de la pendiente por escenario e integrador, en escala
@@ -134,7 +134,7 @@ modelo de segundo orden sacados de la matriz del sistema: el polo lento vale
 $0.1887\ \mathrm{s}$ —casi idéntico al ajustado— y el rápido vale
 $0.2\ \mathrm{ms}$, mil veces menor.
 
-\begin{table}[h!]
+\begin{table}[ht!]
 	\centering
 	\caption{Regresión de primer orden contra los polos del modelo de segundo
 		orden.}
@@ -146,7 +146,7 @@ $0.2\ \mathrm{ms}$, mil veces menor.
 	\end{tblr}
 \end{table}
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
 	\centering
 	\includegraphics[width=0.9\textwidth]{ajuste.pdf}
 	\caption{Respuesta al escalón, modelo de primer orden ajustado y residuo.}
@@ -165,7 +165,7 @@ El controlador no corre dentro del solver: corre cada $T_s$ y mantiene su orden
 constante entre muestras (ZOH). Eso deja una pregunta de ingeniería: ¿qué tan
 rápido hay que muestrear? La \autoref{tab:periodos} la responde midiendo.
 
-\begin{table}[h!]
+\begin{table}[ht!]
 	\centering
 	\caption{ISE del lazo con distintos periodos de muestreo, con las ganancias
 		del modelo y con ganancias $2.5$ veces mayores.}
@@ -181,7 +181,7 @@ rápido hay que muestrear? La \autoref{tab:periodos} la responde midiendo.
 	\end{tblr}
 \end{table}
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
 	\centering
 	\includegraphics[width=0.78\textwidth]{trayectoria.pdf}
 		\caption{Trayectoria del robot sobre la pista en forma de estadio. La parte
@@ -218,7 +218,7 @@ pareada). Las corridas arrancan ya sobre la pista: aquí se compara el
 seguimiento, no la búsqueda. La \autoref{tab:montecarlo} y la
 \autoref{fig:montecarlo} resumen el resultado.
 
-\begin{table}[h!]
+\begin{table}[ht!]
 	\centering
 	\caption{ISE con y sin filtro de la medición, veinte corridas pareadas.}
 	\label{tab:montecarlo}
@@ -233,7 +233,7 @@ seguimiento, no la búsqueda. La \autoref{tab:montecarlo} y la
 	$95.6\ \%$.
 \end{table}
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
 	\centering
 	\includegraphics[width=0.6\textwidth]{montecarlo.pdf}
 	\caption{Distribución del ISE con y sin filtro de la medición.}
