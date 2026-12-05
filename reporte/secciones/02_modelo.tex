@@ -5,32 +5,57 @@
 \subsubsection{El robot físico: qué es cada componente}
 
 Antes de la primera ecuación conviene saber de qué se está hablando. La
-Figura~\ref{fig:componentes} nombra cada pieza del robot y la cota que le
-corresponde en el modelo; la Figura~\ref{fig:sensor_detalle} explica, con el
+\autoref{fig:componentes} nombra cada pieza del robot y la cota que le
+corresponde en el modelo; la \autoref{fig:sensor_detalle} explica, con el
 mismo ejemplo numérico, cómo esas piezas producen el número que el robot usa.
 
 \begin{figure}[h!]
 	\centering
-	\includegraphics[width=\textwidth]{componentes.png}
-	\caption{Componentes del seguidor de línea. Arriba a la izquierda, la planta:
-		los dos motores con encoder mueven las ruedas y fijan la separación
-		$2d = 150\ \mathrm{mm}$; la tira de ocho sensores va $s_f = 20\ \mathrm{mm}$
-		delante del centro y la línea de $12\ \mathrm{mm}$ pasa bajo ella. Arriba a
-		la derecha, el perfil: el radio de rueda $r = 30\ \mathrm{mm}$ es lo que
-		convierte giro en avance. La lista numerada vale para las dos vistas.}
+	\input{figuras/robot_componentes}
+
+	\begin{minipage}{0.93\textwidth}
+		\small
+		\begin{enumerate}
+			\setlength{\itemsep}{0pt}
+			\setlength{\parskip}{0pt}
+			\item Chasis: la placa base; su ancho fija la separación entre las
+			      ruedas.
+			\item Motorreductor de CD de $6\ \mathrm{V}$: gira la rueda; el
+			      reductor aporta el par.
+			\item Encoder en cuadratura: cuenta las vueltas del eje. Esa es la
+			      medición.
+			\item Rueda motriz de radio $r$: convierte el giro en avance,
+			      $v = \omega r$.
+			\item Tira de ocho fototransistores: mira la línea. De ahí sale el
+			      error.
+			\item Placa controladora: microcontrolador y puente H; corre el lazo.
+			\item Batería: alimenta los motores y la electrónica
+			      ($V = 6\ \mathrm{V}$).
+			\item Rueda loca: tercer punto de apoyo; no tracciona ni mide.
+			\item Línea negra: el trazado de $1\ \mathrm{m}$ de radio que hay que
+			      seguir.
+		\end{enumerate}
+	\end{minipage}
+
+	\caption{Componentes del seguidor de línea. A la izquierda, la planta: los dos
+		motores con encoder mueven las ruedas y fijan la separación
+		$2d = 150\ \mathrm{mm}$; la tira de ocho sensores va
+		$s_f = 20\ \mathrm{mm}$ delante del centro y la línea de
+		$12\ \mathrm{mm}$ pasa bajo ella. A la derecha, el perfil: el radio de
+		rueda $r = 30\ \mathrm{mm}$ es lo que convierte giro en avance.}
 	\label{fig:componentes}
 \end{figure}
 
-Los parámetros del modelo (Tabla~\ref{tab:robot}) no reproducen un producto
+Los parámetros del modelo (\autoref{tab:robot}) no reproducen un producto
 específico: son del orden de magnitud de los chasis diferenciales comerciales de
-la Tabla~\ref{tab:comerciales}, y lo que sí se conserva es la estructura ---dos
-motores con encoder, una tira de sensores y un lazo a tasa fija---.
+la \autoref{tab:comerciales}, y lo que sí se conserva es la estructura: dos
+motores con encoder, una tira de sensores y un lazo a tasa fija.
 
 \begin{table}[h!]
 	\centering
 	\caption{Componentes reales equivalentes al del modelo.}
 	\label{tab:comerciales}
-	\begin{tabular}{p{0.26\textwidth}p{0.28\textwidth}p{0.26\textwidth}p{0.14\textwidth}}
+	\begin{tabular}{p{0.24\textwidth}p{0.27\textwidth}p{0.235\textwidth}p{0.115\textwidth}}
 		\toprule
 		Pieza del modelo & Equivalente comercial & Dimensiones & Masa \\
 		\midrule
@@ -53,6 +78,50 @@ pero la tira se monta más adelante de lo que dice $s_f = 20\ \mathrm{mm}$: se
 dejó corta porque un sensor más alejado del centro anticipa la curvatura y
 volvería el lazo más fácil de lo que es en la práctica.
 
+La \autoref{fig:fotos} muestra cómo se ven esos componentes en la realidad. Las
+fotografías son del fabricante y se citan como tales; los esquemas de las
+figuras anteriores son de elaboración propia justamente para poder acotarlos con
+los valores del modelo.
+
+\begin{figure}[h!]
+	\centering
+	\begin{minipage}{0.31\textwidth}
+		\centering
+		\includegraphics[width=\linewidth]{fotos/romi_chasis.jpg}
+	\end{minipage}\hfill
+	\begin{minipage}{0.31\textwidth}
+		\centering
+		\includegraphics[width=\linewidth]{fotos/robot_3pi.jpg}
+	\end{minipage}\hfill
+	\begin{minipage}{0.31\textwidth}
+		\centering
+		\includegraphics[width=\linewidth]{fotos/qtr8rc.jpg}
+	\end{minipage}
+
+	\vspace{0.4em}
+	\begin{minipage}{0.31\textwidth}
+		\centering
+		\includegraphics[width=\linewidth]{fotos/motor_25d.jpg}
+	\end{minipage}\hfill
+	\begin{minipage}{0.31\textwidth}
+		\centering
+		\includegraphics[width=\linewidth]{fotos/rueda_60mm.jpg}
+	\end{minipage}\hfill
+	\begin{minipage}{0.31\textwidth}
+		\centering
+		\footnotesize Chasis, motor, rueda y tira de sensores:
+		el hardware de la \autoref{tab:comerciales}.
+	\end{minipage}
+
+	\caption{Hardware de referencia. Arriba: chasis diferencial Romi
+		\cite{pololu_romi}, robot completo 3pi+ 32U4 \cite{pololu_3pi} y tira de
+		reflectancia QTR-8RC \cite{pololu_qtr8rc}. Abajo: motorreductor 25D de
+		$6\ \mathrm{V}$ con encoder \cite{pololu_25d} y rueda de
+		$60\ \mathrm{mm}$ \cite{pololu_wheel60}. \textbf{Fuente de las
+		fotografías:} Pololu Corporation.}
+	\label{fig:fotos}
+\end{figure}
+
 El motor de cada rueda se describe con dos ecuaciones acopladas: la eléctrica y
 la mecánica \cite{chapra2015}.
 
@@ -67,8 +136,8 @@ la mecánica \cite{chapra2015}.
 El robot, con tracción diferencial \cite{siegwart2011}, se mueve según
 
 \begin{equation}
-	\frac{\mathrm{d}x}{\mathrm{d}t} = v\cos\theta, \qquad
-	\frac{\mathrm{d}y}{\mathrm{d}t} = v\sin\theta, \qquad
+	\frac{\mathrm{d}x}{\mathrm{d}t} = v\cos\theta, \quad
+	\frac{\mathrm{d}y}{\mathrm{d}t} = v\sin\theta, \quad
 	\frac{\mathrm{d}\theta}{\mathrm{d}t} = u
 \end{equation}
 
@@ -87,9 +156,10 @@ $s_f$ del centro, con separación $s_p$ entre sensores. El sensor $k$ está en e
 mundo en
 
 \begin{equation}
-	x_k = x + s_f\cos\theta - s_{p}\!\left(k - \tfrac{n-1}{2}\right)\sin\theta,
-	\qquad
-	y_k = y + s_f\sin\theta + s_{p}\!\left(k - \tfrac{n-1}{2}\right)\cos\theta
+	\begin{aligned}
+		x_k &= x + s_f\cos\theta - s_{p}\!\left(k - \tfrac{n-1}{2}\right)\sin\theta,\\
+		y_k &= y + s_f\sin\theta + s_{p}\!\left(k - \tfrac{n-1}{2}\right)\cos\theta
+	\end{aligned}
 \end{equation}
 
 y entrega 1 si la línea pasa debajo de él, 0 si no. Los 8 bits forman un byte, y
@@ -107,7 +177,7 @@ la línea, $S$ queda vacío y la línea se da por perdida.
 
 \begin{figure}[h!]
 	\centering
-	\includegraphics[width=\textwidth]{sensor_detalle.png}
+	\input{figuras/sensor_detalle}
 	\caption{Cómo se produce la lectura. A la izquierda, un par LED
 		infrarrojo/fototransistor sobre el fondo claro: la luz vuelve y el bit vale
 		1. En medio, el mismo par sobre la línea negra: casi no hay reflexión y el
@@ -115,8 +185,7 @@ la línea, $S$ queda vacío y la línea se da por perdida.
 		por dentro de la línea: se encienden cuatro sensores,
 		$\mathrm{bits} = 01111000$, el byte vale 30 y el centroide da
 		$\hat e = -4\ \mathrm{mm}$. Esos tres números son todo lo que el robot ve.}
-	\label{fig:sensor_detalle}
-\end{figure}
+	\label{fig:sensor_detalle}\end{figure}
 
 Los parámetros se listan en las Tablas~\ref{tab:motor} y~\ref{tab:robot}. El diagnóstico que condiciona todo el
 reporte es que la constante eléctrica es de $0.2\ \mathrm{ms}$ y la mecánica de
@@ -166,7 +235,7 @@ $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 \subsection{Cadena de métodos numéricos seleccionados}
 
 Ningún método se elige suelto: se elige porque el anterior deja el problema
-planteado. La Tabla~\ref{tab:cadena} lo resume.
+planteado. La \autoref{tab:cadena} lo resume.
 
 \begin{table}[h!]
 	\centering
@@ -199,7 +268,7 @@ evaluar con datos de un encoder.
 
 \paragraph{¿Por qué se eligieron estos métodos y se descartaron otros?}
 Se descartó derivar sin filtrar porque el ruido se amplifica como $1/h$ y la
-sección~\ref{sec:derivada} lo cuantifica; se descartó el polinomio de Lagrange
+\autoref{sec:derivada} lo cuantifica; se descartó el polinomio de Lagrange
 global porque oscila y se desborda con cientos de muestras; se descartó Simpson
 sobre los datos del encoder porque exige paso uniforme y el muestreo es
 irregular; se descartó RK45 en el escenario rígido porque el paso lo impone la
@@ -221,7 +290,7 @@ explica sola.
 
 Esta sección distingue un reporte de una lista de resultados. Muchos métodos
 numéricos no aparecen porque van \emph{dentro} de otra cosa
-(Tabla~\ref{tab:invisibles}).
+(\autoref{tab:invisibles}).
 
 \begin{table}[h!]
 	\centering

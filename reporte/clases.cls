@@ -17,6 +17,10 @@
 \usepackage[top=2.5cm, bottom=2.5cm, left=2cm, right=2cm]{geometry}
 \usepackage{hyperref}
 
+% --- Figuras vectoriales dibujadas dentro del documento ---
+\usepackage{tikz}
+\usetikzlibrary{babel,arrows.meta,calc,positioning}
+
 \definecolor{colorreferences}{RGB}{48,134,3}
 \definecolor{mintedbackground}{rgb}{0.95,0.95,0.95}
 
@@ -26,5 +30,14 @@
     citecolor=colorreferences,
     urlcolor=blue
 }
+
+% --- Colores de los esquemas dibujados con TikZ ---
+\definecolor{azulMN}{RGB}{31,78,121}
+\definecolor{moradoMN}{RGB}{52,73,94}
+\definecolor{grisMN}{RGB}{77,77,77}
+\definecolor{rojoMN}{RGB}{192,57,43}
+\definecolor{verdeMN}{RGB}{46,125,50}
+\definecolor{amarilloMN}{RGB}{255,204,51}
+\definecolor{laranjaMN}{RGB}{230,126,34}
 
 \graphicspath{{img/}{portada/}}  % Las imágenes se buscarán en la carpeta "img"

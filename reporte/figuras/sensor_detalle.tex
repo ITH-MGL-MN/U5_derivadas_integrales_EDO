@@ -1,0 +1,121 @@
+% Esquema del sensor: el principio físico de un par LED/fototransistor y la
+% tira de ocho con el byte y el error que se deducen.
+% Se incluye con \input{figuras/sensor_detalle} dentro de un entorno figure.
+
+\def\SensorPaso{4}       % mm, s_p
+\def\AnchoLinea{12}      % mm
+\def\NumSensores{8}
+
+\begin{tikzpicture}[
+		x=0.8mm, y=0.8mm,
+		led/.style={draw=black, line width=0.4pt, fill=laranjaMN},
+		foto/.style={draw=black, line width=0.4pt, fill=grisMN!70},
+		cuerpo/.style={fill=grisMN!80, draw=black, line width=0.4pt},
+		piso/.style={fill=grisMN!12, draw=grisMN!35, line width=0.3pt},
+		linea/.style={fill=black},
+		sensorOn/.style={fill=amarilloMN, draw=black, line width=0.4pt},
+		sensorOff/.style={fill=grisMN!12, draw=black, line width=0.4pt},
+		cota/.style={<->, >={Stealth[length=2pt]}, grisMN, line width=0.35pt},
+		nota/.style={font=\fontsize{4.9}{5.4}\selectfont, grisMN, inner sep=0.6pt},
+		valor/.style={font=\fontsize{7}{7.6}\selectfont\bfseries, inner sep=0.6pt},
+		titulo/.style={font=\fontsize{6.2}{6.8}\selectfont, black},
+		rayo/.style={->, >={Stealth[length=1.8pt]}, laranjaMN, line width=0.35pt},
+		rayoDebil/.style={->, >={Stealth[length=1.8pt]}, laranjaMN!45,
+				line width=0.35pt}
+	]
+
+	% ------------------------------------------------------------------
+	% Panel 1: el par sobre el fondo claro (el bit vale 1).
+	% ------------------------------------------------------------------
+	\begin{scope}
+		\fill[cuerpo] (-26, 34) rectangle (26, 28);
+		\fill[led] (-10, 28) -- (-4, 28) -- (-7, 21) -- cycle;
+		\fill[foto] (7, 28) circle (3.2);
+
+		\fill[piso] (-27, -3) rectangle (27, 0);
+
+		% Luz emitida y luz que vuelve.
+		\foreach \dx in {-2.5, 0, 2.5} {
+			\draw[rayo] (-7 + \dx, 20.5) -- (-7 + \dx*0.6, 0.5);
+			\draw[rayo] (7 + \dx, 0.5) -- (7 + \dx*0.7, 24);
+		}
+
+		\node[nota, anchor=south] at (-7, 44) {LED infrarrojo};
+		\node[nota, anchor=south] at (7, 38) {fototransistor};
+		\node[valor, text=verdeMN] at (0, -7.5) {bit = 1};
+		\node[nota] at (0, -12) {el fondo claro la devuelve};
+		\node[titulo] at (0, 50) {Sobre el fondo claro};
+	\end{scope}
+
+	% ------------------------------------------------------------------
+	% Panel 2: el mismo par sobre la línea negra (el bit vale 0).
+	% ------------------------------------------------------------------
+	\begin{scope}[shift={(66,0)}]
+		\fill[cuerpo] (-26, 34) rectangle (26, 28);
+		\fill[led] (-10, 28) -- (-4, 28) -- (-7, 21) -- cycle;
+		\fill[foto] (7, 28) circle (3.2);
+
+		\fill[piso] (-27, -3) rectangle (27, 0);
+		\fill[linea] (-14, -3) rectangle (14, 0.2);
+
+		\foreach \dx in {-2.5, 0, 2.5} {
+			\draw[rayo] (-7 + \dx, 20.5) -- (-7 + \dx*0.6, 0.8);
+			\draw[rayoDebil] (7 + \dx, 1.0) -- (7 + \dx*0.7, 9);
+		}
+
+		\node[nota, anchor=south] at (-7, 44) {LED infrarrojo};
+		\node[nota, anchor=south] at (7, 38) {fototransistor};
+		\node[valor, text=rojoMN] at (0, -7.5) {bit = 0};
+		\node[nota] at (0, -12) {la línea negra absorbe la luz};
+		\node[titulo] at (0, 50) {Sobre la línea negra};
+	\end{scope}
+
+	% ------------------------------------------------------------------
+	% Panel 3: la tira completa, con el byte y el centroide.
+	% ------------------------------------------------------------------
+	\begin{scope}[shift={(124,0)}]
+		% La línea pasa un paso de sensor por dentro (x = -s_p).
+		\pgfmathsetmacro{\lineaX}{-\SensorPaso - \AnchoLinea/2}
+		\fill[black] (\lineaX, -9) rectangle (\lineaX + \AnchoLinea, 15);
+
+		% Placa de la tira.
+		\draw[grisMN, dashed, line width=0.3pt]
+			(-2.5*\SensorPaso - 2.5, -4.5) rectangle (2.5*\SensorPaso + 2.5, 4.5);
+
+		% Los ocho sensores: se encienden los que tienen la línea debajo.
+		\foreach \i in {0, ..., 7} {
+			\pgfmathsetmacro{\sx}{(\i - (\NumSensores - 1)/2) * \SensorPaso}
+			\pgfmathparse{abs(\sx + \SensorPaso) <= \AnchoLinea/2 ? 1 : 0}
+			\ifnum\pgfmathresult=1
+				\fill[sensorOn] (\sx - 2.2, -2.2) rectangle (\sx + 2.2, 2.2);
+				\node[font=\fontsize{5.6}{6}\selectfont\bfseries, text=rojoMN]
+					at (\sx, -11) {1};
+			\else
+				\fill[sensorOff] (\sx - 2.2, -2.2) rectangle (\sx + 2.2, 2.2);
+				\node[font=\fontsize{5.6}{6}\selectfont\bfseries, text=grisMN]
+					at (\sx, -11) {0};
+			\fi
+		}
+
+		% Centroide de los sensores encendidos: índice medio 2.5 -> x = -4 mm.
+		\draw[azulMN, dashed, line width=0.4pt]
+			(-\SensorPaso, -9) -- (-\SensorPaso, 17);
+		\fill[azulMN] (-\SensorPaso, 17) -- (-\SensorPaso - 1.3, 19.6)
+			-- (-\SensorPaso + 1.3, 19.6) -- cycle;
+
+		% Cotas.
+		\draw[cota] (-3.5*\SensorPaso, 24) -- (3.5*\SensorPaso, 24);
+		\node[nota, fill=white] at (0, 25.6) {$7\,s_p = 28\,\mathrm{mm}$};
+		\draw[cota] (\lineaX, -16) -- (\lineaX + \AnchoLinea, -16);
+		\node[nota] at (-\SensorPaso, -18.6) {$12\,\mathrm{mm}$};
+
+		% Lo que el robot ve: el byte y el error, centrados bajo la tira.
+		\node[font=\fontsize{5.8}{6.6}\selectfont\bfseries] at (0, -24)
+			{bits = 01111000 \quad$\rightarrow$\quad byte = 30};
+		\node[font=\fontsize{5.8}{6.6}\selectfont, text=grisMN] at (0, -28.5)
+			{centroide $\bar k = 2.5$ \quad$\rightarrow$\quad
+				$\hat e = -4\,\mathrm{mm}$};
+
+		\node[titulo] at (0, 29) {La tira completa: 8 bits y el error};
+	\end{scope}
+\end{tikzpicture}

@@ -3065,15 +3065,39 @@ En el reporte se habla de "el motor", "la tira", "el chasis". Si el lector no
 ubica esas piezas, las ecuaciones no le dicen nada. Estas dos figuras son el
 mapa.
 
-La primera es el robot completo: la planta (quién es quién), el perfil (las
-cotas que sí importan) y una lista numerada que vale para las dos vistas. La
-segunda es el sensor: por qué un fototransistor devuelve 1 o 0, y cómo ocho bits
-se convierten en un error lateral.
+La primera es el robot completo: la planta (quién es quién) y el perfil (las
+cotas que sí importan). La segunda es el sensor: por qué un fototransistor
+devuelve 1 o 0, y cómo ocho bits se convierten en un error lateral.
 
-Son **dibujos propios**, no fotografías de fabricante: por eso se pueden
-publicar sin pedir permiso y por eso las cotas son exactamente las del modelo. El
-código está en
-[`lib/reporte/componentes.py`](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/lib/reporte/componentes.py).
+**Las nueve piezas, una por una:**
+
+1. **Chasis** — la placa base; su ancho fija la separación entre las ruedas.
+2. **Motorreductor de CD de 6 V** — gira la rueda; el reductor aporta el par.
+3. **Encoder en cuadratura** — cuenta las vueltas del eje. *Esa* es la medición.
+4. **Rueda motriz** de radio $r$ — convierte el giro en avance, $v = \\omega r$.
+5. **Tira de 8 fototransistores** — mira la línea. De ahí sale el error.
+6. **Placa controladora** — microcontrolador y puente H; corre el lazo.
+7. **Batería** — alimenta los motores y la electrónica ($V = 6$ V).
+8. **Rueda loca** — tercer punto de apoyo; no tracciona ni mide.
+9. **Línea negra** — el trazado de 1 m de radio que hay que seguir.
+
+Los esquemas son **dibujos propios** (por eso las cotas son exactamente las del
+modelo y no hay que pedir permiso para publicarlos). Hay dos versiones del mismo
+dibujo, y es a propósito:
+
+| Dónde | Cómo se dibuja | Por qué |
+|---|---|---|
+| Tu reporte en LaTeX | [TikZ](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/tree/main/reporte/figuras) | sale vectorial y con la tipografía del documento |
+| Este cuaderno | [matplotlib](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/lib/reporte/componentes.py) | Colab no compila LaTeX |
+
+Las dos leen los mismos parámetros, así que no pueden contradecirse: hay una
+prueba automática que compara los `\def` del TikZ con `modelo.ROBOT`.
+
+Si prefieres **fotografías reales**, hay que citarlas: las del hardware de
+referencia están en
+[`reporte/img/fotos/`](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/tree/main/reporte/img/fotos)
+y su fuente es Pololu Corporation. Regla del curso: figura ajena → siempre
+fuente y cita; figura propia → no se pone "fuente: elaboración propia".
 
 **De la pieza al parámetro.** Esta es la traducción que necesitas para escribir
 la tabla de parámetros de tu reporte:
@@ -3111,13 +3135,17 @@ CODIGO_COMPONENTES_05B = '''
 import matplotlib.pyplot as plt
 from reporte import componentes
 
-# 1) Planta, perfil y la lista numerada de los nueve componentes.
+# 1) Planta y perfil, con los nueve componentes numerados.
 componentes.mapa_del_robot()
 plt.show()
 
 # 2) El sensor: el par LED/fototransistor y la tira de 8 con su byte.
 componentes.detalle_del_sensor()
 plt.show()
+
+# La lista de los nueve números vive en el código, no en un dibujo:
+for numero, texto in componentes.LEYENDA:
+    print(f"{numero}. {texto}")
 
 # Si tu caso es otro robot, cambia los valores en modelo.ROBOT y estas figuras
 # se redibujan solas: no hay nada dibujado "a mano" aquí.

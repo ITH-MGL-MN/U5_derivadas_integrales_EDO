@@ -1,15 +1,16 @@
 """Esquemas del robot y de su sensor: qué es cada pieza y qué cota le toca.
 
-Las figuras del reporte son dibujos propios: no se copia ninguna fotografía de
-fabricante, así que se pueden publicar sin pedir permiso. Lo que sí se cita son
-las hojas de datos de los componentes comerciales equivalentes (ver
-`referencias.bib`).
+Las figuras se dibujan a la anchura con que se imprimen ($\approx 6.3$ in, el
+texto de la plantilla) para que las tipografías salgan al tamaño declarado.
+
+Los esquemas son dibujos propios. Las fotografías del hardware comercial viven
+en `reporte/img/fotos/` y se citan en la bibliografía.
 
 Uso:
     from reporte import componentes
 
-    componentes.mapa_del_robot().savefig("mapa.png", dpi=170)
-    componentes.detalle_del_sensor().savefig("sensor.png", dpi=170)
+    componentes.mapa_del_robot().savefig("mapa.pdf")
+    componentes.detalle_del_sensor().savefig("sensor.pdf")
 """
 
 from __future__ import annotations
@@ -26,11 +27,13 @@ ROJO = "#c0392b"
 AMARILLO = "#ffcc33"
 IR = "#e67e22"
 
-_LEYENDA = (
+# Texto de la lista numerada de la figura del robot. Vive aquí para que el
+# reporte, el cuaderno y la figura digan exactamente lo mismo.
+LEYENDA = (
     (1, "Chasis: la placa base; su ancho fija la separación entre las ruedas."),
     (2, "Motorreductor de CD de 6 V: gira la rueda; el reductor aporta el par."),
-    (3, "Encoder en cuadratura: cuenta las vueltas del eje. Eso es la medición."),
-    (4, "Rueda motriz (radio $r$): convierte el giro en avance, $v = \\omega r$."),
+    (3, "Encoder en cuadratura: cuenta las vueltas del eje. Esa es la medición."),
+    (4, "Rueda motriz de radio $r$: convierte el giro en avance, $v = \\omega r$."),
     (5, "Tira de 8 fototransistores: mira la línea. De ahí sale el error."),
     (6, "Placa controladora: microcontrolador y puente H; corre el lazo."),
     (7, "Batería: alimenta los motores y la electrónica ($V = 6\\,$V)."),
@@ -38,25 +41,27 @@ _LEYENDA = (
     (9, "Línea negra: el trazado de 1 m de radio que hay que seguir."),
 )
 
+_ANCHO = 6.3  # in, ancho de impresión del reporte
+
 
 def _numero(eje, x: float, y: float, etiqueta: int) -> None:
     """Marca un componente con un número dentro de un círculo rojo."""
-    eje.scatter([x], [y], s=115, color=ROJO, zorder=8, edgecolor="white",
-                linewidth=1.0)
-    eje.text(x, y, str(etiqueta), ha="center", va="center", fontsize=8,
+    eje.scatter([x], [y], s=62, color=ROJO, zorder=8, edgecolor="white",
+                linewidth=0.7)
+    eje.text(x, y, str(etiqueta), ha="center", va="center", fontsize=6.2,
              color="white", zorder=9, fontweight="bold")
 
 
-def _cota(eje, inicio, fin, texto: str, color: str = GRIS, tam: float = 7.5,
+def _cota(eje, inicio, fin, texto: str, color: str = GRIS, tam: float = 6.4,
           desfase=(0.0, 0.0), fondo: str = "white") -> None:
     """Cota de doble flecha con su texto en el punto medio."""
     eje.annotate("", xy=fin, xytext=inicio,
-                 arrowprops=dict(arrowstyle="<->", color=color, lw=1.1,
+                 arrowprops=dict(arrowstyle="<->", color=color, lw=0.8,
                                  shrinkA=0, shrinkB=0), zorder=7)
     xm = (inicio[0] + fin[0]) / 2.0 + desfase[0]
     ym = (inicio[1] + fin[1]) / 2.0 + desfase[1]
     eje.text(xm, ym, texto, ha="center", va="center", fontsize=tam, color=color,
-             zorder=8, bbox=dict(boxstyle="round,pad=0.2", fc=fondo, ec="none"))
+             zorder=8, bbox=dict(boxstyle="round,pad=0.15", fc=fondo, ec="none"))
 
 
 def _planta(eje) -> None:
@@ -120,16 +125,15 @@ def _planta(eje) -> None:
     _numero(eje, 2, -34, 8)
     _numero(eje, error, 36, 9)
 
-    _cota(eje, (0, 30), (d, 30), f"$d$ = {d:.0f} mm",
-          desfase=(0, 0), tam=8)
+    _cota(eje, (0, 30), (d, 30), f"$d$ = {d:.0f} mm", tam=6.4)
     eje.text(0, -52, "separación entre ruedas: $2d$ = "
-             f"{2 * d:.0f} mm", ha="center", fontsize=7.2, color=GRIS)
+             f"{2 * d:.0f} mm", ha="center", fontsize=6.2, color=GRIS)
 
     eje.set_xlim(-95, 95)
     eje.set_ylim(-60, 46)
     eje.set_aspect("equal")
     eje.axis("off")
-    eje.set_title("Vista superior (planta)", fontsize=9.5)
+    eje.set_title("Vista superior (planta)", fontsize=7.6)
 
 
 def _perfil(eje) -> None:
@@ -159,52 +163,41 @@ def _perfil(eje) -> None:
 
     _numero(eje, -20, 44, 4)
     _numero(eje, frente - 2, 2 * r - 8, 5)
-    _cota(eje, (0, 0), (0, r), f"$r$ = {r:.0f} mm", color="white", tam=8,
+    _cota(eje, (0, 0), (0, r), f"$r$ = {r:.0f} mm", color="white", tam=6.4,
           fondo="#333333")
     _cota(eje, (0, 2 * r + 26), (frente, 2 * r + 26),
-          f"$s_f$ = {frente:.0f} mm", desfase=(0, 7), tam=8)
+          f"$s_f$ = {frente:.0f} mm", desfase=(0, 6), tam=6.4)
     eje.annotate("tira de sensores\n(mira al piso)", xy=(frente + 3, 2 * r - 12),
                  xytext=(frente + 17, 2 * r - 26),
-                 arrowprops=dict(arrowstyle="->", color=GRIS, lw=1.0),
-                 fontsize=7.4, color=GRIS, va="center")
-    eje.annotate("avance", xy=(58, 2 * r + 11), xytext=(34, 2 * r + 11),
-                 arrowprops=dict(arrowstyle="->", color=GRIS, lw=1.3),
-                 fontsize=7.5, color=GRIS, va="center")
-    eje.text(-68, 2, "piso", fontsize=7, color=GRIS)
+                 arrowprops=dict(arrowstyle="->", color=GRIS, lw=0.8),
+                 fontsize=6.2, color=GRIS, va="center")
+    eje.annotate("", xy=(58, 2 * r + 11), xytext=(34, 2 * r + 11),
+                 arrowprops=dict(arrowstyle="->", color=GRIS, lw=0.9))
+    eje.text(46, 2 * r + 16, "avance", fontsize=6.4, color=GRIS,
+             ha="center", va="center")
+    eje.text(-68, 2, "piso", fontsize=6.0, color=GRIS)
     eje.set_xlim(-70, 78)
     eje.set_ylim(-8, 2 * r + 34)
     eje.set_aspect("equal")
     eje.axis("off")
-    eje.set_title("Vista lateral (perfil)", fontsize=9.5)
-
-
-def _leyenda(eje) -> None:
-    """Lista numerada que acompaña al esquema."""
-    eje.axis("off")
-    for renglon, (numero, texto) in enumerate(_LEYENDA):
-        y = 1.0 - renglon * 0.115
-        eje.scatter([0.045], [y], s=95, color=ROJO, transform=eje.transAxes,
-                    edgecolor="white", linewidth=1.0, clip_on=False)
-        eje.text(0.045, y, str(numero), transform=eje.transAxes, ha="center",
-                 va="center", fontsize=7, color="white", fontweight="bold")
-        eje.text(0.10, y, texto, transform=eje.transAxes, ha="left", va="center",
-                 fontsize=7.4)
+    eje.set_title("Vista lateral (perfil)", fontsize=7.6)
 
 
 def mapa_del_robot() -> plt.Figure:
-    """Esquema del robot completo: planta, perfil y leyenda numerada.
+    """Esquema del robot: planta y perfil, con los componentes numerados.
+
+    Los números remiten a `componentes.LEYENDA`, que el reporte imprime como
+    lista debajo de la figura: así el texto de la lista sale a tamaño de lectura
+    y no diminuto dentro del dibujo.
 
     Returns:
-        matplotlib.figure.Figure: figura con las tres piezas. Se guarda con
+        matplotlib.figure.Figure: figura con las dos vistas. Se guarda con
         `.savefig(...)` o se muestra con `plt.show()`.
     """
-    figura = plt.figure(figsize=(13.0, 5.4))
-    rejilla = figura.add_gridspec(2, 2, width_ratios=(1.55, 1.0),
-                                  height_ratios=(1.0, 0.92), hspace=0.22,
-                                  wspace=0.02)
-    _planta(figura.add_subplot(rejilla[:, 0]))
+    figura = plt.figure(figsize=(_ANCHO, 3.15))
+    rejilla = figura.add_gridspec(1, 2, width_ratios=(1.24, 1.0), wspace=0.02)
+    _planta(figura.add_subplot(rejilla[0, 0]))
     _perfil(figura.add_subplot(rejilla[0, 1]))
-    _leyenda(figura.add_subplot(rejilla[1, 1]))
     return figura
 
 
@@ -234,31 +227,28 @@ def _par(eje, sobre_linea: bool) -> None:
                                      alpha=0.9 if not sobre_linea else 0.3))
 
     if sobre_linea:
-        eje.text(-7, 21, "casi no refleja", ha="center", fontsize=7.6,
-                 color=GRIS)
-        eje.text(0, -9.5, "bit = 0", ha="center", fontsize=11,
+        eje.text(0, -11.5, "bit = 0", ha="center", fontsize=9,
                  fontweight="bold", color=ROJO)
-        eje.text(0, -14, "la línea es negra: absorbe la luz del LED",
-                 ha="center", fontsize=7.0, color=GRIS)
+        eje.text(0, -15.5, "la línea negra absorbe la luz", ha="center",
+                 fontsize=5.9, color=GRIS)
     else:
-        eje.text(-7, 21, "refleja", ha="center", fontsize=7.6, color=GRIS)
-        eje.text(0, -9.5, "bit = 1", ha="center", fontsize=11,
+        eje.text(0, -11.5, "bit = 1", ha="center", fontsize=9,
                  fontweight="bold", color="#1b7f3b")
-        eje.text(0, -14, "el fondo es claro: devuelve luz al fototransistor",
-                 ha="center", fontsize=7.0, color=GRIS)
+        eje.text(0, -15.5, "el fondo claro la devuelve", ha="center",
+                 fontsize=5.9, color=GRIS)
 
-    eje.text(-9, 45, "LED infrarrojo", ha="right", fontsize=7.2, color=IR)
-    eje.text(5, 45, "fototransistor", ha="left", fontsize=7.2, color=GRIS)
+    eje.text(-9, 45, "LED infrarrojo", ha="right", fontsize=6.0, color=IR)
+    eje.text(5, 45, "fototransistor", ha="left", fontsize=6.0, color=GRIS)
     eje.annotate("", xy=(-7, 40.5), xytext=(-7, 43.5),
-                 arrowprops=dict(arrowstyle="-", color=IR, lw=0.8))
+                 arrowprops=dict(arrowstyle="-", color=IR, lw=0.7))
     eje.annotate("", xy=(7, 35.5), xytext=(7, 43.5),
-                 arrowprops=dict(arrowstyle="-", color=GRIS, lw=0.8))
+                 arrowprops=dict(arrowstyle="-", color=GRIS, lw=0.7))
     eje.set_xlim(-30, 30)
-    eje.set_ylim(-16, 48)
+    eje.set_ylim(-19, 48)
     eje.set_aspect("equal")
     eje.axis("off")
     titulo = "Sobre la línea negra" if sobre_linea else "Sobre el fondo claro"
-    eje.set_title(titulo, fontsize=9)
+    eje.set_title(titulo, fontsize=7.4)
 
 
 def _tira(eje) -> None:
@@ -279,20 +269,20 @@ def _tira(eje) -> None:
         eje.add_patch(Rectangle((u - 2.6, -2.6), 5.2, 5.2,
                                 facecolor=AMARILLO if b else "#e8e8e8",
                                 edgecolor="black", lw=0.9, zorder=4))
-        eje.text(u, -11.5, str(b), ha="center", va="center", fontsize=9,
+        eje.text(u, -11.5, str(b), ha="center", va="center", fontsize=7.4,
                  fontweight="bold", color=ROJO if b else GRIS, zorder=5)
 
     centroide = posiciones[bits.astype(bool)].mean()
-    eje.plot([centroide, centroide], [-9, 13], color="#7ec8ff", lw=1.2,
+    eje.plot([centroide, centroide], [-9, 13], color="#7ec8ff", lw=1.0,
              ls=(0, (3, 2)), zorder=6)
-    eje.plot([centroide], [13.5], marker="v", color="#7ec8ff", ms=7, zorder=6)
+    eje.plot([centroide], [13.5], marker="v", color="#7ec8ff", ms=5, zorder=6)
     eje.text(centroide + 1.5, 15.5, "centroide de los encendidos",
-             fontsize=7.2, color="#2f7fbf", va="center")
+             fontsize=5.9, color="#2f7fbf", va="center")
 
     _cota(eje, (posiciones[0], 20), (posiciones[-1], 20),
-          f"7 $s_p$ = {7 * sep:.0f} mm", desfase=(0, 1.7), tam=7.2)
+          f"7 $s_p$ = {7 * sep:.0f} mm", desfase=(0, 1.5), tam=6.0)
     _cota(eje, (error - ancho / 2, -16), (error + ancho / 2, -16),
-          f"{ancho:.0f} mm", desfase=(12, 0), tam=7.0)
+          f"{ancho:.0f} mm", desfase=(11, 0), tam=6.0)
     for borde in (error - ancho / 2, error + ancho / 2):
         eje.plot([borde, borde], [-9, -13.5], color="#9a9a9a", lw=0.6,
                  ls=(0, (2, 2)), zorder=2)
@@ -301,23 +291,23 @@ def _tira(eje) -> None:
     error_leido = sensores.error_desde_bits(bits) * 1e3
     eje.text(0.5, -0.13, "bits = " + " ".join(str(b) for b in bits) +
              f"   →   byte = {valor_byte}",
-             transform=eje.transAxes, ha="center", fontsize=8.6,
+             transform=eje.transAxes, ha="center", fontsize=7.0,
              fontweight="bold")
     eje.text(0.5, -0.24, f"centroide en $\\bar k$ = "
              f"{posiciones[bits == 1].mean() / sep + (n - 1) / 2:.1f}"
              f"   →   $\\hat e$ = {error_leido:+.0f} mm",
-             transform=eje.transAxes, ha="center", fontsize=8.6)
-    eje.text(0.5, -0.34, "el robot no ve el error real: solo este byte",
-             transform=eje.transAxes, ha="center", fontsize=7.4, color=GRIS)
-    eje.text(0.5, -0.42, "contorno punteado: la placa de la tira",
-             transform=eje.transAxes, ha="center", fontsize=7.0, color=GRIS)
+             transform=eje.transAxes, ha="center", fontsize=7.0)
+    eje.text(0.5, -0.35, "el robot no ve el error real: solo este byte",
+             transform=eje.transAxes, ha="center", fontsize=6.2, color=GRIS)
+    eje.text(0.5, -0.44, "contorno punteado: la placa de la tira",
+             transform=eje.transAxes, ha="center", fontsize=5.9, color=GRIS)
 
     eje.set_xlim(-24, 24)
     eje.set_ylim(-19, 24)
     eje.set_aspect("equal")
     eje.axis("off")
-    eje.set_title("La tira completa: 8 bits y el error que se deduce",
-                  fontsize=9.5)
+    eje.set_title("La tira completa: 8 bits y el error",
+                  fontsize=7.4)
 
 
 def detalle_del_sensor() -> plt.Figure:
@@ -330,9 +320,9 @@ def detalle_del_sensor() -> plt.Figure:
     Returns:
         matplotlib.figure.Figure: figura de tres paneles.
     """
-    figura = plt.figure(figsize=(13.0, 3.9))
-    rejilla = figura.add_gridspec(1, 3, width_ratios=(1.0, 1.0, 1.9),
-                                  wspace=0.06)
+    figura = plt.figure(figsize=(_ANCHO, 2.45))
+    rejilla = figura.add_gridspec(1, 3, width_ratios=(1.0, 1.0, 1.85),
+                                  wspace=0.30)
     _par(figura.add_subplot(rejilla[0, 0]), sobre_linea=False)
     _par(figura.add_subplot(rejilla[0, 1]), sobre_linea=True)
     _tira(figura.add_subplot(rejilla[0, 2]))
