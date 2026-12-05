@@ -22,11 +22,36 @@ from reporte import (ajuste, animacion, derivacion, integracion,  # noqa: E402
 class TestModelo(unittest.TestCase):
     """El modelo del seguidor y el diagnóstico de rigidez."""
 
-    def test_el_seguidor_converge_a_la_linea(self):
-        sim = modelo.simular_seguidor(8.0)
-        self.assertLess(abs(float(sim["e"][-1])), 0.01,
-                        "el seguidor debe quedar sobre la línea")
-        self.assertLess(sim["ise"], 0.05)
+    def test_el_seguidor_engancha_y_sigue_la_pista(self):
+        """Arranca 20 cm afuera y a 45°: cruza la línea y se queda en ella."""
+        sim = modelo.simular_seguidor(30.0)
+        self.assertFalse(np.isnan(sim["t_enganche"]),
+                         "el robot debe encontrar la línea")
+        self.assertLess(sim["t_enganche"], 2.0)
+        # Una vez enganchada, no la vuelve a perder en toda la vuelta.
+        self.assertTrue(np.all(sim["linea"][sim["t"] > 2.0]))
+        self.assertLess(float(np.max(np.abs(sim["e"][sim["linea"]]))), 0.03)
+
+    def test_la_pista_es_un_estadio(self):
+        x, y = modelo.pista()
+        medio = modelo.ROBOT["largo_recto"] / 2.0
+        radio = modelo.ROBOT["radio_pista"]
+        # Los rectos están a +-radio y las curvas no salen de ahí.
+        self.assertAlmostEqual(float(np.max(y)), radio, delta=1e-3)
+        self.assertAlmostEqual(float(np.min(y)), -radio, delta=1e-3)
+        self.assertAlmostEqual(float(np.max(x)), medio + radio, delta=1e-3)
+        # El eje es cerrado y mide lo que debe: 2 rectos + 2 semicírculos.
+        largo = float(np.sum(np.hypot(np.diff(x), np.diff(y))))
+        self.assertAlmostEqual(largo, 2 * modelo.ROBOT["largo_recto"]
+                               + 2 * np.pi * radio, delta=0.01)
+
+    def test_el_error_de_linea_es_la_distancia_al_estadio(self):
+        # 20 cm por debajo del recto inferior.
+        self.assertAlmostEqual(modelo.error_de_linea(0.0, -0.45), 0.2, places=9)
+        # Sobre el recto, cero.
+        self.assertAlmostEqual(modelo.error_de_linea(0.3, 0.25), 0.0, places=9)
+        # En el extremo: 5 mm por fuera del semicírculo derecho.
+        self.assertAlmostEqual(modelo.error_de_linea(0.755, 0.0), 0.005, places=9)
 
     def test_el_control_corre_por_muestras_y_no_dentro_del_solver(self):
         """La orden debe quedarse constante entre dos muestras (ZOH)."""
@@ -41,8 +66,8 @@ class TestModelo(unittest.TestCase):
     def test_con_un_lazo_rapido_el_periodo_de_muestreo_importa(self):
         """Un controlador agresivo se degrada si el muestreo es demasiado lento."""
         rapido = {"Kp": 150.0, "Kd": 25.0, "Ld": 0.4}
-        fino = modelo.simular_seguidor(8.0, Ts=0.02, ganancias=rapido)
-        grueso = modelo.simular_seguidor(8.0, Ts=0.2, ganancias=rapido)
+        fino = modelo.simular_seguidor(30.0, Ts=0.02, ganancias=rapido)
+        grueso = modelo.simular_seguidor(30.0, Ts=0.2, ganancias=rapido)
         self.assertGreater(grueso["ise"], fino["ise"] * 5,
                            "con muestreo lento el error debe crecer")
 
@@ -70,11 +95,11 @@ class TestSensorDeLinea(unittest.TestCase):
         import numpy as np
         from reporte import sensores
 
-        # Robot por fuera (x > radio): el error real es positivo y el leído también.
-        lectura = sensores.leer(1.005, 0.0, np.pi / 2)
+        # Robot por fuera del recto inferior: error real y leído, positivos.
+        lectura = sensores.leer(0.0, -0.26, 0.0)
         self.assertGreater(lectura["e"], 0.0)
-        # Robot por dentro: ambos negativos.
-        lectura = sensores.leer(0.995, 0.0, np.pi / 2)
+        # Por dentro (hacia el centro de la pista): ambos negativos.
+        lectura = sensores.leer(0.0, -0.24, 0.0)
         self.assertLess(lectura["e"], 0.0)
 
     def test_el_error_esta_cuantizado_por_la_separacion_de_sensores(self):
@@ -142,6 +167,26 @@ class TestComponentes(unittest.TestCase):
             self.assertGreaterEqual(len(figura.axes), 2, nombre)
             plt.close(figura)
 
+    def test_el_dibujo_del_robot_coincide_con_el_modelo(self):
+        """Chasis, ruedas y tira se dibujan con las medidas del modelo."""
+        theta = 0.0
+        chasis = modelo.chasis_del_robot(0.0, 0.0, theta)
+        ancho = max(p[1] for p in chasis) - min(p[1] for p in chasis)
+        self.assertAlmostEqual(ancho, modelo.ROBOT["ancho_chasis"], places=9)
+        largo = max(p[0] for p in chasis) - min(p[0] for p in chasis)
+        self.assertAlmostEqual(
+            largo, modelo.ROBOT["chasis_frente"] - modelo.ROBOT["chasis_fondo"],
+            places=9)
+
+        ruedas = modelo.ruedas_del_robot(0.0, 0.0, theta)
+        centros = sorted(float(np.mean([p[1] for p in r])) for r in ruedas)
+        self.assertAlmostEqual(centros[0], -modelo.ROBOT["d"], places=9)
+        self.assertAlmostEqual(centros[1], modelo.ROBOT["d"], places=9)
+
+        tira = modelo.tira_del_robot(0.0, 0.0, theta)
+        self.assertAlmostEqual(float(np.mean([p[0] for p in tira])),
+                               modelo.ROBOT["sensor_front"], places=9)
+
     def test_la_leyenda_nombra_las_nueve_piezas(self):
         from reporte import componentes
 
@@ -181,13 +226,18 @@ class TestMetodos(unittest.TestCase):
     """Los métodos numéricos del reporte dan resultados coherentes."""
 
     def setUp(self):
-        self.sim = modelo.simular_seguidor(8.0)
+        self.sim = modelo.simular_seguidor(30.0)
         self.med = mediciones.generar()
 
     def test_las_cuatro_reglas_de_integracion_coinciden(self):
-        integrales = integracion.comparar_integrales(self.sim["t"], self.sim["e"] ** 2, 0.0, 5.0)
+        """Sobre la ventana de seguimiento, las cuatro reglas dan casi lo mismo."""
+        en_linea = self.sim["linea"]
+        t = self.sim["t"][en_linea]
+        error2 = (self.sim["e"][en_linea]) ** 2
+        integrales = integracion.comparar_integrales(t, error2, t[0], t[0] + 2.0)
         valores = list(integrales.values())
-        self.assertLess(max(valores) - min(valores), 1e-5,
+        referencia = max(abs(v) for v in valores)
+        self.assertLess(max(valores) - min(valores), 0.05 * referencia,
                         "las cuatro reglas deben dar casi la misma área")
 
     def test_la_interpolacion_recupera_la_senal(self):

@@ -34,9 +34,9 @@ la aplana y Savitzky-Golay conserva mejor los cambios de tendencia.
 		\toprule
 		Camino & Error RMS (rad/s) \\
 		\midrule
-		Sin filtro & 10.36 \\
-		Media móvil de 9 muestras & 1.62 \\
-		Savitzky-Golay (ventana 9, orden 2) & 2.71 \\
+		Sin filtro & 15.03 \\
+		Media móvil de 9 muestras & 3.67 \\
+		Savitzky-Golay (ventana 9, orden 2) & 5.10 \\
 		\bottomrule
 	\end{tabular}
 \end{table}
@@ -48,7 +48,7 @@ la aplana y Savitzky-Golay conserva mejor los cambios de tendencia.
 	\label{fig:derivada}
 \end{figure}
 
-Filtrar reduce el error en más de seis veces. La media móvil gana porque el
+Filtrar reduce el error en más de cuatro veces. La media móvil gana porque el
 movimiento es suave; con cambios bruscos, Savitzky-Golay sería preferible.
 
 \subsection{Interpolación asíncrona}
@@ -56,8 +56,8 @@ movimiento es suave; con cambios bruscos, Savitzky-Golay sería preferible.
 El encoder y el sensor de línea no comparten reloj. La
 Figura~\ref{fig:interpolacion} interpola la lectura del sensor en instantes
 arbitrarios con tres métodos. El error RMS de los tres es del orden de
-$3$--$4\ \mathrm{mm}$, es decir, del tamaño del ruido: la elección no la decide
-la exactitud sino la forma de la curva. El spline evita los quiebres del lineal
+$2.5$--$2.9\ \mathrm{mm}$, es decir, del tamaño del ruido: la elección no la
+decide la exactitud sino la forma de la curva. El spline evita los quiebres del lineal
 y el Lagrange global se descarta porque con cientos de muestras oscila y se
 desborda (por eso se implementó una versión local, con cinco puntos).
 
@@ -73,7 +73,7 @@ desborda (por eso se implementó una versión local, con cinco puntos).
 
 El desempeño del controlador se mide con el ISE, la integral del error al
 cuadrado. La Tabla~\ref{tab:integral} compara las cuatro reglas sobre la misma
-ventana: las diferencias son del orden de $10^{-5}$, porque la señal es suave y
+ventana: las diferencias son del orden de $10^{-7}$, porque la señal es suave y
 el paso es fino. La conclusión es que en este caso cualquiera sirve, y que la
 regla se elige por la malla (trapecio para paso irregular) y no por precisión.
 
@@ -86,10 +86,10 @@ regla se elige por la malla (trapecio para paso irregular) y no por precisión.
 		\toprule
 		Regla & ISE en $[0,\,5]$ s \\
 		\midrule
-		Izquierda & 0.006878 \\
-		Derecha & 0.006872 \\
-		Trapecio & 0.006875 \\
-		Simpson & 0.006875 \\
+		Izquierda & $8.811\times10^{-5}$ \\
+		Derecha & $8.630\times10^{-5}$ \\
+		Trapecio & $8.723\times10^{-5}$ \\
+		Simpson & $8.674\times10^{-5}$ \\
 		\bottomrule
 	\end{tabular}
 \end{table}
@@ -180,48 +180,58 @@ rápido hay que muestrear? La Tabla~\ref{tab:periodos} la responde midiendo.
 \begin{table}[h!]
 	\centering
 	\caption{ISE del lazo con distintos periodos de muestreo, con las ganancias
-		del modelo y con ganancias agresivas.}
+		del modelo y con ganancias $2.5$ veces mayores.}
 	\label{tab:periodos}
 	\begin{tabular}{lccc}
 		\toprule
 		$T_s$ (ms) & ISE (modelo) & ISE (agresivo) & error máx. (m) \\
 		\midrule
-		5 & $2.16\times10^{-5}$ & $8.99\times10^{-6}$ & 0.0050 \\
-		20 & $2.16\times10^{-5}$ & $7.35\times10^{-6}$ & 0.0050 \\
-		50 & $2.13\times10^{-5}$ & $8.14\times10^{-6}$ & 0.0050 \\
-		100 & $2.00\times10^{-5}$ & $1.28\times10^{-5}$ & 0.0050 \\
-		200 & $2.38\times10^{-5}$ & $6.97\times10^{-5}$ & 0.0090 \\
+		5   & $5.58\times10^{-4}$ & $1.54\times10^{-4}$ & 0.029 \\
+		10  & $2.64\times10^{-4}$ & $1.00\times10^{-4}$ & 0.028 \\
+		20  & $1.48\times10^{-4}$ & $6.75\times10^{-5}$ & 0.026 \\
+		50  & $9.49\times10^{-4}$ & $1.01\times10^{-3}$ & 0.045 \\
+		100 & $5.16\times10^{-4}$ & $7.15\times10^{-5}$ & 0.033 \\
+		200 & $1.02\times10^{-1}$ & $1.13\times10^{-1}$ & 0.215 \\
 		\bottomrule
 	\end{tabular}
 \end{table}
 
 \begin{figure}[h!]
 	\centering
-	\includegraphics[width=0.62\textwidth]{trayectoria.pdf}
-	\caption{Trayectoria del robot sobre la línea circular.}
+	\includegraphics[width=0.78\textwidth]{trayectoria.pdf}
+		\caption{Trayectoria del robot sobre la pista en forma de estadio. La parte
+		punteada es el tramo de búsqueda: arranca $20\ \mathrm{cm}$ afuera y a
+		$45^\circ$, va derecho mientras no ve la línea y se engancha al cruzarla.
+		El robot está dibujado a escala: chasis rectangular de $120$ por
+		$60\ \mathrm{mm}$, tira de sensores al frente y las dos ruedas en rojo.}
 	\label{fig:trayectoria}
 \end{figure}
 
-\textbf{Lectura.} Con las ganancias que salen del modelo el lazo es lento y el
-periodo apenas importa: de $5$ a $200\ \mathrm{ms}$ el ISE se mantiene en el
-mismo orden. Con un controlador agresivo el error es más chico, pero a partir de
-$200\ \mathrm{ms}$ el muestreo deja de sostener la corrección: el ISE sube casi
-un orden y el error máximo crece. La regla de ingeniería es que el muestreo sea
-al menos diez veces más rápido que la dinámica del lazo cerrado.
+\textbf{Lectura.} El periodo óptimo cae en $20\ \mathrm{ms}$: en los dos
+extremos se pierde. Por abajo, el lazo reacciona a cada salto de cuantización de
+$4\ \mathrm{mm}$ del sensor y el robot corrige de más; por arriba, el retenedor
+deja pasar la curva sin corregirla. A $200\ \mathrm{ms}$ el robot \emph{se sale
+de la pista}: el error máximo pasa de $2.6$ a $21.5\ \mathrm{cm}$ y ya no
+regresa. La regla de ingeniería es que el muestreo sea al menos diez veces más
+rápido que la dinámica del lazo cerrado; aquí, con curvas de
+$0.25\ \mathrm{m}$ recorridas a $0.3\ \mathrm{m/s}$, eso son unos
+$20\ \mathrm{ms}$.
 
 \subsection{Animación de la trayectoria}
 
 La Figura~\ref{fig:trayectoria} es un cuadro de la animación que acompaña a este
 reporte (\texttt{img/trayectoria.gif}). Se generó con el mismo arreglo de
 posiciones que produjo la simulación, con la escala igual en los dos ejes para
-que la circunferencia no se vea ovalada.
+que la pista no se vea deformada y con el robot dibujado a su tamaño real: el
+chasis rectangular, la tira de sensores al frente y las dos ruedas en rojo.
 
 \subsection{Comparación estadística: ¿el filtro sirve de verdad?}
 
 Una gráfica con dos curvas no demuestra nada. Se corrió el lazo veinte veces con
 ruidos distintos, usando el mismo ruido en las dos configuraciones (comparación
-pareada) y un controlador más agresivo para que el ruido se note. La
-Tabla~\ref{tab:montecarlo} y la Figura~\ref{fig:montecarlo} resumen el resultado.
+pareada). Las corridas arrancan ya sobre la pista: aquí se compara el
+seguimiento, no la búsqueda. La Tabla~\ref{tab:montecarlo} y la
+Figura~\ref{fig:montecarlo} resumen el resultado.
 
 \begin{table}[h!]
 	\centering
@@ -231,13 +241,14 @@ Tabla~\ref{tab:montecarlo} y la Figura~\ref{fig:montecarlo} resumen el resultado
 		\toprule
 		Configuración & Media & Desv. est. & IC 95\,\% \\
 		\midrule
-		Sin filtro & 0.00236 & 0.00018 & [0.00228, 0.00244] \\
-		Con filtro & 0.00220 & 0.00017 & [0.00213, 0.00227] \\
+		Sin filtro & $3.34\times10^{-5}$ & $2.70\times10^{-5}$ & $[2.15,\,4.52]\times10^{-5}$ \\
+		Con filtro & $1.46\times10^{-6}$ & $1.89\times10^{-7}$ & $[1.38,\,1.55]\times10^{-6}$ \\
 		\bottomrule
 	\end{tabular}
 
 	\smallskip
-	\footnotesize Prueba $t$ pareada: $p < 10^{-6}$, mejora media de $6.7\ \%$.
+	\footnotesize Prueba $t$ pareada: $p = 4.4\times10^{-5}$, mejora media de
+	$95.6\ \%$.
 \end{table}
 
 \begin{figure}[h!]
@@ -247,7 +258,7 @@ Tabla~\ref{tab:montecarlo} y la Figura~\ref{fig:montecarlo} resumen el resultado
 	\label{fig:montecarlo}
 \end{figure}
 
-\textbf{Lectura.} La mejora media es de $6.7\ \%$ y la prueba $t$ pareada da
-$p < 10^{-6}$: la diferencia no es casualidad. Con las ganancias originales del
-modelo la mejora es de solo $1.7\ \%$, lo que también es un resultado: el filtro
-importa cuando el lazo es rápido.
+\textbf{Lectura.} La mejora media es de $95.6\ \%$ y la prueba $t$ pareada da
+$p = 4.4\times10^{-5}$: la diferencia no es casualidad. El filtro baja también la
+dispersión (de $2.7\times10^{-5}$ a $1.9\times10^{-7}$), que es lo que importa en
+un lazo real: no basta con acertar en promedio, hay que acertar siempre.

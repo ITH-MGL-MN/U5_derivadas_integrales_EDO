@@ -13,7 +13,7 @@ import numpy as np
 
 
 def animar_plotly(sim: dict, cada: int = 20):
-    """Figura de Plotly animada: el robot siguiendo la línea.
+    """Figura de Plotly animada: el robot siguiendo la pista.
 
     Args:
         sim: lo que devuelve `modelo.simular_seguidor`.
@@ -24,25 +24,53 @@ def animar_plotly(sim: dict, cada: int = 20):
     """
     import plotly.graph_objects as go
 
+    from . import modelo
+
+    pista_x, pista_y = modelo.pista()
     indices = list(range(0, sim["t"].size, cada))
-    x, y = sim["x"], sim["y"]
+    x, y, theta = sim["x"], sim["y"], sim["theta"]
+
+    def silueta(k):
+        """Chasis, tira de sensores y los dos rectángulos de las ruedas."""
+        trazos = []
+        for forma, relleno, borde in (
+                (modelo.chasis_del_robot(x[k], y[k], theta[k]), "#e8eef7", "#1f4e79"),
+                (modelo.tira_del_robot(x[k], y[k], theta[k]), "#2b2b2b", "black")):
+            trazos.append(go.Scatter(
+                x=[p[0] for p in forma] + [forma[0][0]],
+                y=[p[1] for p in forma] + [forma[0][1]],
+                mode="lines", fill="toself", line=dict(color=borde, width=1),
+                fillcolor=relleno, hoverinfo="skip", showlegend=False))
+        for rueda in modelo.ruedas_del_robot(x[k], y[k], theta[k]):
+            trazos.append(go.Scatter(
+                x=[p[0] for p in rueda] + [rueda[0][0]],
+                y=[p[1] for p in rueda] + [rueda[0][1]],
+                mode="lines", fill="toself", line=dict(color="#c0392b", width=1),
+                fillcolor="#c0392b", hoverinfo="skip", showlegend=False))
+        return trazos
+
     figura = go.Figure(
-        data=[go.Scatter(x=np.cos(np.linspace(0, 2 * np.pi, 400)),
-                         y=np.sin(np.linspace(0, 2 * np.pi, 400)),
-                         mode="lines", name="línea", line=dict(color="#bbbbbb")),
-              go.Scatter(x=[x[0]], y=[y[0]], mode="markers", name="robot",
-                         marker=dict(size=14, color="#d62728"))],
+        data=[go.Scatter(x=pista_x, y=pista_y, mode="lines", name="pista",
+                         line=dict(color="#bbbbbb", width=2))]
+             + silueta(0)
+             + [go.Scatter(x=[x[0]], y=[y[0]], mode="markers", name="inicio",
+                           marker=dict(size=9, color="#1f77b4"),
+                           showlegend=True)],
         layout=go.Layout(template="plotly_white",
-                         xaxis=dict(range=[-1.2, 1.2], title="x (m)"),
-                         yaxis=dict(range=[-1.2, 1.2], scaleanchor="x", title="y (m)"),
+                         xaxis=dict(range=[-0.95, 0.95], title="x (m)"),
+                         yaxis=dict(range=[-0.75, 0.75], scaleanchor="x",
+                                    title="y (m)"),
                          updatemenus=[dict(type="buttons", buttons=[
                              dict(label="▶", method="animate", args=[None])])]))
-    figura.frames = [go.Frame(data=[go.Scatter(x=[x[k]], y=[y[k]])]) for k in indices]
+    figura.frames = [go.Frame(data=silueta(k), name=str(k)) for k in indices]
     return figura
 
 
 def guardar_gif(sim: dict, ruta, cada: int = 20, duracion_ms: int = 40) -> str:
     """Guarda la animación como GIF con matplotlib y Pillow.
+
+    El robot se dibuja a escala: un círculo del tamaño del chasis y dos
+    rectángulos rojos donde van las llantas.
 
     Args:
         sim: lo que devuelve `modelo.simular_seguidor`.
@@ -57,25 +85,44 @@ def guardar_gif(sim: dict, ruta, cada: int = 20, duracion_ms: int = 40) -> str:
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.patches import Circle, Polygon
     from PIL import Image
     from io import BytesIO
 
+    from . import modelo
+
     destino = Path(ruta)
     destino.parent.mkdir(parents=True, exist_ok=True)
+    pista_x, pista_y = modelo.pista()
     indices = list(range(0, sim["t"].size, cada))
     cuadros = []
     for k in indices:
-        figura, eje = plt.subplots(figsize=(5, 5))
-        angulo = np.linspace(0, 2 * np.pi, 400)
-        eje.plot(np.cos(angulo), np.sin(angulo), color="#cccccc")
-        eje.plot(sim["x"][:k + 1], sim["y"][:k + 1], color="#d62728", lw=2)
-        eje.plot(sim["x"][k], sim["y"][k], "o", color="#d62728", ms=8)
-        eje.set_xlim(-1.25, 1.25)
-        eje.set_ylim(-1.25, 1.25)
+        figura, eje = plt.subplots(figsize=(6.0, 4.2))
+        eje.plot(pista_x, pista_y, color="#cccccc", lw=2)
+        eje.plot(sim["x"][:k + 1], sim["y"][:k + 1], color="#d62728", lw=1.6)
+        eje.add_patch(Polygon(modelo.chasis_del_robot(sim["x"][k], sim["y"][k],
+                                                      sim["theta"][k]),
+                              closed=True, facecolor="#e8eef7",
+                              edgecolor="#1f4e79", lw=0.9, zorder=3))
+        for rueda in modelo.ruedas_del_robot(sim["x"][k], sim["y"][k],
+                                             sim["theta"][k]):
+            eje.add_patch(Polygon(rueda, closed=True, facecolor="#c0392b",
+                                  edgecolor="#7b241c", lw=0.8, zorder=4))
+        eje.add_patch(Polygon(modelo.tira_del_robot(sim["x"][k], sim["y"][k],
+                                                    sim["theta"][k]),
+                              closed=True, facecolor="#2b2b2b",
+                              edgecolor="black", lw=0.6, zorder=5))
+        eje.plot([sim["x"][0]], [sim["y"][0]], "o", color="#1f77b4", ms=6,
+                 zorder=6)
+        eje.set_xlim(-0.85, 0.85)
+        eje.set_ylim(-0.62, 0.44)
         eje.set_aspect("equal")
-        eje.set_title(f"t = {sim['t'][k]:.2f} s")
+        eje.set_xlabel("x (m)", fontsize=8)
+        eje.set_ylabel("y (m)", fontsize=8)
+        eje.tick_params(labelsize=7)
+        eje.set_title(f"t = {sim['t'][k]:.2f} s", fontsize=9)
         buffer = BytesIO()
-        figura.savefig(buffer, format="png")
+        figura.savefig(buffer, format="png", dpi=110, bbox_inches="tight")
         plt.close(figura)
         buffer.seek(0)
         cuadros.append(Image.open(buffer).convert("RGB"))

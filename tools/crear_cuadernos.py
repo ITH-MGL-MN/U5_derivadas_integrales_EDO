@@ -2956,11 +2956,12 @@ SECCION_1_05B = """
 
 ### 1.1 Contexto de ingeniería
 
-Un robot móvil de tracción diferencial debe seguir una línea circular de un metro
-de radio mientras transporta una carga. Cada rueda la mueve un motor de corriente
-directa con su propio encoder, y un sensor de línea mide qué tan lejos va del
-trazado. Los encoders no entregan una señal limpia ni periódica, y el
-controlador corre en un microcontrolador que solo ve el mundo cada 20 ms.
+Un robot móvil de tracción diferencial debe seguir una pista en forma de
+estadio: un rectángulo de 1 m por 0.5 m cerrado con dos semicírculos, mientras
+transporta una carga. Cada rueda la mueve un motor de corriente directa con su
+propio encoder, y un sensor de línea mide qué tan lejos va del trazado. Los
+encoders no entregan una señal limpia ni periódica, y el controlador corre en un
+microcontrolador que solo ve el mundo cada 20 ms.
 
 El objetivo del reporte no es el robot: es **decidir qué métodos numéricos hacen
 falta y justificar por qué**. El robot es el escenario que obliga a usarlos
@@ -3029,10 +3030,17 @@ El robot, con tracción diferencial, se mueve según
 
 $$\\frac{\\mathrm{d}x}{\\mathrm{d}t} = v\\cos\\theta, \\qquad \\frac{\\mathrm{d}y}{\\mathrm{d}t} = v\\sin\\theta, \\qquad \\frac{\\mathrm{d}\\theta}{\\mathrm{d}t} = u$$
 
-donde $u$ es la corrección de rumbo que calcula el controlador. El error lateral
-contra una línea circular de radio $R_\\ell$ es
+donde $u$ es la corrección de rumbo que calcula el controlador. La pista es un
+estadio de largo recto $L$ y radio $R_p$ en los extremos, así que el error
+lateral vale por partes: la distancia al recto menos $R_p$ cuando va por el tramo
+recto, y la distancia al centro del semicírculo menos $R_p$ cuando va por las
+curvas,
 
-$$e = \\sqrt{x^2 + y^2} - R_\\ell$$
+$$e(x,y) = \\begin{cases} |y| - R_p, & |x| \\le L/2 \\\\ \\sqrt{(|x| - L/2)^2 + y^2} - R_p, & |x| > L/2 \\end{cases}$$
+
+Con un círculo la curvatura sería constante y el robot solo tendría que girar
+siempre igual; con un estadio pasa de no girar en los rectos a girar a razón
+$v_0/R_p = 1.2$ rad/s en las curvas, y ahí está lo difícil.
 
 **Los parámetros.** La tabla de abajo los lista y agrega el diagnóstico: es el
 paso que casi nadie hace y que decide el resto del reporte.
@@ -3079,7 +3087,7 @@ devuelve 1 o 0, y cómo ocho bits se convierten en un error lateral.
 6. **Placa controladora** — microcontrolador y puente H; corre el lazo.
 7. **Batería** — alimenta los motores y la electrónica ($V = 6$ V).
 8. **Rueda loca** — tercer punto de apoyo; no tracciona ni mide.
-9. **Línea negra** — el trazado de 1 m de radio que hay que seguir.
+9. **Línea negra** — la pista de 1 m por 0.5 m con extremos semicirculares.
 
 Los esquemas son **dibujos propios** (por eso las cotas son exactamente las del
 modelo y no hay que pedir permiso para publicarlos). Hay dos versiones del mismo
@@ -3161,8 +3169,8 @@ y la celda siguiente lo recorre función por función:
 
 1. **`posiciones(x, y, theta)`** — coloca cada sensor en el mundo. La tira va
    perpendicular al rumbo, a 2 cm del centro, con 4 mm entre sensor y sensor.
-2. **`leer_bits(...)`** — cada sensor vale 1 si la línea (la circunferencia de
-   1 m de radio) pasa debajo de él, 0 si no.
+2. **`leer_bits(...)`** — cada sensor vale 1 si la línea (el estadio de 1 m por
+   0.5 m) pasa debajo de él, 0 si no.
 3. **`byte(bits)`** — los 8 bits forman un número de 0 a 255.
 4. **`error_desde_bits(bits)`** — el error es el **centroide** de los sensores
    encendidos, pasado a metros. Si ninguno está encendido, la línea se perdió.
@@ -3176,8 +3184,9 @@ CODIGO_SENSOR_05B = '''
 #@title 🔬 2.1.1 · El sensor, función por función
 from reporte import modelo, sensores
 
-robot = modelo.ROBOT
-x, y, theta = robot["x0"], robot["y0"], robot["theta0"]
+# Posición de prueba: sobre el tramo recto inferior, 4 mm por dentro de la línea.
+# (El robot arranca 20 cm afuera; ahí no ve nada y el byte vale cero.)
+x, y, theta = 0.0, -0.246, 0.0
 
 # 1) Dónde está cada sensor en el mundo.
 sx, sy = sensores.posiciones(x, y, theta)
@@ -3197,8 +3206,17 @@ print(f"Byte: {sensores.byte(bits)} (en binario: {sensores.byte(bits):08b})")
 e_leido = sensores.error_desde_bits(bits)
 e_real = float(modelo.error_de_linea(x, y))
 print()
-print(f"Error que ve el robot (cuantizado): {e_leido:+.4f} m")
+if e_leido is None:
+    print("Ningún sensor ve la línea: el robot la perdió y no tiene error que usar.")
+else:
+    print(f"Error que ve el robot (cuantizado): {e_leido:+.4f} m")
 print(f"Error real (la verdad):            {e_real:+.4f} m")
+
+# Y una prueba de la pérdida: 20 cm afuera, como en el arranque.
+lejos = sensores.leer(modelo.ROBOT["x0"], modelo.ROBOT["y0"],
+                      modelo.ROBOT["theta0"])
+print(f"A 20 cm de la línea: bits {lejos['bits'].tolist()}, byte {lejos['byte']}, "
+      f"error {lejos['e']}")
 '''
 
 CADENA_05B = """
@@ -3331,7 +3349,7 @@ import plotly.graph_objects as go
 from reporte import mediciones, modelo
 
 med = mediciones.generar()
-sim = modelo.simular_seguidor(8.0)
+sim = modelo.simular_seguidor(30.0)
 
 print(f"Muestras del encoder: {med['t'].size} en {med['t'][-1]:.2f} s")
 print(f"Paso entre muestras: {np.mean(np.diff(med['t'])) * 1000:.2f} ms de media, "
@@ -3474,16 +3492,20 @@ CODIGO_4_7 = '''
 from reporte import graficas, modelo, tablas
 
 print("Con las ganancias que salen del modelo:")
-barrido = modelo.comparar_periodos_de_control()
+barrido = modelo.comparar_periodos_de_control(t_final=10.0)
 print(tablas.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
-                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.6f}", f"{fila['e_max']:.4f}"]
+                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.3e}", f"{fila['e_max']:.4f}"]
                     for Ts, fila in barrido.items()]))
+
+ganancias = modelo.ganancias_del_modelo()
 print()
-print("Con un controlador más agresivo, el periodo sí se nota (mira 200 ms):")
-rapido = {"Kp": 150.0, "Kd": 25.0, "Ld": 0.4}
-barrido_rapido = modelo.comparar_periodos_de_control(ganancias=rapido)
+print("Con ganancias 2.5 veces mayores el lazo va más fino, pero se rompe antes:")
+rapido = {"Kp": 2.5 * ganancias["Kp"], "Kd": 2.5 * ganancias["Kd"],
+          "Ld": ganancias["Ld"]}
+barrido_rapido = modelo.comparar_periodos_de_control(t_final=10.0,
+                                                     ganancias=rapido)
 print(tablas.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
-                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.2e}", f"{fila['e_max']:.4f}"]
+                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.3e}", f"{fila['e_max']:.4f}"]
                     for Ts, fila in barrido_rapido.items()]))
 graficas.figura_trayectoria(sim).show()
 PERIODOS = {"normal": barrido, "rapido": barrido_rapido}
@@ -3497,24 +3519,32 @@ exposición como figura interactiva. Las dos salen de la misma simulación.
 
 **Cómo pedirle una animación a una IA** (útil y honesto decirlo en el reporte):
 
-> "Tengo un robot que sigue una circunferencia de radio 1 m. Tienes `t`, `x`, `y`
-> y `theta` en arreglos de numpy, muestreados cada 1 ms durante 8 s. Genera una
-> animación en la que se vean la circunferencia, la trayectoria recorrida hasta
-> el instante actual y un marcador del robot. Que sea un GIF de ~200 cuadros,
-> con la misma escala en los dos ejes."
+> "Tengo un robot que sigue una pista en forma de estadio (rectángulo de 1 m por
+> 0.5 m con dos semicírculos). Tienes `t`, `x`, `y` y `theta` en arreglos de
+> numpy, muestreados cada 1 ms durante 12 s. Genera una animación en la que se
+> vean la pista, la trayectoria recorrida hasta el instante actual y el robot
+> dibujado a escala: chasis rectangular de 120 mm por 60 mm, una tira de 36 mm
+> al frente y dos rectángulos rojos de 52 mm por 8 mm a cada lado,
+> perpendiculares al rumbo. Que sea un GIF de ~100 cuadros, con la misma escala
+> en los dos ejes."
 
 Lo que hay que revisar de lo que devuelva: la escala igual en $x$ y en $y$, que
-el marcador esté en el cuadro correcto y que el archivo no pese más de unos MB.
+el robot esté en el cuadro correcto y con el rumbo correcto, y que el archivo no
+pese más de unos MB.
 """
 
 CODIGO_4_8 = '''
 #@title 🎬 4.8 · Animación (interactiva y GIF)
-from reporte import animacion
+from reporte import animacion, modelo
 
-animacion.animar_plotly(sim, cada=40).show()
+# Doce segundos bastan para ver el enganche y una curva completa.
+sim_anim = modelo.simular_seguidor(12.0)
+
+animacion.animar_plotly(sim_anim, cada=40).show()
 
 # El GIF se guarda para el PDF y para subirlo junto con el reporte.
-ruta_gif = animacion.guardar_gif(sim, "datos/seguidor_linea/trayectoria.gif", cada=40)
+ruta_gif = animacion.guardar_gif(sim_anim, "datos/seguidor_linea/trayectoria.gif",
+                                 cada=120)
 print(f"GIF guardado en {ruta_gif}")
 print("En Colab: descárgalo con Archivos → datos/seguidor_linea/trayectoria.gif")
 ANIMACION = ruta_gif
@@ -3535,8 +3565,8 @@ import numpy as np
 from scipy.stats import ttest_rel
 from reporte import graficas, montecarlo, tablas
 
-rapido = {"Kp": 80.0, "Kd": 16.0, "Ld": 0.4}
-resultado = montecarlo.comparar_filtros(n=20, p_flip=0.05, ganancias=rapido)
+# Sin ganancias explícitas se usan las que salen del modelo.
+resultado = montecarlo.comparar_filtros(n=20, p_flip=0.05)
 
 print(tablas.tabla_comparacion_montecarlo(
     {"sin filtro": resultado["sin_filtro"], "con filtro": resultado["filtrado"]}))

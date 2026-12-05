@@ -2,10 +2,11 @@
 
 \subsection{Contexto de ingeniería}
 
-Un robot móvil de tracción diferencial debe seguir una línea circular de un metro
-de radio mientras transporta una carga. Cada rueda la mueve un motor de corriente
-directa con su propio encoder, y un sensor de línea mide qué tan lejos va del
-trazado. Los encoders no entregan una señal limpia ni periódica, y el
+Un robot móvil de tracción diferencial debe seguir una pista en forma de
+estadio: un rectángulo de $1\ \mathrm{m}$ por $0.5\ \mathrm{m}$ cerrado con dos
+semicírculos, mientras transporta una carga. Cada rueda la mueve un motor de
+corriente directa con su propio encoder, y un sensor de línea mide qué tan lejos
+va del trazado. Los encoders no entregan una señal limpia ni periódica, y el
 controlador corre en un microcontrolador que solo observa el sistema cada
 $T_s = 20\ \mathrm{ms}$.
 

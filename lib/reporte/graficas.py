@@ -86,17 +86,45 @@ def figura_interpolacion(t_muestras, y_muestras, t_consulta, valores: dict) -> g
 
 
 def figura_trayectoria(sim: dict) -> go.Figure:
-    """La línea, la trayectoria del robot y el error lateral."""
-    figura = _lienzo(["1) Trayectoria del robot y la línea",
+    """La pista, la trayectoria del robot y el error lateral."""
+    from . import modelo
+
+    figura = _lienzo(["1) Trayectoria del robot sobre la pista",
                       "2) Error lateral contra el tiempo",
                       "3) Velocidad de las dos ruedas"], alto=900)
-    angulo = np.linspace(0, 2 * np.pi, 400)
-    figura.add_trace(go.Scatter(x=np.cos(angulo), y=np.sin(angulo), mode="lines",
-                                name="línea a seguir", line=dict(color="#bbbbbb", width=2)),
+    pista_x, pista_y = modelo.pista()
+    figura.add_trace(go.Scatter(x=pista_x, y=pista_y, mode="lines",
+                                name="pista a seguir",
+                                line=dict(color="#bbbbbb", width=2)),
                      row=1, col=1)
     figura.add_trace(go.Scatter(x=sim["x"], y=sim["y"], mode="lines",
-                                name="robot", line=dict(color=_COLORES["b"], width=2)),
+                                name="trayectoria",
+                                line=dict(color=_COLORES["b"], width=2)),
                      row=1, col=1)
+    fin = sim["x"].size - 1
+    figura.add_trace(go.Scatter(x=[sim["x"][0]], y=[sim["y"][0]], mode="markers",
+                                name="inicio",
+                                marker=dict(size=9, color="#1f77b4")),
+                     row=1, col=1)
+    for forma, relleno, borde, nombre in (
+            (modelo.chasis_del_robot(sim["x"][fin], sim["y"][fin], sim["theta"][fin]),
+             "#e8eef7", "#1f4e79", "chasis"),
+            (modelo.tira_del_robot(sim["x"][fin], sim["y"][fin], sim["theta"][fin]),
+             "#2b2b2b", "black", None)):
+        figura.add_trace(go.Scatter(
+            x=[p[0] for p in forma] + [forma[0][0]],
+            y=[p[1] for p in forma] + [forma[0][1]],
+            mode="lines", fill="toself", name=nombre,
+            line=dict(color=borde, width=1), fillcolor=relleno,
+            showlegend=nombre is not None), row=1, col=1)
+    for rueda in modelo.ruedas_del_robot(sim["x"][fin], sim["y"][fin],
+                                         sim["theta"][fin]):
+        figura.add_trace(go.Scatter(
+            x=[p[0] for p in rueda] + [rueda[0][0]],
+            y=[p[1] for p in rueda] + [rueda[0][1]],
+            mode="lines", fill="toself", name="robot al final",
+            line=dict(color="#c0392b", width=1), fillcolor="#c0392b",
+            showlegend=False), row=1, col=1)
     figura.add_trace(go.Scatter(x=sim["t"], y=sim["e"], mode="lines", name="error lateral",
                                 line=dict(color=_COLORES["a"])), row=2, col=1)
     figura.add_trace(go.Scatter(x=sim["t"], y=sim["wL"], mode="lines", name="rueda izquierda",
