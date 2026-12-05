@@ -36,3 +36,70 @@ Queda como trabajo futuro comparar el controlador de búsqueda pura con un
 regulador lineal cuadrático, que también se alimenta del modelo y que en teoría
 da mejores garantías de estabilidad, y validar todo el estudio con mediciones
 reales en lugar de simuladas.
+
+\subsection{Lo que aprendió cada integrante}
+
+Esta parte es individual y va en primera persona: el resto del reporte es
+impersonal porque así se escribe un reporte técnico, pero lo que a cada quien le
+quedó (y lo que no) no se puede escribir en plural. Cada bloque tiene tres
+cosas: qué entendí, qué me costó y qué me faltó. No se califica la redacción:
+se califica que sea honesto y concreto.
+
+\subsubsection*{Apellido, Nombre · integrante 1}
+
+Lo que de verdad entendí en este proyecto fue por qué no se puede derivar una
+señal ruidosa y ya. En clase la fórmula de la diferencia centrada se ve limpia;
+aquí, al meterle el ruido del encoder, la derivada salía con picos de
+$60\ \mathrm{rad/s}$ cuando la rueda giraba a $10$. Ver la media móvil bajar el
+error de $15$ a $3.7$ me hizo entender que filtrar no es un adorno: es parte del
+método. Lo que me costó fue la prueba estadística del final; todavía no sé bien
+por qué se usa una prueba $t$ pareada y no comparar los promedios y ya.
+
+\subsubsection*{Apellido, Nombre · integrante 2}
+
+Yo pensaba que resolver la ecuación diferencial y simular el motor eran lo
+mismo, y no. Entendí que el motor tiene dos ritmos: uno eléctrico que se acomoda
+en menos de un milisegundo y uno mecánico que tarda dos décimas, y que por eso
+RK45 da pasos diminutos aunque la curva se vea suave. La parte que me faltó fue
+el control: el retenedor de orden cero lo entiendo en el dibujo, pero no sabría
+diseñar las ganancias sin el modelo.
+
+\subsubsection*{Apellido, Nombre · integrante 3}
+
+Me tocó la parte de las figuras y aquí aprendí algo que no era de la materia: una
+gráfica no se explica sola. Mi primera versión tenía la trayectoria sin la pista
+debajo y no se entendía nada; la segunda mostró que el robot se salía en la
+curva. También entendí, a golpes, que una figura exportada como imagen se ve
+borrosa al imprimir y que en PDF no. Lo que me faltó: la interpolación. Sé que el
+spline evita los quiebres, pero no sabría deducir el sistema tridiagonal que hay
+detrás.
+
+\subsubsection*{Apellido, Nombre · integrante 4}
+
+Lo que me quedó claro es que el sensor no entrega un número continuo. Ocho
+fototransistores dan un byte, y del byte sale un centroide cuantizado a
+$4\ \mathrm{mm}$: el robot no puede saber que va $2\ \mathrm{mm}$ fuera de la
+línea. Eso me explicó de golpe por qué el lazo oscila aunque el modelo sea
+perfecto. Lo que todavía no me cierra es el diagnóstico de rigidez: repito la
+cuenta de las constantes de tiempo, pero no sabría decir mirando otras
+ecuaciones si un sistema va a ser rígido antes de intentar resolverlo.
+
+\subsubsection*{Apellido, Nombre · integrante 5}
+
+Aprendí que el periodo de muestreo es una decisión de diseño y no un dato que se
+hereda. El barrido lo dejó clarísimo: a $20\ \mathrm{ms}$ el robot sigue la
+pista, y a $200\ \mathrm{ms}$ se sale sin avisar. También aprendí a leer el ISE
+con cuidado: un número chico no significa nada si la corrida se salió y el
+promedio se calculó solo sobre el tramo bueno. Me faltó tiempo para probar con
+ruido real de un sensor físico.
+
+\subsubsection*{Apellido, Nombre · integrante 6}
+
+Lo que más me sirvió fue tener que escribir el modelo antes de programar. Al
+despejar la aceleración para pasarla a espacio de estados entendí de dónde sale
+cada término, cosa que copiando la fórmula del apunte no pasa. Y aprendí a ser
+honesto con lo que no hicimos: casi todo salió de correr el código, pero la
+animación y los esquemas no los habríamos podido hacer sin ayuda de una IA, y
+eso está declarado en la sección~\ref{sec:ia}. Lo que me faltó fue organizar el
+tiempo: la última semana la pasamos corrigiendo números en el texto porque los
+cambiamos en el código.
