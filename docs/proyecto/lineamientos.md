@@ -61,9 +61,9 @@ Para evitar entregas tipo "caja negra" y evaluar el criterio técnico del equipo
 
 El reporte debe seguir esta estructura modular (alineada con las plantillas de LaTeX y Word del curso):
 
-### 0. Portada y Tabla de Contribución
+### 0. Portada y Reparto de Roles
 * Datos institucionales (TecNM / ITH, materia, docente, fecha, número de equipo y título del caso).
-* **Tabla de Roles y Contribución:** Nombre de cada integrante, unidad/método que programó, sección que redactó y parte que expondrá.
+* **Retícula de integrantes:** foto, nombre y, debajo, el **rol principal** de cada quien (qué programó, qué sección redactó, qué expondrá). Sustituyan la foto y el correo del ejemplo.
 
 ### 1. Introducción y Planteamiento del Caso
 * **Contexto de ingeniería:** Descripción del sistema físico o proyecto previo que se está modelando y sus condiciones operativas.
@@ -86,10 +86,16 @@ El reporte debe seguir esta estructura modular (alineada con las plantillas de L
 * **4.3. Comparación entre métodos (Obligatorio para equipos numerosos):** Contraste cuantitativo entre al menos dos métodos para una misma etapa (tasa de éxito, iteraciones, error relativo o tiempo de ejecución) y diagnóstico de por qué un método superó o falló frente a otro.
 
 ### 5. Conclusiones y Decisión de Ingeniería
-* **Veredicto técnico:** Si se implementara esta solución en un producto, controlador o proceso real, ¿qué combinación de métodos se dejaría en operación y por qué?
-* **Limitaciones y trabajo futuro:** Comportamiento esperado si aumenta el ruido, cambia el paso de tiempo o varían las condiciones iniciales.
+* **5.1. Veredicto técnico (impersonal):** Si se implementara esta solución en un producto, controlador o proceso real, ¿qué combinación de métodos se dejaría en operación y por qué?
+* **5.2. Limitaciones y trabajo futuro (impersonal):** Comportamiento esperado si aumenta el ruido, cambia el paso de tiempo o varían las condiciones iniciales.
+* **5.3. Lo que aprendió cada integrante (individual, primera persona):** una subsección por persona, **con su nombre**, que diga qué entendió, qué le costó y qué le faltó. Cinco o seis líneas. No se califica la redacción: se califica que sea honesto y concreto.
 
-### 6. Referencias Bibliográficas
+### 6. Declaración de Uso de Inteligencia Artificial (obligatoria)
+* **Tabla de uso:** qué tarea, qué hizo la herramienta y qué revisó el equipo.
+* **Lo que no se delegó:** los números (todos salen de correr el código propio), el modelo, el diagnóstico y la interpretación.
+* **Regla de oro:** si no pueden defender una línea del reporte en la exposición, esa línea no va. Declarar el uso **no resta puntos**; ocultarlo sí.
+
+### 7. Referencias Bibliográficas
 * Bibliografía formal en formato IEEE, **citada activamente dentro del texto** para respaldar libros de métodos numéricos, hojas de datos, normativas o proyectos previos.
 
 ---
@@ -106,4 +112,4 @@ El reporte debe seguir esta estructura modular (alineada con las plantillas de L
 | **4. Algoritmo, Código y Adaptación**<br>*(Máx. 20 pts)* | Implementación o adaptación documentada de las herramientas base (Python/MATLAB), limpieza del código y explicación de la lógica. | **20 pts:** Código modular y comentado; explica cómo adaptó las herramientas base a su problema y desglosa la lógica del algoritmo en el texto. | **15 pts:** Código funcional y comentado con gráficas correctas, pero explica poco la lógica interna en el reporte. | **8 pts:** Código genérico apenas modificado o pegado sin explicar cómo funciona. | **0 – 3 pts:** Código con errores graves, incompleto o copiado sin entender. |
 | **5. Formato Editorial, Citas y Fuentes**<br>*(Máx. 15 pts)* | Uso de plantilla (**LaTeX/Overleaf** o Word), ecuaciones bien tipografiadas, **citas en el texto**, **fuentes en todas las imágenes/tablas** y bibliografía formal. | **15 pts:** Compilado en **LaTeX** (o Word impecable); ecuaciones nativas; **todas las figuras y tablas incluyen pie con fuente** y bibliografía citada en el texto. | **11 pts:** Buen formato y bibliografía completa, pero faltan citas dentro del desarrollo o fuentes en algunas figuras. | **6 pts:** Formato descuidado, ecuaciones como capturas borrosas o imágenes sin pie ni fuente. | **0 – 2 pts:** Sin estructura técnica ni referencias bibliográficas. |
 | **6. Exposición y Defensa Oral**<br>*(Máx. 20 pts — Individual)* | Claridad al exponer, apoyo visual, dominio técnico y capacidad para defender oralmente las **preguntas clave** y el código. | **20 pts:** Exposición fluida; responde con seguridad por qué usó cada método, cómo funciona su código y qué significan sus tablas/simulaciones. | **15 pts:** Buena presentación general, aunque con dudas menores al defender el código o las decisiones numéricas. | **8 pts:** Lectura excesiva de diapositivas o incapacidad para explicar partes del código/métodos. | **0 – 3 pts:** No expone o demuestra desconocimiento total del proyecto. |
-| **7. Participación y Coevaluación**<br>*(Máx. 10 pts — Individual)* | Distribución equitativa del trabajo y exposición (que no expongan solo 2 de 8), preguntas a otros equipos y tabla de contribución. | **10 pts:** Participación equitativa demostrada en código, reporte y exposición; aporta preguntas pertinentes a otros equipos. | **7 pts:** Cumplió con su parte del proyecto y exposición, con participación pasiva en la sesión. | **4 pts:** Participación mínima o desbalanceada respecto al equipo. | **0 – 1 pts:** Integrante sin contribución comprobable. |
+| **7. Participación y Coevaluación**<br>*(Máx. 10 pts — Individual)* | Distribución equitativa del trabajo y exposición (que no expongan solo 2 de 8), preguntas a otros equipos, roles en la portada y **conclusión individual**. | **10 pts:** Participación equitativa demostrada en código, reporte y exposición; su rol está declarado en la portada y su conclusión individual es concreta y honesta. | **7 pts:** Cumplió con su parte del proyecto y exposición, con participación pasiva en la sesión. | **4 pts:** Participación mínima o desbalanceada respecto al equipo, o conclusión individual copiada de otro integrante. | **0 – 1 pts:** Integrante sin contribución comprobable. |

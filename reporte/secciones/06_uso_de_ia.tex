@@ -1,0 +1,83 @@
+\section{Declaración de uso de inteligencia artificial}
+\label{sec:ia}
+
+Esta sección no es un trámite. Hoy es imposible entregar un trabajo de este
+tamaño sin apoyo de herramientas de inteligencia artificial, y decir en qué se
+usaron no resta puntos: lo que resta es no decirlo, o decir que se hizo algo que
+en realidad no se sabe explicar. La regla del curso es simple: \textbf{si no
+podemos defender una línea de este reporte en la exposición, esa línea no va}.
+
+\subsection{En qué nos ayudó}
+
+\begin{table}[h!]
+	\centering
+	\caption{Uso declarado de herramientas de inteligencia artificial.}
+	\label{tab:ia}
+	\begin{tabular}{p{0.22\textwidth}p{0.34\textwidth}p{0.34\textwidth}}
+		\toprule
+		Tarea & Qué hizo la herramienta & Qué revisamos nosotros \\
+		\midrule
+		Esquemas de componentes (Figuras~\ref{fig:componentes} y
+		\ref{fig:sensor_detalle}) &
+		propuso el código de dibujo a partir de una descripción con las cotas &
+		que cada medida coincidiera con la tabla de parámetros y que la tira
+		midiera lo que mide \\
+		Animación del robot &
+		la estructura de la animación y el armado del GIF &
+		que el robot se viera del tamaño real y girara en el sentido correcto \\
+		Redacción &
+		propuso redacciones alternativas de párrafos que ya teníamos &
+		que no cambiara el significado ni inventara cifras \\
+		Plantilla de LaTeX &
+		explicó errores de compilación y cómo hacer la portada &
+		compilamos y leímos cada página \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\subsection{Qué no delegamos}
+
+\begin{itemize}
+	\item \textbf{Los números.} Todo resultado de este reporte sale de correr
+	      nuestro código sobre nuestros parámetros. Ninguna cifra se copió de una
+	      respuesta de la herramienta: si un valor no lo produjo una corrida
+	      nuestra, no aparece.
+	\item \textbf{El modelo.} Las ecuaciones del motor, la cinemática y la
+	      distancia al estadio las escribimos y las comprobamos a mano antes de
+	      programarlas.
+	\item \textbf{El diagnóstico.} Preguntarle a una IA ``¿mi sistema es
+	      rígido?'' no sirve: la respuesta depende de las constantes de tiempo de
+	      \emph{nuestro} motor. La rigidez se concluyó comparando el número de
+	      evaluaciones de cuatro integradores.
+	\item \textbf{La interpretación.} Por qué un resultado es bueno o malo es lo
+	      que se califica; eso se escribe con lo que entendimos.
+\end{itemize}
+
+\subsection{Un ejemplo de lo que sí conviene pedirle}
+
+La herramienta es útil cuando la tarea es \emph{traducir} algo que ya sabemos
+describir. Este es el tipo de instrucción que funcionó, y sirve de ejemplo para
+otras figuras:
+
+\begin{quote}
+	\small
+	``Tengo una pista en forma de estadio: rectángulo de $1\ \mathrm{m}$ por
+	$0.5\ \mathrm{m}$ cerrado con dos semicírculos. Dibuja en TikZ la pista y un
+	robot de $120$ por $60\ \mathrm{mm}$ con dos ruedas de $52$ por
+	$8\ \mathrm{mm}$ a $75\ \mathrm{mm}$ del centro y una tira de sensores de
+	$36\ \mathrm{mm}$ a $20\ \mathrm{mm}$ del frente. Acota el radio de la
+	curva y la separación de las ruedas.''
+\end{quote}
+
+Lo que hay que revisar de lo que devuelva: que las cotas sean las de la tabla de
+parámetros, que la escala sea la misma en los dos ejes y que el archivo salga
+vectorial (PDF) y no una imagen.
+
+\subsection{Lo que sigue siendo nuestro}
+
+La herramienta escribe rápido, pero no sabe qué se está midiendo. Decidir que la
+tira de sensores va a $20\ \mathrm{mm}$ y no a $40$, darse cuenta de que el
+promedio del ISE engaña cuando la corrida se sale de la pista, o aceptar que el
+periodo óptimo es $20\ \mathrm{ms}$ y no el más fino: eso lo decidimos nosotros,
+y es lo que se defiende en la exposición. Una respuesta de la herramienta que no
+podemos explicar es peor que no tenerla.

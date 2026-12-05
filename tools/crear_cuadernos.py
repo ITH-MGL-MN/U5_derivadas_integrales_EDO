@@ -2943,8 +2943,9 @@ cae.
 | 4.7 · Control digital | 4.7 | barrido del periodo y trayectoria |
 | 4.8 · Animación | 4.8 | animación y GIF |
 | 4.9 · Comparación estadística | 4.9 | cajas, intervalo y prueba |
-| 5 · Conclusiones | — | texto |
-| 6 · Referencias | — | texto |
+| 5 · Conclusiones | — | veredicto (impersonal) + una subsección por integrante |
+| 6 · Uso de IA | — | qué te ayudó la herramienta y qué revisaste |
+| 7 · Referencias | — | texto |
 
 > **Aviso honesto**: este ejemplo está hecho para un equipo de 5 a 8 integrantes.
 > Si tu equipo es más chico, al final hay una sección que dice **qué quitar** sin
@@ -3089,17 +3090,31 @@ devuelve 1 o 0, y cómo ocho bits se convierten en un error lateral.
 8. **Rueda loca** — tercer punto de apoyo; no tracciona ni mide.
 9. **Línea negra** — la pista de 1 m por 0.5 m con extremos semicirculares.
 
-Los esquemas son **dibujos propios** (por eso las cotas son exactamente las del
-modelo y no hay que pedir permiso para publicarlos). Hay dos versiones del mismo
-dibujo, y es a propósito:
+Los esquemas son **dibujos propios**: por eso las cotas son exactamente las del
+modelo y no hay que pedir permiso para publicarlos.
 
-| Dónde | Cómo se dibuja | Por qué |
-|---|---|---|
-| Tu reporte en LaTeX | [TikZ](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/tree/main/reporte/figuras) | sale vectorial y con la tipografía del documento |
-| Este cuaderno | [matplotlib](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/lib/reporte/componentes.py) | Colab no compila LaTeX |
+> **Curiosidad, no requisito.** Los dos esquemas del reporte no son imágenes:
+> están dibujados con *código* dentro del LaTeX, con una herramienta que se llama
+> **TikZ**. Por eso salen con la letra del documento y las medidas nunca se
+> desincronizan del modelo. No necesitas aprenderlo.
+>
+> Si algún día quieres una figura así, pídesela a una IA —
+> *"dibuja en TikZ un rectángulo de 120 por 60 mm con dos ruedas a 75 mm del
+> centro y acótalo"*— y **revisa que las medidas coincidan con tus parámetros**.
+> Eso es lo que se aprende; la herramienta da igual.
+>
+> Lo normal, y lo que te recomiendo, es hacerla en Python y guardarla vectorial:
+>
+> ```python
+> figura.savefig("mi_figura.pdf")   # PDF = vectorial, no se pixelea al imprimir
+> ```
+>
+> y en el `.tex`: `\\includegraphics[width=\\textwidth]{mi_figura.pdf}`. Si la
+> guardas como `.png` a 72 dpi se va a ver borrosa; ahí se pierden puntos.
 
-Las dos leen los mismos parámetros, así que no pueden contradecirse: hay una
-prueba automática que compara los `\def` del TikZ con `modelo.ROBOT`.
+En el cuaderno las figuras se hacen con matplotlib (Colab no compila LaTeX), pero
+salen de los mismos parámetros que el TikZ del reporte: una prueba automática
+compara las dos versiones contra `modelo.ROBOT`.
 
 Si prefieres **fotografías reales**, hay que citarlas: las del hardware de
 referencia están en
@@ -3583,27 +3598,93 @@ MONTE_CARLO = resultado
 SECCION_5_05B = """
 ## 5 · Conclusiones y decisión de ingeniería
 
+La conclusión tiene **dos partes que no se mezclan**: el veredicto técnico, en
+impersonal como todo el reporte, y lo que aprendió cada integrante, en primera
+persona y con su nombre. La primera se califica por criterio; la segunda, por
+honestidad y por ser concreta.
+
 **Veredicto técnico.** Si esto fuera un producto, se dejaría en operación:
 
-1. **Filtro de media móvil sobre la medición** antes de usarla en el lazo: mejora
-   el ISE de forma medible y cuesta nueve sumas.
+1. **Filtro de media móvil sobre la medición** antes de usarla en el lazo: baja
+   el ISE 95 % y la dispersión entre corridas, y cuesta nueve sumas.
 2. **BDF o LSODA** para simular el motor: con el motor real, un explícito paga
    dos órdenes más de evaluaciones por la misma respuesta.
-3. **Control cada 20 ms**: con el lazo del modelo el periodo no es crítico, pero
-   deja margen si mañana se suben las ganancias.
+3. **Control cada 20 ms**: es el óptimo medido. Más rápido, el lazo reacciona al
+   salto de cuantización de 4 mm del sensor; más lento, el retenedor deja pasar
+   las curvas y a 200 ms el robot se sale de la pista.
 4. **Spline cúbico** para leer los sensores en instantes que no coinciden: el
    error es comparable al lineal pero sin los quiebres, y el Lagrange global no
    se usa porque oscila.
 
-**Limitaciones y trabajo futuro.** Con ruido mayor o un motor más rápido, el
-periodo de muestreo sí se vuelve crítico (se midió: con ganancias agresivas,
-muestrear a 200 ms multiplica el error por casi un orden). El modelo no incluye
-deslizamiento de ruedas ni fricción seca; incluirlos obligaría a volver a
-identificar el sistema.
+**Limitaciones y trabajo futuro.** El resultado más frágil es el enganche: el
+robot arranca 20 cm afuera y a 45°, y solo se engancha porque la tira mide
+28 mm. El modelo no incluye deslizamiento de ruedas ni fricción seca; incluirlos
+obligaría a volver a identificar el sistema.
+
+### 5.3 Lo que aprendió cada integrante
+
+Aquí **no** se escribe en plural. Una subsección por persona, con su nombre, y
+tres cosas: qué entendí, qué me costó, qué me faltó. Cinco o seis líneas bastan.
+No se califica la redacción: se califica que sea honesto y concreto.
+
+> **Ejemplo de cómo se ve una** (cámbiala por la tuya):
+>
+> **Apellido, Nombre · integrante 2**
+>
+> Yo pensaba que resolver la ecuación diferencial y simular el motor eran lo
+> mismo, y no. Entendí que el motor tiene dos ritmos —uno eléctrico de menos de
+> un milisegundo y uno mecánico de dos décimas— y que por eso RK45 da pasos
+> diminutos aunque la curva se vea suave. Lo que me faltó fue el control: el
+> retenedor de orden cero lo entiendo en el dibujo, pero no sabría diseñar las
+> ganancias sin el modelo.
 """
 
 SECCION_6_05B = """
-## 6 · Referencias bibliográficas
+## 6 · Declaración de uso de inteligencia artificial
+
+Esta sección **es obligatoria y no resta puntos**. Lo que resta es no decirla, o
+decir que hiciste algo que no sabes explicar. Escribe una tabla con tres
+columnas:
+
+| Tarea | Qué hizo la herramienta | Qué revisaste tú |
+|---|---|---|
+| Esquemas del robot | propuso el dibujo a partir de mis cotas | que cada medida coincidiera con mi tabla de parámetros |
+| Animación | la estructura del GIF | que el robot se viera del tamaño real |
+| Redacción | alternativas para párrafos que ya tenía | que no cambiara el significado |
+
+Y una lista de lo que **no** delegaste: los números (todos salen de correr tu
+código), el modelo, el diagnóstico de rigidez y la interpretación. La regla que
+te conviene escribir tal cual: *si no puedo defender una línea del reporte en la
+exposición, esa línea no va*.
+
+**Cómo pedirle bien una figura** (esto sí sirve y no es trampa):
+
+> "Dibuja en TikZ una pista en forma de estadio: rectángulo de 1 m por 0.5 m con
+> dos semicírculos. Acota el radio de la curva y pon un robot de 120 por 60 mm
+> con dos ruedas a 75 mm del centro."
+
+Lo que hay que revisar: que las cotas sean las tuyas, que la escala sea igual en
+los dos ejes y que el archivo salga en PDF (vectorial), no en imagen.
+
+## 7 · Referencias bibliográficas
+
+Formato IEEE, y **citadas en el texto**: una referencia que no aparece referida en
+el cuerpo no cuenta. Estas son las del ejemplo; cambia las tuyas.
+
+1. S. C. Chapra y R. P. Canale, *Métodos numéricos para ingenieros*, 7.ª ed.
+   México: McGraw-Hill, 2015, caps. 21 a 26.
+2. E. Hairer y G. Wanner, *Solving Ordinary Differential Equations II: Stiff and
+   Differential-Algebraic Problems*, 2.ª ed. Berlín: Springer, 1996.
+3. L. Shampine, *Numerical Solution of Ordinary Differential Equations*. Nueva
+   York: Chapman & Hall, 1994.
+4. SciPy developers, "Integration and ODEs (`scipy.integrate`)", *SciPy
+   documentation*. [En línea]. Disponible en:
+   https://docs.scipy.org/doc/scipy/reference/integrate.html
+5. R. Siegwart, I. R. Nourbakhsh y D. Scaramuzza, *Introduction to Autonomous
+   Mobile Robots*, 2.ª ed. Cambridge, MA: MIT Press, 2011.
+6. Pololu Corporation, *25D Metal Gearmotors Datasheet*, rev. 2.0, 2026. [En
+   línea]. Disponible en:
+   https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf
 
 1. S. C. Chapra y R. P. Canale, *Métodos numéricos para ingenieros*, 7.ª ed.
    México: McGraw-Hill, 2015. Capítulos 21 a 26.
@@ -3619,7 +3700,7 @@ SECCION_6_05B = """
 """
 
 CHECKLIST_05B = """
-## 7 · Checklist de adaptación y qué quitar si el equipo es pequeño
+## 8 · Checklist de adaptación y qué quitar si el equipo es pequeño
 
 ### Para convertir este ejemplo en **tu** reporte
 
@@ -3630,7 +3711,9 @@ CHECKLIST_05B = """
 | 3 | Las mediciones | tu CSV, o simula el sensor de tu caso |
 | 4 | Las figuras | cambian solas: todas salen de los datos |
 | 5 | La interpretación | **esto sí lo escribes tú**: qué significa cada número para tu caso |
-| 6 | Las referencias | las tuyas, citadas en el texto |
+| 6 | La conclusión individual | una subsección por integrante, en primera persona |
+| 7 | La declaración de uso de IA | qué te ayudó la herramienta y qué revisaste |
+| 8 | Las referencias | las tuyas, citadas en el texto |
 
 ### Qué quitar según el tamaño del equipo
 
@@ -3658,6 +3741,10 @@ vale es inventar resultados y presentarlos como medidos.
 5. **No comparar métodos.** La rúbrica pide al menos dos en una misma etapa.
 6. **Citar sin citar en el texto.** La bibliografía del final debe aparecer
    referida en el cuerpo.
+7. **Entregar sin la declaración de IA.** No es un castigo por usarla: es que sin
+   ella no se sabe qué es tuyo.
+8. **Conclusiones en plural cuando toca hablar de ti.** La parte individual va
+   con tu nombre y en primera persona.
 """
 
 
