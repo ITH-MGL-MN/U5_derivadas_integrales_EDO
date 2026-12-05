@@ -18,6 +18,10 @@ def _correr(p_flip: float, alfa: float, semilla: int, t_final: float,
             Ts: float, ganancias: dict = None) -> float:
     """Corre un lazo cerrado con sensor ruidoso y devuelve su ISE.
 
+    El robot arranca **sobre** la pista: aquí se compara el seguimiento, no el
+    tramo de búsqueda (con ruido, un bit mal leído puede hacerle creer que ya
+    encontró la línea).
+
     Args:
         p_flip: probabilidad de que un bit del sensor se lea al revés.
         alfa: factor del filtro exponencial (`1.0` = sin filtrar, valores
@@ -34,16 +38,17 @@ def _correr(p_flip: float, alfa: float, semilla: int, t_final: float,
     rng = np.random.default_rng(semilla)
     robot = modelo.ROBOT
     ganancias = modelo.ganancias_del_modelo() if ganancias is None else ganancias
-    curvatura = modelo.curvatura_de_la_linea(robot)
     dt = modelo.CONTROL["dt"]
 
-    x, y, theta = robot["x0"], robot["y0"], robot["theta0"]
+    x, y, theta = (0.0, -robot["radio_pista"], 0.0)   # arranca ya en la pista
     lectura = sensores.leer(x, y, theta)
     e_sensor = lectura["e"] if lectura["e"] is not None else 0.0
     filtrada = e_sensor
     filtrada_anterior = e_sensor
     u = 0.0
     siguiente = 0.0
+    buscando = True
+    lado = 1.0
     pasos = int(round(t_final / dt))
     error_cuadratico = 0.0
 
@@ -51,11 +56,22 @@ def _correr(p_flip: float, alfa: float, semilla: int, t_final: float,
         t_actual = k * dt
         if t_actual >= siguiente - 1e-12:
             lectura = sensores.leer(x, y, theta, p_flip, rng)
-            e_sensor = lectura["e"] if lectura["e"] is not None else filtrada
-            filtrada_anterior = filtrada
-            filtrada = alfa * e_sensor + (1.0 - alfa) * filtrada
-            edot = (filtrada - filtrada_anterior) / Ts
-            u = modelo.controlador(filtrada, edot, ganancias, curvatura)
+            if lectura["e"] is None:
+                if buscando:
+                    u = 0.0          # todavía no encuentra la línea: derecho
+                else:
+                    u = lado * robot["omega_busqueda"]
+                e_sensor = 0.0
+            else:
+                buscando = False
+                e_sensor = lectura["e"]
+                if e_sensor != 0.0:
+                    lado = float(np.sign(e_sensor))
+                filtrada_anterior = filtrada
+                filtrada = alfa * e_sensor + (1.0 - alfa) * filtrada
+                edot = (filtrada - filtrada_anterior) / Ts
+                u = modelo.controlador(filtrada, edot, ganancias,
+                                       modelo.curvatura_de_la_linea(x, y, robot))
             siguiente += Ts
 
         estado = np.array([x, y, theta])
@@ -66,7 +82,10 @@ def _correr(p_flip: float, alfa: float, semilla: int, t_final: float,
         k3 = f(estado + 0.5 * dt * k2)
         k4 = f(estado + dt * k3)
         x, y, theta = estado + (dt / 6.0) * (k1 + 2 * k2 + 2 * k3 + k4)
-        error_cuadratico += float(modelo.error_de_linea(x, y, robot)) ** 2 * dt
+        if not buscando:
+            # El ISE mide el seguimiento, no el tramo de búsqueda: si no, la
+            # excursión inicial de 20 cm taparía el efecto del filtro.
+            error_cuadratico += float(modelo.error_de_linea(x, y, robot)) ** 2 * dt
 
     return error_cuadratico
 

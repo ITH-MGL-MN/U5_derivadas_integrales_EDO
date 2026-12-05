@@ -32,8 +32,8 @@ mismo ejemplo numérico, cómo esas piezas producen el número que el robot usa.
 			\item Batería: alimenta los motores y la electrónica
 			      ($V = 6\ \mathrm{V}$).
 			\item Rueda loca: tercer punto de apoyo; no tracciona ni mide.
-			\item Línea negra: el trazado de $1\ \mathrm{m}$ de radio que hay que
-			      seguir.
+			\item Línea negra: la pista de $1\ \mathrm{m}$ por $0.5\ \mathrm{m}$ con
+			      extremos semicirculares que hay que seguir.
 		\end{enumerate}
 	\end{minipage}
 
@@ -142,12 +142,24 @@ El robot, con tracción diferencial \cite{siegwart2011}, se mueve según
 	\frac{\mathrm{d}\theta}{\mathrm{d}t} = u
 \end{equation}
 
-donde $u$ es la corrección de rumbo que calcula el controlador. El error lateral
-contra una línea circular de radio $R_\ell$ es
+donde $u$ es la corrección de rumbo que calcula el controlador. La pista es un
+estadio de largo recto $L$ y radio $R_p$ en los extremos, así que el error
+lateral vale por partes: la distancia al recto menos $R_p$ cuando el robot va por
+el tramo recto, y la distancia al centro del semicírculo menos $R_p$ cuando va
+por las curvas,
 
 \begin{equation}
-	e = \sqrt{x^2 + y^2} - R_\ell
+	e(x,y) =
+	\begin{cases}
+		|y| - R_p, & |x| \le L/2,\\[2pt]
+		\sqrt{\left(|x| - L/2\right)^2 + y^2} - R_p, & |x| > L/2.
+	\end{cases}
 \end{equation}
+
+Ese cambio importa: con un círculo la curvatura es constante y el robot solo
+tiene que girar siempre igual; con un estadio pasa de no girar en los rectos a
+girar a razón $v_0/R_p = 1.2\ \mathrm{rad/s}$ en las curvas, y ahí está la parte
+difícil del control.
 
 \subsubsection{De dónde sale la medición: el sensor de 8 fototransistores}
 
@@ -221,7 +233,8 @@ $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 		\midrule
 		Radio de rueda $r$ & 0.03 & m \\
 		Media distancia entre ruedas $d$ & 0.075 & m \\
-		Radio de la línea $R_\ell$ & 1.0 & m \\
+		Largo del recto $L$ & 1.0 & m \\
+		Radio de las curvas $R_p$ & 0.25 & m \\
 		Velocidad de avance $v_0$ & 0.3 & m/s \\
 		Sensores de línea $n$ & 8 & — \\
 		Separación entre sensores $s_p$ & 0.004 & m \\

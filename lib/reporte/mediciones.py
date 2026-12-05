@@ -19,6 +19,7 @@ from . import modelo, sensores
 RAIZ = Path(__file__).resolve().parent.parent.parent
 ARCHIVO_CSV = RAIZ / "datos" / "seguidor_linea" / "mediciones.csv"
 SEMILLA = 2026
+_CACHE = {}
 
 
 def generar(semilla: int = SEMILLA) -> dict:
@@ -31,10 +32,12 @@ def generar(semilla: int = SEMILLA) -> dict:
         dict: `t` (instantes irregulares del encoder), `cuentas_izq`,
         `cuentas_der` (enteras, con ruido y cuantización), `e` (error leído del
         byte del sensor, cuantizado) y `w_exacta` (la velocidad real, para medir
-        error de la derivada).
+        error de la derivada). Todo empieza cuando el robot ya va sobre la pista.
     """
+    if semilla in _CACHE:
+        return {clave: valor.copy() for clave, valor in _CACHE[semilla].items()}
     rng = np.random.default_rng(semilla)
-    sim = modelo.simular_seguidor(t_final=8.0)
+    sim = modelo.simular_seguidor(t_final=30.0)
 
     # El encoder entrega una muestra cuando acumula un incremento de ángulo; el
     # bus no es periódico, así que los instantes quedan irregulares.
@@ -52,7 +55,9 @@ def generar(semilla: int = SEMILLA) -> dict:
             acumulador = 0.0
 
     ppr = 24.0                          # pulsos por vuelta del encoder
-    indices = np.flatnonzero(mascara)
+    # Solo tiene sentido registrar mientras el robot va sobre la pista: el
+    # tramo de búsqueda no tiene lectura de línea que valga.
+    indices = np.flatnonzero(mascara & sim["linea"])
     t = sim["t"][indices]
     cuentas_izq = np.round(angulo_izq[indices] * ppr / (2 * np.pi)).astype(int)
     cuentas_der = np.round(angulo_der[indices] * ppr / (2 * np.pi)).astype(int)
@@ -61,14 +66,20 @@ def generar(semilla: int = SEMILLA) -> dict:
     cuentas_der = cuentas_der + rng.integers(-1, 2, size=cuentas_der.size)
 
     # El sensor de línea entrega el error leído del byte, con posibles flips.
-    e = np.array([
-        sensores.leer(sim["x"][k], sim["y"][k], sim["theta"][k], 0.05, rng)["e"]
-        for k in indices
-    ], dtype=float)
+    # Si un flip apaga todos los bits, el robot se queda con la última lectura.
+    e = np.empty(indices.size, dtype=float)
+    anterior = 0.0
+    for posicion, k in enumerate(indices):
+        lectura = sensores.leer(sim["x"][k], sim["y"][k], sim["theta"][k], 0.05, rng)["e"]
+        anterior = lectura if lectura is not None else anterior
+        e[posicion] = anterior
 
     _escribir_csv(t, cuentas_izq, cuentas_der, e)
-    return {"t": t, "cuentas_izq": cuentas_izq, "cuentas_der": cuentas_der,
-            "e": e, "w_exacta": 0.5 * (sim["wL"][indices] + sim["wR"][indices])}
+    resultado = {"t": t, "cuentas_izq": cuentas_izq, "cuentas_der": cuentas_der,
+                 "e": e,
+                 "w_exacta": 0.5 * (sim["wL"][indices] + sim["wR"][indices])}
+    _CACHE[semilla] = resultado
+    return {clave: valor.copy() for clave, valor in resultado.items()}
 
 
 def _escribir_csv(t, cuentas_izq, cuentas_der, e) -> None:

@@ -29,15 +29,33 @@ MOTOR = {
     "TL": 0.01,      # N·m, par de carga
 }
 
-# Cinemática del robot y de la línea que sigue.
+# Cinemática del robot y de la pista que sigue. La pista es un **estadio**: un
+# rectángulo de `largo_recto` por `2*radio_pista` cerrado con dos semicírculos.
 ROBOT = {
     "r": 0.03,           # m, radio de la rueda
     "d": 0.075,          # m, media distancia entre ruedas
-    "radio_linea": 1.0,  # m, radio de la línea circular que sigue
+    "largo_recto": 1.0,  # m, largo del tramo recto de la pista
+    "radio_pista": 0.25, # m, radio de los semicírculos de los extremos
     "v0": 0.3,           # m/s, velocidad de avance deseada
-    "x0": 1.005,         # m, posición inicial (5 mm fuera de la línea)
-    "y0": 0.0,           # m
-    "theta0": 1.5708,    # rad, rumbo inicial: tangente a la línea (apunta "hacia arriba")
+
+    # Arranque: 20 cm fuera de la línea, apuntando 45° hacia el tramo recto.
+    # Mientras no vea la línea el robot va derecho, así que la cruza y se engancha.
+    "x0": 0.0,           # m
+    "y0": -0.45,         # m, 20 cm por debajo del recto inferior (y = -0.25)
+    "theta0": 0.7854,    # rad, 45° (arriba y a la derecha)
+    "omega_max": 4.0,    # rad/s, tope físico de giro del robot
+    "omega_busqueda": 2.0,  # rad/s, giro al perder la línea ya enganchada
+
+    # Medidas para dibujar el robot a escala. NO entran en las ecuaciones: la
+    # cinemática es de tracción diferencial y solo depende de `d` (dónde están
+    # las ruedas), de `s_f` (dónde va la tira) y de la geometría de la tira.
+    # Sirven para que el dibujo, el esquema de componentes y el modelo coincidan.
+    "ancho_chasis": 0.12,   # m, ancho del chasis (perpendicular al rumbo)
+    "chasis_frente": 0.02,  # m, hasta dónde llega el chasis por delante del eje
+    "chasis_fondo": -0.04,  # m, hasta dónde llega por detrás del eje
+    "largo_rueda": 0.052,   # m, largo de la huella de la rueda
+    "grosor_rueda": 0.008,  # m, grosor de la rueda
+    "ancho_placa_tira": 0.036,  # m, placa de la tira de sensores
 
     # Sensor de línea: 8 fototransistores en una tira perpendicular al rumbo.
     "n_sensores": 8,     # número de sensores (dan el byte de 8 bits)
@@ -143,77 +161,220 @@ def voltaje_de_avance(omega_ref: float, parametros: dict = MOTOR) -> float:
     return p["R"] * corriente + p["Ke"] * omega_ref
 
 
+def pista(n: int = 60) -> tuple:
+    """Puntos del eje de la pista (estadio), para dibujarla.
+
+    La pista es un rectángulo de `largo_recto` por `2*radio_pista` cerrado con
+    dos semicírculos. Se devuelve recorrida en sentido antihorario, que es el
+    que sigue el robot.
+
+    Args:
+        n: puntos por semicírculo.
+
+    Returns:
+        tuple: `(x, y)` del eje, con el primer punto repetido al final para que
+        la curva cierre.
+    """
+    medio = ROBOT["largo_recto"] / 2.0
+    radio = ROBOT["radio_pista"]
+    angulo = np.linspace(-np.pi / 2.0, np.pi / 2.0, n)
+    derecha_x = medio + radio * np.cos(angulo)
+    derecha_y = radio * np.sin(angulo)
+    izquierda_x = -medio + radio * np.cos(angulo + np.pi)
+    izquierda_y = radio * np.sin(angulo + np.pi)
+    x = np.concatenate([derecha_x, izquierda_x, [derecha_x[0]]])
+    y = np.concatenate([derecha_y, izquierda_y, [derecha_y[0]]])
+    return x, y
+
+
+def ruedas_del_robot(x: float, y: float, theta: float,
+                     robot: dict = ROBOT) -> list:
+    """Las cuatro esquinas de cada rueda, en coordenadas del mundo.
+
+    Sirve para dibujar el robot a escala: dos rectángulos rojos donde van las
+    llantas, uno a cada lado del chasis y perpendiculares al rumbo.
+
+    Args:
+        x, y, theta: pose del robot.
+        robot: diccionario con `d`, `largo_rueda` y `grosor_rueda`.
+
+    Returns:
+        list: dos listas de cuatro `(x, y)`, una por rueda.
+    """
+    largo = robot["largo_rueda"] / 2.0
+    grosor = robot["grosor_rueda"] / 2.0
+    cos_t, sin_t = np.cos(theta), np.sin(theta)
+    ruedas = []
+    for lado in (-1.0, 1.0):
+        centro_x = x + lado * robot["d"] * -sin_t
+        centro_y = y + lado * robot["d"] * cos_t
+        esquinas = []
+        for avance, lateral in ((+largo, +grosor), (+largo, -grosor),
+                                (-largo, -grosor), (-largo, +grosor)):
+            esquinas.append((centro_x + avance * cos_t + lateral * -sin_t,
+                             centro_y + avance * sin_t + lateral * cos_t))
+        ruedas.append(esquinas)
+    return ruedas
+
+
+def _rectangulo(x: float, y: float, theta: float, frente: float, fondo: float,
+                ancho: float) -> list:
+    """Cuatro esquinas de un rectángulo solidario al robot.
+
+    Args:
+        x, y, theta: pose del robot.
+        frente, fondo: alcance longitudinal (a favor y en contra del rumbo).
+        ancho: ancho total, perpendicular al rumbo.
+
+    Returns:
+        list: cuatro `(x, y)` en el mundo.
+    """
+    cos_t, sin_t = np.cos(theta), np.sin(theta)
+    medio = ancho / 2.0
+    esquinas = []
+    for avance, lateral in ((frente, +medio), (frente, -medio),
+                            (fondo, -medio), (fondo, +medio)):
+        esquinas.append((x + avance * cos_t + lateral * -sin_t,
+                         y + avance * sin_t + lateral * cos_t))
+    return esquinas
+
+
+def chasis_del_robot(x: float, y: float, theta: float,
+                     robot: dict = ROBOT) -> list:
+    """Las cuatro esquinas del chasis, a escala.
+
+    El chasis es un rectángulo de `ancho_chasis` por `frente - fondo`, más largo
+    hacia atrás porque ahí van la batería y la electrónica. **No** interviene en
+    las ecuaciones: la cinemática solo sabe de las dos ruedas.
+
+    Returns:
+        list: cuatro `(x, y)` en el mundo.
+    """
+    return _rectangulo(x, y, theta, robot["chasis_frente"],
+                       robot["chasis_fondo"], robot["ancho_chasis"])
+
+
+def tira_del_robot(x: float, y: float, theta: float,
+                   robot: dict = ROBOT) -> list:
+    """Las cuatro esquinas de la placa de la tira de sensores, a escala.
+
+    Va `sensor_front` delante del eje, perpendicular al rumbo, con el ancho de
+    la placa. Es el mismo rectángulo que dibuja el esquema de componentes.
+
+    Returns:
+        list: cuatro `(x, y)` en el mundo.
+    """
+    centro = robot["sensor_front"]
+    alto = robot["ancho_placa_tira"] / 6.0
+    return _rectangulo(x, y, theta, centro + alto / 2.0, centro - alto / 2.0,
+                       robot["ancho_placa_tira"])
+
+
 def ganancias_del_modelo(robot: dict = ROBOT) -> dict:
     """Ganancias del controlador, sintonizadas con el modelo cinemático.
 
     `Kp` sale de la búsqueda pura: la curvatura que cierra el error lateral `e`
-    a velocidad `v0` mirando un punto `Ld` adelante es `2 v0 e / Ld²`. `Kd`
-    amortigua con la **derivada del error**, que sale de restar dos lecturas
-    consecutivas del sensor. El robot solo necesita el byte del sensor: `Kp` y
-    `Kd` se aplican al error leído, no al rumbo (que un robot real no conoce).
+    a velocidad `v0` mirando un punto `Ld` adelante es `2 v0 e / Ld²`. La mirada
+    es corta (8 cm, media eslora del robot) porque la pista dobla con radios de
+    25 cm y hay que reaccionar rápido.
+
+    `Kd` sale de pedir amortiguamiento `ζ` en la dinámica del error. Con
+    `u = Kp e + Kd ė` y `d²e/dt² ≈ -v0 u`, el error cumple
+    `ë + v0 Kd ė + v0 Kp e = 0`, de donde `Kd = 2 ζ √(v0 Kp) / v0`.
+
+    El robot solo necesita el byte del sensor: `Kp` y `Kd` se aplican al error
+    leído, no al rumbo (que un robot real no conoce).
 
     Returns:
-        dict: `{"Kp", "Kd", "Ld"}`.
+        dict: `{"Kp", "Kd", "Ld", "zeta"}`.
     """
     v0 = robot["v0"]
-    mirada = 0.4                        # m, distancia de búsqueda pura
-    return {"Kp": 2.0 * v0 / mirada ** 2, "Kd": 2.0, "Ld": mirada}
+    mirada = 0.08                       # m, distancia de búsqueda pura
+    zeta = 0.5                          # amortiguamiento del lazo de error
+    kp = 2.0 * v0 / mirada ** 2
+    kd = 2.0 * zeta * np.sqrt(v0 * kp) / v0
+    return {"Kp": kp, "Kd": kd, "Ld": mirada, "zeta": zeta}
 
 
 def error_de_linea(x: float, y: float, robot: dict = ROBOT):
     """Error lateral **real** contra la línea (positivo si va por fuera).
 
-    Es la verdad de la simulación: sirve para calificar y medir el desempeño. El
-    robot **no** tiene acceso a esto; solo ve el byte del sensor.
+    Es la verdad de la simulación: sirve para medir el desempeño. El robot
+    **no** tiene acceso a esto; solo ve el byte del sensor.
+
+    La pista es un estadio, así que la distancia se calcula por partes: en el
+    tramo recto es la distancia vertical menos `radio_pista`; en los extremos es
+    la distancia al centro del semicírculo menos `radio_pista`.
 
     Args:
         x, y: posición del robot en metros.
-        robot: diccionario con `radio_linea`.
+        robot: diccionario con `largo_recto` y `radio_pista`.
 
     Returns:
-        distancia a la línea menos el radio, en metros.
+        float o ndarray: distancia con signo a la línea, en metros.
     """
-    return np.hypot(x, y) - robot["radio_linea"]
+    medio = robot["largo_recto"] / 2.0
+    radio = robot["radio_pista"]
+    x = np.asarray(x, dtype=float)
+    y = np.asarray(y, dtype=float)
+    en_recto = np.abs(x) <= medio
+    distancia = np.where(en_recto,
+                         np.abs(y) - radio,
+                         np.hypot(np.abs(x) - medio, y) - radio)
+    return float(distancia) if np.ndim(distancia) == 0 else distancia
 
 
-def curvatura_de_la_linea(robot: dict = ROBOT) -> float:
-    """Curvatura preprogramada para seguir la línea circular.
+def curvatura_de_la_linea(x: float, y: float, robot: dict = ROBOT) -> float:
+    """Curvatura preprogramada del trazado, en rad/s.
 
-    El robot va programado para girar a razón `v0 / R`: ese término de
-    alimentación directa lo lleva, estando ya sobre la línea, sin salirse.
-    Es el único dato del "modelo" que el robot conoce de antemano.
+    El robot va programado con la forma de la pista: en los tramos rectos no
+    gira y en los extremos gira a razón `v0 / radio_pista`. Ese término de
+    alimentación directa lo mantiene sobre la línea sin esperar a que el error
+    crezca. Es el único dato de la pista que el robot conoce de antemano.
+
+    Args:
+        x, y: posición del robot, en metros.
+        robot: diccionario con `largo_recto`, `radio_pista` y `v0`.
 
     Returns:
-        float: `v0 / radio_linea`, en rad/s.
+        float: `0` en el recto y `v0 / radio_pista` en los extremos, en rad/s.
     """
-    return robot["v0"] / robot["radio_linea"]
+    if abs(x) <= robot["largo_recto"] / 2.0:
+        return 0.0
+    return robot["v0"] / robot["radio_pista"]
 
 
-def controlador(e: float, edot: float, ganancias: dict, curvatura: float) -> float:
+def controlador(e: float, edot: float, ganancias: dict, curvatura: float,
+                omega_max: float = None) -> float:
     """Corrección de rumbo a partir del error del sensor y de su derivada.
 
     $$u = \\text{curvatura} + K_p\\,e + K_d\\,\\dot e$$
 
     Todo se calcula con la lectura del sensor: `e` es el centroide del byte y
     `edot` su cambio entre dos muestras. Así el controlador es lo que de verdad
-    corre en un microcontrolador: no conoce la posición ni el rumbo.
+    corre en un microcontrolador: no conoce la posición ni el rumbo. La orden se
+    recorta en `omega_max` porque un motor no gira a cualquier velocidad: al
+    enganchar la línea de refilón el robot gira todo lo que puede.
 
     Args:
         e: error lateral leído del sensor (m).
         edot: derivada del error, entre dos lecturas (m/s).
         ganancias: diccionario de `ganancias_del_modelo`.
-        curvatura: `v0 / radio_linea`, en rad/s.
+        curvatura: alimentación directa del trazado, en rad/s.
+        omega_max: tope de la orden; si se omite, el de `ROBOT`.
 
     Returns:
         float: velocidad angular de corrección, en rad/s.
     """
-    return curvatura + ganancias["Kp"] * e + ganancias["Kd"] * edot
+    omega_max = ROBOT["omega_max"] if omega_max is None else omega_max
+    orden = curvatura + ganancias["Kp"] * e + ganancias["Kd"] * edot
+    return float(np.clip(orden, -omega_max, omega_max))
 
 
 def simular_seguidor(t_final: float = 8.0, dt: float = None,
                      Ts: float = None, guardar_cada: float = 1e-3,
                      ganancias: dict = None, p_flip: float = 0.0,
-                     semilla: int = 0) -> dict:
+                     semilla: int = 0, estado_inicial: tuple = None) -> dict:
     """Simula el seguidor con **control digital por sensor de 8 bits**.
 
     El lazo es el real: cada `Ts` el controlador lee el byte del sensor, calcula
@@ -229,10 +390,16 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
         ganancias: si se omite, las que salen del modelo.
         p_flip: probabilidad de que un bit del sensor se lea al revés (ruido).
         semilla: semilla del ruido de los bits.
+        estado_inicial: `(x, y, theta)` de arranque. Si se omite se usa el de
+            `ROBOT`, que empieza 20 cm afuera de la pista. Para estudiar el
+            seguimiento conviene arrancar ya sobre la línea
+            (`(0.0, -radio_pista, 0.0)`).
 
     Returns:
         dict: `t`, `x`, `y`, `theta`, `e` (verdad), `e_sensor` (lo que ve el
-        robot), `wL`, `wR`, `u` y `ise`.
+        robot), `u`, `wL`, `wR`, `linea` (si ya veía la línea), `t_enganche`
+        (cuándo la encontró), `ise` (error acumulado mientras la seguía) e
+        `ise_total` (incluido el tramo de búsqueda).
     """
     from . import sensores
 
@@ -244,8 +411,10 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
     pasos = int(round(t_final / dt))
     n_guardar = max(1, int(round(guardar_cada / dt)))
 
-    x, y, theta = robot["x0"], robot["y0"], robot["theta0"]
-    curvatura = curvatura_de_la_linea(robot)
+    if estado_inicial is None:
+        x, y, theta = robot["x0"], robot["y0"], robot["theta0"]
+    else:
+        x, y, theta = estado_inicial
 
     lectura = sensores.leer(x, y, theta)
     e_sensor = lectura["e"] if lectura["e"] is not None else 0.0
@@ -255,6 +424,11 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
 
     t_guardado, x_guardado, y_guardado = [], [], []
     theta_guardado, u_guardado, e_guardado = [], [], []
+    linea_guardada = []
+    e_cuadrado = 0.0
+    buscando = True
+    lado = 1.0
+    t_enganche = float("nan")
 
     def planta(estado, orden):
         xi, yi, thi = estado
@@ -266,9 +440,26 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
 
         if t_actual >= siguiente_muestra - 1e-12:
             lectura = sensores.leer(x, y, theta, p_flip, rng)
-            e_sensor = lectura["e"] if lectura["e"] is not None else e_anterior
-            edot = (e_sensor - e_anterior) / Ts
-            u = controlador(e_sensor, edot, ganancias, curvatura)
+            if lectura["e"] is None:
+                if buscando:
+                    # Nunca ha visto la línea: va derecho, como haría cualquiera.
+                    # Así arranca 20 cm afuera y cruza el trazado de refilón.
+                    u = 0.0
+                else:
+                    # La perdió estando encima: gira hacia el lado donde la vio
+                    # por última vez, que es lo que hace un robot real.
+                    u = lado * robot["omega_busqueda"]
+                e_sensor = 0.0
+            else:
+                if buscando:
+                    buscando = False
+                    t_enganche = t_actual
+                e_sensor = lectura["e"]
+                if e_sensor != 0.0:
+                    lado = float(np.sign(e_sensor))
+                edot = (e_sensor - e_anterior) / Ts
+                u = controlador(e_sensor, edot, ganancias,
+                                curvatura_de_la_linea(x, y, robot))
             e_anterior = e_sensor
             siguiente_muestra += Ts
 
@@ -286,18 +477,22 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
             theta_guardado.append(theta)
             u_guardado.append(u)
             e_guardado.append(e_sensor)
+            linea_guardada.append(not buscando)
+            if not buscando:
+                e_cuadrado += error_de_linea(x, y, robot) ** 2 * guardar_cada
 
     t = np.array(t_guardado)
     x, y = np.array(x_guardado), np.array(y_guardado)
     theta, u = np.array(theta_guardado), np.array(u_guardado)
     e_sensor_guardado = np.array(e_guardado)
     e = error_de_linea(x, y, robot)
-    ise = float(np.sum(e ** 2) * guardar_cada)
+    ise_total = float(np.sum(e ** 2) * guardar_cada)
     wL = (robot["v0"] - u * robot["d"]) / robot["r"]
     wR = (robot["v0"] + u * robot["d"]) / robot["r"]
     return {"t": t, "x": x, "y": y, "theta": theta, "e": e,
             "e_sensor": e_sensor_guardado, "wL": wL, "wR": wR,
-            "u": u, "ise": ise}
+            "u": u, "ise": float(e_cuadrado), "ise_total": ise_total,
+            "linea": np.array(linea_guardada), "t_enganche": t_enganche}
 
 
 def comparar_periodos_de_control(t_final: float = 8.0,
@@ -320,8 +515,9 @@ def comparar_periodos_de_control(t_final: float = 8.0,
     resultado = {}
     for Ts in (0.005, 0.01, 0.02, 0.05, 0.1, 0.2):
         sim = simular_seguidor(t_final=t_final, Ts=Ts, ganancias=ganancias)
-        resultado[Ts] = {"ise": sim["ise"],
-                         "e_max": float(np.max(np.abs(sim["e"])))}
+        en_linea = sim["linea"]
+        error = np.abs(sim["e"][en_linea]) if np.any(en_linea) else np.array([np.nan])
+        resultado[Ts] = {"ise": sim["ise"], "e_max": float(np.max(error))}
     return resultado
 
 

@@ -6,11 +6,14 @@ Si esta solución se implementara en un producto, se dejaría en operación:
 
 \begin{enumerate}
 	\item \textbf{Filtro de media móvil sobre la medición} antes de usarla en el
-	      lazo: mejora el ISE de forma medible y cuesta nueve sumas.
+	      lazo: baja el ISE $95\ \%$ y la dispersión entre corridas, y cuesta
+	      nueve sumas.
 	\item \textbf{BDF o LSODA} para simular el motor: con el motor real, un método
 	      explícito paga dos órdenes más de evaluaciones por la misma respuesta.
-	\item \textbf{Control cada 20 ms}: con el lazo del modelo el periodo no es
-	      crítico, pero deja margen si mañana se suben las ganancias.
+	\item \textbf{Control cada 20 ms}: es el óptimo medido. Más rápido, el lazo
+	      reacciona al salto de cuantización de $4\ \mathrm{mm}$ del sensor; más
+	      lento, el retenedor deja pasar las curvas y a $200\ \mathrm{ms}$ el
+	      robot se sale de la pista.
 	\item \textbf{Spline cúbico} para leer los sensores en instantes que no
 	      coinciden: error comparable al lineal pero sin los quiebres, y el
 	      Lagrange global se descarta porque oscila.
@@ -18,12 +21,16 @@ Si esta solución se implementara en un producto, se dejaría en operación:
 
 \subsection{Limitaciones y trabajo futuro}
 
-Con ruido mayor o un motor más rápido el periodo de muestreo sí se vuelve
-crítico: se midió que, con ganancias agresivas, muestrear a $200\ \mathrm{ms}$
-multiplica el error por casi un orden de magnitud. El modelo no incluye
-deslizamiento de ruedas ni fricción seca;
-incluirlos obligaría a volver a identificar el sistema y probablemente a
-replantear el controlador.
+El resultado más frágil es el enganche: el robot arranca $20\ \mathrm{cm}$
+afuera y a $45^\circ$, y solo se engancha porque la tira de sensores mide
+$28\ \mathrm{mm}$. Con una tira más corta, o entrando con más ángulo, la línea
+pasa por debajo en menos de una muestra de control y el robot la pierde. Por eso
+el controlador usa el tope de giro y, al perder la línea ya enganchada, gira
+hacia el lado donde la vio por última vez.
+
+El modelo no incluye deslizamiento de ruedas ni fricción seca; incluirlos
+obligaría a volver a identificar el sistema y probablemente a replantear el
+controlador.
 
 Queda como trabajo futuro comparar el controlador de búsqueda pura con un
 regulador lineal cuadrático, que también se alimenta del modelo y que en teoría

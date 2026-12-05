@@ -48,9 +48,9 @@ def leer_bits(x: float, y: float, theta: float, p_flip: float = 0.0,
               rng: np.random.Generator = None, robot: dict = None) -> np.ndarray:
     """Los 8 bits que entrega la tira de fototransistores.
 
-    Un sensor marca 1 si la línea (una circunferencia de radio `radio_linea`)
-    pasa debajo de él, con un margen de medio `ancho_linea`. Con `p_flip > 0`
-    se simula ruido eléctrico: cada bit puede leerse al revés.
+    Un sensor marca 1 si la línea (el estadio de `largo_recto` por
+    `2*radio_pista`) pasa debajo de él, con un margen de medio `ancho_linea`.
+    Con `p_flip > 0` se simula ruido eléctrico: cada bit puede leerse al revés.
 
     Args:
         x, y, theta: estado del robot.
@@ -63,7 +63,7 @@ def leer_bits(x: float, y: float, theta: float, p_flip: float = 0.0,
     """
     robot = modelo.ROBOT if robot is None else robot
     sx, sy = posiciones(x, y, theta, robot)
-    dentro = np.abs(np.hypot(sx, sy) - robot["radio_linea"]) <= robot["ancho_linea"] / 2.0
+    dentro = np.abs(modelo.error_de_linea(sx, sy, robot)) <= robot["ancho_linea"] / 2.0
     bits = dentro.astype(int)
     if p_flip > 0.0 and rng is not None:
         bits = bits ^ (rng.random(bits.size) < p_flip).astype(int)

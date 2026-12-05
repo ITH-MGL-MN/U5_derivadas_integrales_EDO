@@ -75,7 +75,7 @@ def flujo() -> None:
 def sensores() -> None:
     """Señal medida con ruido contra el error real."""
     med = mediciones.generar()
-    sim = modelo.simular_seguidor(8.0)
+    sim = modelo.simular_seguidor(30.0)
     figura, eje = plt.subplots(figsize=(8, 3.4))
     eje.plot(sim["t"], sim["e_sensor"], color=ROJO, lw=1.2, label="lo que ve el robot (byte)")
     eje.plot(sim["t"], sim["e"], color=AZUL, lw=2.0, label="error real")
@@ -90,17 +90,19 @@ def derivadas() -> None:
     """Velocidad estimada sin filtro y con dos filtros."""
     med = mediciones.generar()
     comp = derivacion.comparar_derivadas(med["t"], med["cuentas_izq"], med["w_exacta"])
-    figura, ejes = plt.subplots(2, 1, figsize=(8, 5.2), sharex=True,
+    figura, ejes = plt.subplots(2, 1, figsize=(8, 5.2),
                                 gridspec_kw={"height_ratios": [2, 1]})
     ejes[0].plot(comp["t"], comp["sin_filtro"], color=ROJO, lw=1.0, label="sin filtro")
     ejes[0].plot(comp["t"], comp["media_movil"], color=AZUL, lw=2.0, label="media móvil")
     ejes[0].plot(comp["t"], comp["savitzky_golay"], color=VERDE, lw=1.6, label="Savitzky-Golay")
     ejes[0].set_ylabel("ω (rad/s)")
+    ejes[0].set_xlabel("t (s)")
     ejes[0].legend(frameon=False, ncol=3)
     ejes[0].grid(alpha=0.25)
-    nombres = list(comp["errores"])
-    valores = [comp["errores"][n] for n in nombres]
-    ejes[1].bar(nombres, valores, color=[ROJO, AZUL, VERDE])
+    nombres = ["sin\nfiltro", "media\nmóvil", "Savitzky\nGolay"]
+    valores = [comp["errores"][n] for n in comp["errores"]]
+    ejes[1].bar(range(3), valores, color=[ROJO, AZUL, VERDE])
+    ejes[1].set_xticks(range(3), nombres, fontsize=7)
     ejes[1].set_ylabel("error RMS")
     ejes[1].grid(alpha=0.25, axis="y")
     _guardar(figura, "derivada.pdf")
@@ -109,7 +111,7 @@ def derivadas() -> None:
 def interpolacion_figura() -> None:
     """Muestras irregulares y las interpolaciones."""
     med = mediciones.generar()
-    sim = modelo.simular_seguidor(8.0)
+    sim = modelo.simular_seguidor(30.0)
     t_consulta = np.linspace(med["t"][0], med["t"][-1], 400)
     figura, eje = plt.subplots(figsize=(8, 3.6))
     eje.plot(med["t"], med["e"], "o", ms=3, color="black", label="muestras")
@@ -167,26 +169,48 @@ def identificacion() -> None:
 
 
 def trayectoria() -> None:
-    """La línea y la trayectoria del robot."""
-    sim = modelo.simular_seguidor(8.0)
-    figura, eje = plt.subplots(figsize=(5.2, 5.2))
-    angulo = np.linspace(0, 2 * np.pi, 400)
-    eje.plot(np.cos(angulo), np.sin(angulo), color="#bbbbbb", lw=2, label="línea")
-    eje.plot(sim["x"], sim["y"], color=ROJO, lw=2, label="trayectoria")
-    eje.plot(sim["x"][0], sim["y"][0], "o", color=AZUL, ms=8, label="inicio")
-    eje.plot(sim["x"][-1], sim["y"][-1], "s", color=VERDE, ms=8, label="final")
+    """La pista, la trayectoria y el robot dibujado a escala."""
+    sim = modelo.simular_seguidor(30.0)
+    figura, eje = plt.subplots(figsize=(6.3, 3.4))
+    pista_x, pista_y = modelo.pista()
+    eje.plot(pista_x, pista_y, color="#bbbbbb", lw=2.2, label="pista")
+
+    en_linea = sim["linea"]
+    t = sim["t"]
+    eje.plot(sim["x"][~en_linea], sim["y"][~en_linea], color="#7f7f7f",
+             lw=1.4, ls=(0, (4, 2)), label="búsqueda (sin línea)")
+    eje.plot(sim["x"][en_linea], sim["y"][en_linea], color=ROJO, lw=1.8,
+             label="trayectoria")
+    eje.plot(sim["x"][0], sim["y"][0], "o", color=AZUL, ms=7,
+             label="inicio, 20 cm afuera")
+
+    for rueda in modelo.ruedas_del_robot(sim["x"][-1], sim["y"][-1],
+                                         sim["theta"][-1]):
+        eje.add_patch(plt.Polygon(rueda, closed=True, facecolor=ROJO,
+                                  edgecolor="#7b241c", lw=0.7, zorder=4))
+    eje.add_patch(plt.Polygon(modelo.chasis_del_robot(sim["x"][-1], sim["y"][-1],
+                                                      sim["theta"][-1]),
+                              closed=True, facecolor="#e8eef7",
+                              edgecolor="#1f4e79", lw=0.9, zorder=3))
+    eje.add_patch(plt.Polygon(modelo.tira_del_robot(sim["x"][-1], sim["y"][-1],
+                                                    sim["theta"][-1]),
+                              closed=True, facecolor="#2b2b2b", edgecolor="black",
+                              lw=0.6, zorder=5))
+
     eje.set_aspect("equal")
+    eje.set_xlim(-0.85, 0.85)
+    eje.set_ylim(-0.62, 0.62)
     eje.set_xlabel("x (m)")
     eje.set_ylabel("y (m)")
-    eje.legend(frameon=False, loc="lower left")
-    eje.grid(alpha=0.25)
+    eje.legend(frameon=False, fontsize=7.5, ncol=2, loc="upper center",
+               bbox_to_anchor=(0.5, -0.16))
+    eje.grid(alpha=0.2)
     _guardar(figura, "trayectoria.pdf")
 
 
 def cajas() -> None:
     """Cajas del Monte Carlo con y sin filtro."""
-    rapido = {"Kp": 80.0, "Kd": 16.0, "Ld": 0.4}
-    resultado = montecarlo.comparar_filtros(n=20, p_flip=0.05, ganancias=rapido)
+    resultado = montecarlo.comparar_filtros(n=20, p_flip=0.05)
     figura, eje = plt.subplots(figsize=(6.5, 4))
     eje.boxplot([resultado["sin_filtro"], resultado["filtrado"]],
                 tick_labels=["sin filtro", "con filtro"])
@@ -198,7 +222,7 @@ def cajas() -> None:
 def animacion_gif() -> None:
     """Copia el GIF de la trayectoria para el anexo."""
     origen = RAIZ / "datos" / "seguidor_linea" / "trayectoria.gif"
-    sim = modelo.simular_seguidor(8.0)
+    sim = modelo.simular_seguidor(30.0)
     animacion.guardar_gif(sim, origen, cada=40)
     shutil.copy(origen, DESTINO / "trayectoria.gif")
     print("  ✔ trayectoria.gif")
