@@ -2970,8 +2970,9 @@ todos.
 
 ### Diagrama de flujo del problema
 
-*Figura 1.1. Cadena del proyecto: cada bloque es una etapa y arriba va la unidad
-del curso que la resuelve. La produce la celda
+*Figura 1.1. Cadena del proyecto: cada bloque es una etapa; debajo, la unidad
+del curso que la resuelve y, en gris, los métodos de otras unidades que quedan
+dentro de las funciones ya implementadas. La produce la celda
 siguiente.*
 
 **Objetivo y alcance.** Simular el seguidor, medir su desempeño, identificar su
@@ -2993,7 +2994,10 @@ etapas = [
     (6.5, 3.0, "EDO del<br>motor"),
     (8.5, 3.0, "Control<br>ZOH"),
 ]
-unidades = ["Unidad 5", "Unidad 5", "Unidad 4", "Unidad 5", "Modelo"]
+unidades = ["Unidad 5", "Unidad 5", "Unidad 4", "Unidad 5", "Modelo propio"]
+dentro = ["promedio del byte", "mínimos cuadrados<br>(unidad 3)",
+          "sistema tridiagonal<br>(unidad 3)",
+          "raíces (unidad 2)<br>y sistemas (unidad 3)", "tangente inversa"]
 
 figura = go.Figure()
 for x, y, texto in etapas:
@@ -3001,14 +3005,19 @@ for x, y, texto in etapas:
                      line=dict(color="#1f77b4", width=2), fillcolor="rgba(31,119,180,0.12)")
     figura.add_annotation(x=x, y=y, text=texto, showarrow=False, font=dict(size=12))
 for x, unidad in zip([0.5, 2.5, 4.5, 6.5, 8.5], unidades):
-    figura.add_annotation(x=x, y=2.05, text=unidad, showarrow=False,
+    figura.add_annotation(x=x, y=2.15, text=unidad, showarrow=False,
                           font=dict(size=10, color="#666666"))
+# Debajo de la unidad, los métodos de otras unidades que van dentro de las
+# funciones ya implementadas: nadie los vuelve a programar, pero se usan.
+for x, oculto in zip([0.5, 2.5, 4.5, 6.5, 8.5], dentro):
+    figura.add_annotation(x=x, y=1.55, text=oculto, showarrow=False,
+                          font=dict(size=8, color="#999999"))
 for x in (1.35, 3.35, 5.35, 7.35):
     figura.add_annotation(x=x + 0.3, y=3.0, ax=x, ay=3.0, axref="x", ayref="y",
                           text="", showarrow=True, arrowhead=2, arrowcolor="#888888")
-figura.update_layout(template="plotly_white", height=330, showlegend=False,
+figura.update_layout(template="plotly_white", height=360, showlegend=False,
                      xaxis=dict(visible=False, range=[-0.7, 9.7]),
-                     yaxis=dict(visible=False, range=[1.7, 3.9]),
+                     yaxis=dict(visible=False, range=[1.3, 3.9]),
                      margin=dict(l=10, r=10, t=20, b=10))
 figura.show()
 
@@ -3293,16 +3302,20 @@ métodos numéricos no aparecen porque van **dentro** de otra cosa:
 
 | Donde parece que no hay método | Qué hay dentro |
 |---|---|
-| `BDF` y `Radau` resuelven sistemas rígidos | en cada paso hay que resolver un **sistema de ecuaciones no lineal**: Newton-Raphson con su jacobiano |
-| `solve_ivp` devuelve valores en instantes arbitrarios | interpolación del *dense output* (un polinomio por tramo) |
-| El spline cúbico dibuja una curva suave | un **sistema tridiagonal** cuyas incógnitas son las segundas derivadas |
-| La regresión ajusta el modelo | **mínimos cuadrados** por descomposición QR y búsqueda iterativa (Levenberg-Marquardt) |
-| La búsqueda pura del controlador | una **raíz** y una tangente: geometría resuelta con `arctan2` |
+| `BDF` y `Radau` resuelven sistemas rígidos | en cada paso hay que resolver un **sistema de ecuaciones no lineal**: Newton-Raphson (unidad 2) con su jacobiano |
 | El control de paso de `RK45` | estimar el error y **buscar** el paso que cumple la tolerancia |
-| El filtro de Savitzky-Golay | un ajuste polinomial por mínimos cuadrados en cada ventana |
+| `solve_ivp` devuelve valores en instantes arbitrarios | interpolación del *dense output* (un polinomio por tramo, unidad 4) |
+| El spline cúbico dibuja una curva suave | un **sistema tridiagonal** cuyas incógnitas son las segundas derivadas (unidad 3) |
+| `curve_fit` ajusta la exponencial | **Gauss-Newton**: en cada iteración se resuelve un sistema lineal por QR (unidades 2 y 3) |
+| `np.linalg.eigvals` saca los polos del motor | **iteración QR** sobre la matriz del sistema (unidad 3) |
+| El filtro de Savitzky-Golay | un ajuste polinomial por mínimos cuadrados en cada ventana (unidad 3) |
+| La búsqueda pura del controlador | una **tangente inversa** resuelta con `arctan2` |
+| La prueba $t$ del Monte Carlo | medias, varianzas y cuantiles de la **distribución $t$** (estadística) |
 
 Escribir esta tabla en el reporte demuestra que se entiende que la librería no
-hace magia: hace, muy bien, lo que ya se vio en el curso.
+hace magia: hace, muy bien, lo que ya se vio en el curso. Fíjate en las unidades:
+el proyecto programa las 4 y 5, pero **toca las cinco** del curso, porque las 2
+y 3 viven dentro de las funciones que ya están hechas.
 """
 
 SECCION_3_05B = f"""

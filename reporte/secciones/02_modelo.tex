@@ -270,14 +270,16 @@ numéricos no aparecen porque van \emph{dentro} de otra cosa
 	\centering
 	\caption{Métodos numéricos escondidos dentro de las herramientas usadas.}
 	\label{tab:invisibles}
-	\begin{tblr}[theme=mn]{colspec={X[0.42,l] X[0.48,l]}}
+	\begin{tblr}[theme=mn]{colspec={X[0.40,l] X[0.50,l]}}
 		Donde parece que no hay método & Qué hay dentro \\
-		BDF y Radau resuelven sistemas rígidos & en cada paso, un sistema de ecuaciones no lineal resuelto con Newton-Raphson y su jacobiano \\
-		\texttt{solve\_ivp} da valores en instantes arbitrarios & interpolación del \emph{dense output} (un polinomio por tramo) \\
-		El spline cúbico dibuja una curva suave & un sistema tridiagonal cuyas incógnitas son las segundas derivadas \\
-		La regresión ajusta el modelo & mínimos cuadrados por descomposición QR y búsqueda iterativa \\
-		La búsqueda pura del controlador & una raíz y una tangente, resueltas con \texttt{arctan2} \\
+		BDF y Radau resuelven sistemas rígidos & en cada paso, un sistema de ecuaciones no lineal resuelto con Newton-Raphson (unidad 2) y su jacobiano \\
 		El control de paso de RK45 & estimar el error y buscar el paso que cumple la tolerancia \\
-		El filtro de Savitzky-Golay & un ajuste polinomial por mínimos cuadrados en cada ventana \\
+		\texttt{solve\_ivp} da valores en instantes arbitrarios & interpolación del \emph{dense output}, un polinomio por tramo (unidad 4) \\
+		El spline cúbico dibuja una curva suave & un sistema tridiagonal cuyas incógnitas son las segundas derivadas (unidad 3) \\
+		\texttt{curve\_fit} ajusta la exponencial & Gauss-Newton: en cada iteración, un sistema lineal resuelto por QR (unidades 2 y 3) \\
+		\texttt{np.linalg.eigvals} saca los polos del motor & iteración QR sobre la matriz del sistema (unidad 3) \\
+		El filtro de Savitzky-Golay & un ajuste polinomial por mínimos cuadrados en cada ventana (unidad 3) \\
+		La búsqueda pura del controlador & una tangente inversa resuelta con \texttt{arctan2} \\
+		La prueba $t$ del Monte Carlo & medias, varianzas y cuantiles de la distribución $t$ (estadística) \\
 	\end{tblr}
 \end{table}

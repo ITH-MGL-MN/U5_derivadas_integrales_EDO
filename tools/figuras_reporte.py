@@ -60,27 +60,6 @@ def _guardar(figura, nombre: str) -> None:
     print(f"  ✔ {nombre}")
 
 
-def flujo() -> None:
-    """Diagrama de flujo de las etapas del proyecto."""
-    etapas = ["Sensor\n(encoder + línea)", "Suavizado\ny derivada",
-              "Interpolación\nasíncrona", "EDO\ndel motor", "Control\nZOH"]
-    unidades = ["Unidad 5", "Unidad 5", "Unidad 4", "Unidad 5", "Modelo"]
-    figura, eje = plt.subplots(figsize=(9.5, 2.6))
-    for k, (texto, unidad) in enumerate(zip(etapas, unidades)):
-        x = k * 2.0
-        eje.add_patch(plt.Rectangle((x - 0.8, 0.3), 1.6, 0.7, fill=True,
-                                    facecolor="#e8f0f8", edgecolor=AZUL, lw=1.6))
-        eje.text(x, 0.65, texto, ha="center", va="center", fontsize=9)
-        eje.text(x, 0.12, unidad, ha="center", va="center", fontsize=7.5, color="#555555")
-        if k < len(etapas) - 1:
-            eje.annotate("", xy=(x + 1.15, 0.65), xytext=(x + 0.85, 0.65),
-                         arrowprops=dict(arrowstyle="->", color="#777777", lw=1.4))
-    eje.set_xlim(-1.0, 9.0)
-    eje.set_ylim(0.0, 1.05)
-    eje.axis("off")
-    _guardar(figura, "flujo.pdf")
-
-
 def sensores() -> None:
     """Señal medida con ruido contra el error real."""
     med = mediciones.generar()
@@ -249,7 +228,6 @@ def main() -> int:
     """
     DESTINO.mkdir(parents=True, exist_ok=True)
     print("Generando figuras del reporte:")
-    flujo()
     sensores()
     derivadas()
     interpolacion_figura()

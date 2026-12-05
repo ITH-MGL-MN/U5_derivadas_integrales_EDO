@@ -1,0 +1,47 @@
+% Diagrama de flujo del proyecto: las cinco etapas de la cadena, la unidad del
+% curso que resuelve cada una y los métodos de otras unidades que quedan dentro
+% de las funciones ya implementadas.
+% Se incluye con \input{figuras/flujo} dentro de un entorno figure.
+
+\begin{tikzpicture}[
+		x=1cm, y=1cm,
+		etapa/.style={draw=azulMN, fill=azulMN!12, line width=0.6pt,
+				rounded corners=1.5pt, text width=2.9cm, minimum height=1.3cm,
+				align=center, font=\fontsize{7.8}{9}\selectfont},
+		unidad/.style={font=\fontsize{6.8}{7.6}\selectfont, grisMN},
+		dentro/.style={font=\fontsize{5.5}{6.3}\selectfont, grisMN!85,
+				text width=3.35cm, align=center, hyphenpenalty=10000},
+		flecha/.style={->, >={Stealth[length=2.4pt]}, grisMN, line width=0.5pt}
+	]
+
+	% Separación entre los centros de dos etapas: 3.34 cm = 2.9 de caja + 0.44
+	% de hueco para la flecha.
+	\def\paso{3.34}
+
+	\node[etapa] (e1) at (0, 0) {Sensor\\(encoder + línea)};
+	\node[etapa] (e2) at (\paso, 0) {Suavizado\\y derivada};
+	\node[etapa] (e3) at (2*\paso, 0) {Interpolación\\asíncrona};
+	\node[etapa] (e4) at (3*\paso, 0) {EDO\\del motor};
+	\node[etapa] (e5) at (4*\paso, 0) {Control\\ZOH};
+
+	\draw[flecha] (e1) -- (e2);
+	\draw[flecha] (e2) -- (e3);
+	\draw[flecha] (e3) -- (e4);
+	\draw[flecha] (e4) -- (e5);
+
+	% Unidad del curso que resuelve cada etapa.
+	\node[unidad] at (0, -1.05) {Unidad 5};
+	\node[unidad] at (\paso, -1.05) {Unidad 5};
+	\node[unidad] at (2*\paso, -1.05) {Unidad 4};
+	\node[unidad] at (3*\paso, -1.05) {Unidad 5};
+	\node[unidad] at (4*\paso, -1.05) {Modelo propio};
+
+	% Métodos de otras unidades que quedan dentro de las funciones ya hechas:
+	% nadie los programa otra vez, pero están ahí y se usan.
+	\node[dentro] at (0, -1.85) {promedio del byte};
+	\node[dentro] at (\paso, -1.85) {mínimos cuadrados\\(unidad 3)};
+	\node[dentro] at (2*\paso, -1.85) {sistema tridiagonal\\(unidad 3)};
+	\node[dentro] at (3*\paso, -1.85) {raíces (unidad 2)\\sistemas lineales (unidad 3)};
+	\node[dentro] at (4*\paso, -1.85) {tangente inversa};
+
+\end{tikzpicture}
