@@ -38,11 +38,11 @@ mismo ejemplo numérico, cómo esas piezas producen el número que el robot usa.
 	\end{minipage}
 
 	\caption{Componentes del seguidor de línea. A la izquierda, la planta: los dos
-		motores con encoder mueven las ruedas y fijan la separación
-		$2d = 150\ \mathrm{mm}$; la tira de ocho sensores va
-		$s_f = 20\ \mathrm{mm}$ delante del centro y la línea de
-		$12\ \mathrm{mm}$ pasa bajo ella. A la derecha, el perfil: el radio de
-		rueda $r = 30\ \mathrm{mm}$ es lo que convierte giro en avance.}
+		motores con encoder mueven las ruedas y fijan la separación entre
+		ruedas $2d = 150\ \mathrm{mm}$; la tira de ocho sensores se adelanta
+		$s_f = 20\ \mathrm{mm}$ respecto al centro del robot y la línea, de
+		$12\ \mathrm{mm}$ de ancho, pasa bajo ella. A la derecha, el perfil: el
+		radio de rueda $r = 30\ \mathrm{mm}$ es lo que convierte giro en avance.}
 	\label{fig:componentes}
 \end{figure}
 
@@ -65,15 +65,7 @@ motores con encoder, una tira de sensores y un lazo a tasa fija.
 	\end{tblr}
 \end{table}
 
-Dos diferencias se declaran en lugar de esconderse. Primero, la tira comercial
-estándar separa sus sensores $9.525\ \mathrm{mm}$; el modelo usa
-$s_p = 4\ \mathrm{mm}$, propio de una versión de alta densidad, y con ocho
-sensores cubre $28\ \mathrm{mm}$, suficiente para una línea de
-$12\ \mathrm{mm}$. Segundo, el ancho de vía del chasis comercial ($149\ \mathrm{mm}$)
-es consistente con la separación entre ruedas del modelo ($150\ \mathrm{mm}$),
-pero la tira se monta más adelante de lo que dice $s_f = 20\ \mathrm{mm}$: se
-dejó corta porque un sensor más alejado del centro anticipa la curvatura y
-volvería el lazo más fácil de lo que es en la práctica.
+Dos diferencias se declaran en lugar de esconderse. Primero, la tira comercial estándar separa sus sensores $9.525\ \mathrm{mm}$; el modelo usa una separación entre sensores $s_p = 4\ \mathrm{mm}$, propia de una versión de alta densidad, y con ocho sensores cubre $28\ \mathrm{mm}$, suficiente para una línea de $12\ \mathrm{mm}$. Segundo, el ancho de vía del chasis comercial ($149\ \mathrm{mm}$) es consistente con la separación entre ruedas del modelo ($150\ \mathrm{mm}$), pero la tira se monta más adelante de lo que dice su distancia al centro, $s_f = 20\ \mathrm{mm}$: se dejó corta porque un sensor más alejado del centro anticipa la curvatura y volvería el lazo más fácil de lo que es en la práctica.
 
 La \autoref{fig:fotos} muestra cómo se ven esos componentes en la realidad. Las
 fotografías son del fabricante y se citan como tales; los esquemas de las
@@ -131,6 +123,8 @@ la mecánica \cite{chapra2015}.
 	J\,\frac{\mathrm{d}\omega}{\mathrm{d}t} = K_t\,i - b\,\omega - T_L.
 \end{equation}
 
+En estas dos ecuaciones $i$ es la corriente del inducido, $\omega$ la velocidad angular del eje, $V$ la tensión aplicada al motor, $R$ la resistencia del devanado, $L$ su inductancia, $K_e$ la constante de fuerza contraelectromotriz, $K_t$ la constante de par, $J$ la inercia del rotor con su rueda, $b$ la fricción viscosa y $T_L$ el par de carga.
+
 El robot, con tracción diferencial \cite{siegwart2011}, se mueve según
 
 \begin{equation}
@@ -138,31 +132,21 @@ El robot, con tracción diferencial \cite{siegwart2011}, se mueve según
 	\frac{\mathrm{d}y}{\mathrm{d}t} = v\sin\theta, \quad
 	\frac{\mathrm{d}\theta}{\mathrm{d}t} = u,
 \end{equation}
-donde $u$ es la corrección de rumbo que calcula el controlador. La pista es un
-estadio de largo recto $L$ y radio $R_p$ en los extremos, así que el error
-lateral vale por partes: la distancia al recto menos $R_p$ cuando el robot va por
-el tramo recto, y la distancia al centro del semicírculo menos $R_p$ cuando va
-por las curvas,
+donde $(x,y)$ es la posición del centro del robot, $\theta$ su rumbo medido desde el eje $x$, $v$ la velocidad de avance y $u$ la corrección de rumbo que calcula el controlador. La pista es un estadio de largo recto $\ell$ y radio $R_p$ en los extremos, así que el error lateral vale por partes: la distancia al recto menos $R_p$ cuando el robot va por el tramo recto, y la distancia al centro del semicírculo menos $R_p$ cuando va por las curvas,
 
 \begin{equation}
 	e(x,y) =
 	\begin{cases}
-		|y| - R_p, & |x| \le L/2,\\[2pt]
-		\sqrt{\left(|x| - L/2\right)^2 + y^2} - R_p, & |x| > L/2.
+		|y| - R_p, & |x| \le \ell/2,\\[2pt]
+		\sqrt{\left(|x| - \ell/2\right)^2 + y^2} - R_p, & |x| > \ell/2.
 	\end{cases}
 \end{equation}
 
-Ese cambio importa: con un círculo la curvatura es constante y el robot solo
-tiene que girar siempre igual; con un estadio pasa de no girar en los rectos a
-girar a razón $v_0/R_p = 1.2\ \mathrm{rad/s}$ en las curvas, y ahí está la parte
-difícil del control.
+Ese cambio importa: con un círculo la curvatura es constante y el robot solo tiene que girar siempre igual; con un estadio pasa de no girar en los rectos a girar a razón $v_0/R_p = 1.2\ \mathrm{rad/s}$ en las curvas, con $v_0$ la velocidad de avance nominal, y ahí está la parte difícil del control.
 
 \subsubsection{De dónde sale la medición: el sensor de 8 fototransistores}
 
-El robot \textbf{no} conoce $e$: conoce la lectura de 8 fototransistores en una
-tira delante de él. La tira va perpendicular al rumbo, a una distancia
-$s_f$ del centro, con separación $s_p$ entre sensores. El sensor $k$ está en el
-mundo en
+El robot \textbf{no} conoce el error real $e$: conoce la lectura de $n = 8$ fototransistores en una tira delante de él. La tira va perpendicular al rumbo, a una distancia $s_f$ del centro del robot, con separación $s_p$ entre sensores. El sensor $k$, contado desde un extremo de la tira ($k = 0, 1, \dots, n-1$), está en el mundo en
 
 \begin{equation}
 	\begin{aligned}
@@ -170,17 +154,14 @@ mundo en
 		y_k &= y + s_f\sin\theta + s_{p}\!\left(k - \tfrac{n-1}{2}\right)\cos\theta,
 	\end{aligned}
 \end{equation}
-y entrega 1 si la línea pasa debajo de él, 0 si no. Los 8 bits forman un byte, y
-el error que se lee es el centroide de los sensores encendidos:
+y entrega 1 si la línea pasa debajo de él, 0 si no. Los $n$ bits forman un byte, y el error que se lee es el centroide de los sensores encendidos:
 
 \begin{equation}
 	\hat e = s_p\left( \bar k - \frac{n-1}{2} \right),
 	\qquad
 	\bar k = \frac{1}{n_e}\sum_{k\in S} k,
 \end{equation}
-donde $S$ es el conjunto de sensores encendidos y $n_e$ su número. Ese error
-está \textbf{cuantizado} a pasos de $s_p = 4\ \mathrm{mm}$; si ningún sensor ve
-la línea, $S$ queda vacío y la línea se da por perdida.
+donde $\hat e$ es el error lateral estimado, $S$ el conjunto de sensores encendidos, $n_e$ su número y $\bar k$ el índice medio de esos sensores. Ese error está \textbf{cuantizado} a pasos de $s_p = 4\ \mathrm{mm}$; si ningún sensor ve la línea, $S$ queda vacío y la línea se da por perdida.
 
 \begin{figure}[h!]
 	\centering
@@ -222,7 +203,7 @@ $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 		Parámetro & Valor & Unidad \\
 		Radio de rueda $r$ & 0.03 & m \\
 		Media distancia entre ruedas $d$ & 0.075 & m \\
-		Largo del recto $L$ & 1.0 & m \\
+		Largo del recto $\ell$ & 1.0 & m \\
 		Radio de las curvas $R_p$ & 0.25 & m \\
 		Velocidad de avance $v_0$ & 0.3 & m/s \\
 		Sensores de línea $n$ & 8 & — \\
@@ -266,13 +247,7 @@ $20\ \mathrm{ms}$. Un desarrollo analítico daría una fórmula que nadie puede
 evaluar con datos de un encoder.
 
 \paragraph{¿Por qué se eligieron estos métodos y se descartaron otros?}
-Se descartó derivar sin filtrar porque el ruido se amplifica como $1/h$ y la
-\autoref{sec:derivada} lo cuantifica; se descartó el polinomio de Lagrange
-global porque oscila y se desborda con cientos de muestras; se descartó Simpson
-sobre los datos del encoder porque exige paso uniforme y el muestreo es
-irregular; se descartó RK45 en el escenario rígido porque el paso lo impone la
-estabilidad y no la precisión; y se descartó sintonizar el controlador a mano
-porque el modelo ya entrega las ganancias.
+Se descartó derivar sin filtrar porque el ruido se amplifica como $1/h$, con $h$ el paso entre muestras, y la \autoref{sec:derivada} lo cuantifica; se descartó el polinomio de Lagrange global porque oscila y se desborda con cientos de muestras; se descartó Simpson sobre los datos del encoder porque exige paso uniforme y el muestreo es irregular; se descartó RK45 en el escenario rígido porque el paso lo impone la estabilidad y no la precisión; y se descartó sintonizar el controlador a mano porque el modelo ya entrega las ganancias.
 
 \paragraph{¿Cómo se adaptaron las herramientas base?}
 Se cambiaron los parámetros físicos, el periodo de muestreo del controlador y las

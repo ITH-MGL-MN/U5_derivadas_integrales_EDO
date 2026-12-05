@@ -128,7 +128,7 @@ rígido con el motor real y no lo es con una inductancia grande}.
 \subsection{Identificación del sistema dinámico}
 
 Con la respuesta al escalón se ajustó un modelo de primer orden por mínimos
-cuadrados \cite{shampine1994}: $k = 10.38\ \mathrm{rad/s}$ y $\tau = 0.189\ \mathrm{s}$, con un
+cuadrados \cite{shampine1994}: la ganancia $k = 10.38\ \mathrm{rad/s}$ y la constante de tiempo $\tau = 0.189\ \mathrm{s}$, con un
 residuo RMS de $0.0024$. La \autoref{tab:ajuste} lo compara con los polos del
 modelo de segundo orden sacados de la matriz del sistema: el polo lento vale
 $0.1887\ \mathrm{s}$ —casi idéntico al ajustado— y el rápido vale
@@ -229,7 +229,7 @@ seguimiento, no la búsqueda. La \autoref{tab:montecarlo} y la
 	\end{tblr}
 
 	\smallskip
-	\footnotesize Prueba $t$ pareada: $p = 4.4\times10^{-5}$, mejora media de
+	\footnotesize Prueba $t$ pareada: valor $p = 4.4\times10^{-5}$, mejora media de
 	$95.6\ \%$.
 \end{table}
 
@@ -240,7 +240,6 @@ seguimiento, no la búsqueda. La \autoref{tab:montecarlo} y la
 	\label{fig:montecarlo}
 \end{figure}
 
-\textbf{Lectura.} La mejora media es de $95.6\ \%$ y la prueba $t$ pareada da
-$p = 4.4\times10^{-5}$: la diferencia no es casualidad. El filtro baja también la
+\textbf{Lectura.} La mejora media es de $95.6\ \%$ y la prueba $t$ pareada da un valor $p = 4.4\times10^{-5}$: la diferencia no es casualidad. El filtro baja también la
 dispersión (de $2.7\times10^{-5}$ a $1.9\times10^{-7}$), que es lo que importa en
 un lazo real: no basta con acertar en promedio, hay que acertar siempre.
