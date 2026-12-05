@@ -11,10 +11,8 @@ citar una función concreta en lugar de ``el programa''.
 	\centering
 	\caption{Archivos de la caja de herramientas y su responsabilidad.}
 	\label{tab:archivos}
-	\begin{tabular}{ll}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={l l}}
 		Archivo & Qué contiene \\
-		\midrule
 		\texttt{modelo.py} & motor, cinemática, controlador y diagnóstico de rigidez \\
 		\texttt{mediciones.py} & simulación del encoder y del sensor de línea \\
 		\texttt{sensores.py} & los 8 fototransistores: bits, byte y centroide \\
@@ -27,8 +25,7 @@ citar una función concreta en lugar de ``el programa''.
 		\texttt{graficas.py} & figuras con el estilo del reporte \\
 		\texttt{tablas.py} & tablas en markdown \\
 		\texttt{animacion.py} & animación interactiva y GIF \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 \end{table}
 
 \subsection{Explicación de los algoritmos}

@@ -55,17 +55,14 @@ motores con encoder, una tira de sensores y un lazo a tasa fija.
 	\centering
 	\caption{Componentes reales equivalentes al del modelo.}
 	\label{tab:comerciales}
-	\begin{tabular}{p{0.24\textwidth}p{0.27\textwidth}p{0.235\textwidth}p{0.115\textwidth}}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={X[0.24,l] X[0.27,l] X[0.235,l] X[0.115,l]}}
 		Pieza del modelo & Equivalente comercial & Dimensiones & Masa \\
-		\midrule
 		Chasis diferencial ($2d = 150\ \mathrm{mm}$) & Pololu Romi Chassis Kit \cite{pololu_romi} & $163 \times 149 \times 70\ \mathrm{mm}$ & $160\ \mathrm{g}$ \\
 		Motor de CD de $6\ \mathrm{V}$ con encoder & Pololu 25D, 47:1, con encoder de 48 CPR \cite{pololu_25d} & $\varnothing 25 \times 67\ \mathrm{mm}$ & $95$--$110\ \mathrm{g}$ \\
 		Rueda ($r = 30\ \mathrm{mm}$) & Pololu Wheel $60 \times 8\ \mathrm{mm}$ \cite{pololu_wheel60} & $\varnothing 60 \times 8\ \mathrm{mm}$ & $11.3\ \mathrm{g}$ \\
 		Tira de reflectancia ($n = 8$) & Pololu QTR-8RC \cite{pololu_qtr8rc} & $74.9 \times 12.7 \times 3.2\ \mathrm{mm}$ & $3.1\ \mathrm{g}$ \\
 		Robot completo (referencia) & Pololu 3pi+ 32U4 \cite{pololu_3pi} & $97 \times 96 \times 36\ \mathrm{mm}$ & $100\ \mathrm{g}$ \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 \end{table}
 
 Dos diferencias se declaran en lugar de esconderse. Primero, la tira comercial
@@ -205,10 +202,8 @@ $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 	\centering
 	\caption{Parámetros del motor de corriente directa.}
 	\label{tab:motor}
-	\begin{tabular}{lll}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={l l l}}
 		Parámetro & Valor & Unidad \\
-		\midrule
 		Resistencia $R$ & 1.5 & $\Omega$ \\
 		Inductancia $L$ & $3.0\times10^{-4}$ & H \\
 		Constante $K_e = K_t$ & 0.03 & V$\cdot$s/rad, N$\cdot$m/A \\
@@ -216,18 +211,15 @@ $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 		Fricción $b$ & 0.01 & N$\cdot$m$\cdot$s \\
 		Tensión $V$ & 6.0 & V \\
 		Par de carga $T_L$ & 0.01 & N$\cdot$m \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 \end{table}
 
 \begin{table}[h!]
 	\centering
 	\caption{Parámetros del robot y del lazo de control.}
 	\label{tab:robot}
-	\begin{tabular}{lll}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={l l l}}
 		Parámetro & Valor & Unidad \\
-		\midrule
 		Radio de rueda $r$ & 0.03 & m \\
 		Media distancia entre ruedas $d$ & 0.075 & m \\
 		Largo del recto $L$ & 1.0 & m \\
@@ -239,8 +231,7 @@ $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 		Ancho de la línea & 0.012 & m \\
 		Periodo de control $T_s$ & 0.02 & s \\
 		Paso de integración & $2\times10^{-4}$ & s \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 \end{table}
 
 \subsection{Cadena de métodos numéricos seleccionados}
@@ -252,10 +243,8 @@ planteado. La \autoref{tab:cadena} lo resume.
 	\centering
 	\caption{Cadena de métodos y el criterio de cada elección.}
 	\label{tab:cadena}
-	\begin{tabular}{p{0.22\textwidth}p{0.28\textwidth}p{0.40\textwidth}}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={X[0.22,l] X[0.28,l] X[0.40,l]}}
 		Etapa & Método & Por qué ese \\
-		\midrule
 		Medición & muestreo irregular con ruido & es lo que entrega un encoder real \\
 		Suavizado & media móvil y Savitzky-Golay & el ruido se amplifica al derivar \\
 		Derivada & diferencia hacia adelante y centrada & la causal sirve en tiempo real \\
@@ -264,8 +253,7 @@ planteado. La \autoref{tab:cadena} lo resume.
 		EDO & RK45, BDF, Radau y LSODA & el sistema es rígido según las condiciones \\
 		Identificación & mínimos cuadrados no lineales & un modelo de primer orden explica la respuesta \\
 		Control & búsqueda pura con alimentación directa y ZOH & el lazo corre a tasa fija \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 \end{table}
 
 \subsection{Criterio ingenieril}
@@ -307,10 +295,8 @@ numéricos no aparecen porque van \emph{dentro} de otra cosa
 	\centering
 	\caption{Métodos numéricos escondidos dentro de las herramientas usadas.}
 	\label{tab:invisibles}
-	\begin{tabular}{p{0.42\textwidth}p{0.48\textwidth}}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={X[0.42,l] X[0.48,l]}}
 		Donde parece que no hay método & Qué hay dentro \\
-		\midrule
 		BDF y Radau resuelven sistemas rígidos & en cada paso, un sistema de ecuaciones no lineal resuelto con Newton-Raphson y su jacobiano \\
 		\texttt{solve\_ivp} da valores en instantes arbitrarios & interpolación del \emph{dense output} (un polinomio por tramo) \\
 		El spline cúbico dibuja una curva suave & un sistema tridiagonal cuyas incógnitas son las segundas derivadas \\
@@ -318,6 +304,5 @@ numéricos no aparecen porque van \emph{dentro} de otra cosa
 		La búsqueda pura del controlador & una raíz y una tangente, resueltas con \texttt{arctan2} \\
 		El control de paso de RK45 & estimar el error y buscar el paso que cumple la tolerancia \\
 		El filtro de Savitzky-Golay & un ajuste polinomial por mínimos cuadrados en cada ventana \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 \end{table}

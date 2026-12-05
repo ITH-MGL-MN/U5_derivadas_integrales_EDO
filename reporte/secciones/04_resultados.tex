@@ -30,15 +30,12 @@ la aplana y Savitzky-Golay conserva mejor los cambios de tendencia.
 	\centering
 	\caption{Error RMS de cada camino de derivación contra la velocidad real.}
 	\label{tab:derivada}
-	\begin{tabular}{lc}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={l c}}
 		Camino & Error RMS (rad/s) \\
-		\midrule
 		Sin filtro & 15.03 \\
 		Media móvil de 9 muestras & 3.67 \\
 		Savitzky-Golay (ventana 9, orden 2) & 5.10 \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 \end{table}
 
 \begin{figure}[h!]
@@ -82,16 +79,13 @@ regla se elige por la malla (trapecio para paso irregular) y no por precisión.
 	\caption{Integral del error al cuadrado en los primeros cinco segundos, por
 		regla.}
 	\label{tab:integral}
-	\begin{tabular}{lc}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={l c}}
 		Regla & ISE en $[0,\,5]$ s \\
-		\midrule
 		Izquierda & $8.811\times10^{-5}$ \\
 		Derecha & $8.630\times10^{-5}$ \\
 		Trapecio & $8.723\times10^{-5}$ \\
 		Simpson & $8.674\times10^{-5}$ \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 \end{table}
 
 \subsection{¿Es rígido el sistema?}
@@ -107,15 +101,12 @@ en tres escenarios y la evidencia es el número de evaluaciones de la pendiente
 	\caption{Evaluaciones de la pendiente por escenario e integrador, con
 		$10^{-3}$ de tolerancia relativa.}
 	\label{tab:rigidez}
-	\begin{tabular}{lrrrr}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={l r r r r}}
 		Escenario & RK45 & BDF & Radau & LSODA \\
-		\midrule
 		A · inductancia grande & 68 & 72 & 93 & 69 \\
 		B · motor real & 10598 & 118 & 128 & 114 \\
 		C · motor con control & 9740 & 170 & 216 & 196 \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 \end{table}
 
 \begin{figure}[h!]
@@ -148,14 +139,11 @@ $0.2\ \mathrm{ms}$, mil veces menor.
 	\caption{Regresión de primer orden contra los polos del modelo de segundo
 		orden.}
 	\label{tab:ajuste}
-	\begin{tabular}{lll}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={l l l}}
 		Modelo & Parámetros & Residuo / razón \\
-		\midrule
 		Primer orden (regresión) & $k = 10.38$, $\tau = 0.189$ & $0.00244$ \\
 		Polos de segundo orden & $\tau_\text{lento} = 0.1887$, $\tau_\text{rápido} = 0.0002$ & razón 943 \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 \end{table}
 
 \begin{figure}[h!]
@@ -182,18 +170,15 @@ rápido hay que muestrear? La \autoref{tab:periodos} la responde midiendo.
 	\caption{ISE del lazo con distintos periodos de muestreo, con las ganancias
 		del modelo y con ganancias $2.5$ veces mayores.}
 	\label{tab:periodos}
-	\begin{tabular}{lccc}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={l c c c}}
 		$T_s$ (ms) & ISE (modelo) & ISE (agresivo) & error máx. (m) \\
-		\midrule
 		5   & $5.58\times10^{-4}$ & $1.54\times10^{-4}$ & 0.029 \\
 		10  & $2.64\times10^{-4}$ & $1.00\times10^{-4}$ & 0.028 \\
 		20  & $1.48\times10^{-4}$ & $6.75\times10^{-5}$ & 0.026 \\
 		50  & $9.49\times10^{-4}$ & $1.01\times10^{-3}$ & 0.045 \\
 		100 & $5.16\times10^{-4}$ & $7.15\times10^{-5}$ & 0.033 \\
 		200 & $1.02\times10^{-1}$ & $1.13\times10^{-1}$ & 0.215 \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 \end{table}
 
 \begin{figure}[h!]
@@ -237,14 +222,11 @@ seguimiento, no la búsqueda. La \autoref{tab:montecarlo} y la
 	\centering
 	\caption{ISE con y sin filtro de la medición, veinte corridas pareadas.}
 	\label{tab:montecarlo}
-	\begin{tabular}{lccc}
-		\toprule
+	\begin{tblr}[theme=mn]{colspec={l c c c}}
 		Configuración & Media & Desv. est. & IC 95\,\% \\
-		\midrule
 		Sin filtro & $3.34\times10^{-5}$ & $2.70\times10^{-5}$ & $[2.15,\,4.52]\times10^{-5}$ \\
 		Con filtro & $1.46\times10^{-6}$ & $1.89\times10^{-7}$ & $[1.38,\,1.55]\times10^{-6}$ \\
-		\bottomrule
-	\end{tabular}
+	\end{tblr}
 
 	\smallskip
 	\footnotesize Prueba $t$ pareada: $p = 4.4\times10^{-5}$, mejora media de
