@@ -127,11 +127,11 @@ El motor de cada rueda se describe con dos ecuaciones acopladas: la eléctrica y
 la mecánica \cite{chapra2015}.
 
 \begin{equation}
-	L\,\frac{\mathrm{d}i}{\mathrm{d}t} = V - R\,i - K_e\,\omega
+	L\,\frac{\mathrm{d}i}{\mathrm{d}t} = V - R\,i - K_e\,\omega,
 \end{equation}
 
 \begin{equation}
-	J\,\frac{\mathrm{d}\omega}{\mathrm{d}t} = K_t\,i - b\,\omega - T_L
+	J\,\frac{\mathrm{d}\omega}{\mathrm{d}t} = K_t\,i - b\,\omega - T_L.
 \end{equation}
 
 El robot, con tracción diferencial \cite{siegwart2011}, se mueve según
@@ -139,7 +139,7 @@ El robot, con tracción diferencial \cite{siegwart2011}, se mueve según
 \begin{equation}
 	\frac{\mathrm{d}x}{\mathrm{d}t} = v\cos\theta, \quad
 	\frac{\mathrm{d}y}{\mathrm{d}t} = v\sin\theta, \quad
-	\frac{\mathrm{d}\theta}{\mathrm{d}t} = u
+	\frac{\mathrm{d}\theta}{\mathrm{d}t} = u,
 \end{equation}
 
 donde $u$ es la corrección de rumbo que calcula el controlador. La pista es un
@@ -171,19 +171,17 @@ mundo en
 \begin{equation}
 	\begin{aligned}
 		x_k &= x + s_f\cos\theta - s_{p}\!\left(k - \tfrac{n-1}{2}\right)\sin\theta,\\
-		y_k &= y + s_f\sin\theta + s_{p}\!\left(k - \tfrac{n-1}{2}\right)\cos\theta
+		y_k &= y + s_f\sin\theta + s_{p}\!\left(k - \tfrac{n-1}{2}\right)\cos\theta,
 	\end{aligned}
 \end{equation}
-
 y entrega 1 si la línea pasa debajo de él, 0 si no. Los 8 bits forman un byte, y
 el error que se lee es el centroide de los sensores encendidos:
 
 \begin{equation}
 	\hat e = s_p\left( \bar k - \frac{n-1}{2} \right),
 	\qquad
-	\bar k = \frac{1}{n_e}\sum_{k\in S} k
+	\bar k = \frac{1}{n_e}\sum_{k\in S} k,
 \end{equation}
-
 donde $S$ es el conjunto de sensores encendidos y $n_e$ su número. Ese error
 está \textbf{cuantizado} a pasos de $s_p = 4\ \mathrm{mm}$; si ningún sensor ve
 la línea, $S$ queda vacío y la línea se da por perdida.
@@ -200,7 +198,7 @@ la línea, $S$ queda vacío y la línea se da por perdida.
 		$\hat e = -4\ \mathrm{mm}$. Esos tres números son todo lo que el robot ve.}
 	\label{fig:sensor_detalle}\end{figure}
 
-Los parámetros se listan en las Tablas~\ref{tab:motor} y~\ref{tab:robot}. El diagnóstico que condiciona todo el
+Los parámetros se listan en la \autoref{tab:motor} y en la \autoref{tab:robot}. El diagnóstico que condiciona todo el
 reporte es que la constante eléctrica es de $0.2\ \mathrm{ms}$ y la mecánica de
 $0.2\ \mathrm{s}$, mil veces más lenta \cite{hairer1996}.
 

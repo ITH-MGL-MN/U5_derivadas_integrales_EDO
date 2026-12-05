@@ -5,7 +5,7 @@
 El encoder entrega cuentas enteras, en instantes irregulares, con pulsos de más y
 de menos. El sensor de línea son 8 fototransistores separados 4 mm: su lectura es
 un byte, y de ese byte sale un error \textbf{cuantizado}, no una posición
-continua. La Figura~\ref{fig:sensores} compara lo que el robot ve (el error del
+continua. La \autoref{fig:sensores} compara lo que el robot ve (el error del
 byte) con el error real: la diferencia entre las dos curvas es justo la
 cuantización del sensor, y eso es lo que hay que tratar antes de derivar.
 
@@ -21,8 +21,8 @@ cuantización del sensor, y eso es lo que hay que tratar antes de derivar.
 \label{sec:derivada}
 
 Derivar es restar dos muestras y dividir entre un paso pequeño; si la señal
-tiene ruido, esa resta lo amplifica. La Tabla~\ref{tab:derivada} cuantifica el
-error de los tres caminos \cite{chapra2015} y la Figura~\ref{fig:derivada} lo muestra: la
+tiene ruido, esa resta lo amplifica. La \autoref{tab:derivada} cuantifica el
+error de los tres caminos \cite{chapra2015} y la \autoref{fig:derivada} lo muestra: la
 estimación sin filtro oscila con amplitud comparable a la señal, la media móvil
 la aplana y Savitzky-Golay conserva mejor los cambios de tendencia.
 
@@ -54,7 +54,7 @@ movimiento es suave; con cambios bruscos, Savitzky-Golay sería preferible.
 \subsection{Interpolación asíncrona}
 
 El encoder y el sensor de línea no comparten reloj. La
-Figura~\ref{fig:interpolacion} interpola la lectura del sensor en instantes
+\autoref{fig:interpolacion} interpola la lectura del sensor en instantes
 arbitrarios con tres métodos. El error RMS de los tres es del orden de
 $2.5$--$2.9\ \mathrm{mm}$, es decir, del tamaño del ruido: la elección no la
 decide la exactitud sino la forma de la curva. El spline evita los quiebres del lineal
@@ -72,7 +72,7 @@ desborda (por eso se implementó una versión local, con cinco puntos).
 \subsection{Integral en los primeros 5 segundos}
 
 El desempeño del controlador se mide con el ISE, la integral del error al
-cuadrado. La Tabla~\ref{tab:integral} compara las cuatro reglas sobre la misma
+cuadrado. La \autoref{tab:integral} compara las cuatro reglas sobre la misma
 ventana: las diferencias son del orden de $10^{-7}$, porque la señal es suave y
 el paso es fino. La conclusión es que en este caso cualquiera sirve, y que la
 regla se elige por la malla (trapecio para paso irregular) y no por precisión.
@@ -100,7 +100,7 @@ regla se elige por la malla (trapecio para paso irregular) y no por precisión.
 Aquí está la comparación central del reporte \cite{hairer1996}. La rigidez no es una propiedad fija
 del sistema: depende de sus escalas de tiempo. Se midió con cuatro integradores \cite{scipy}
 en tres escenarios y la evidencia es el número de evaluaciones de la pendiente
-(Tabla~\ref{tab:rigidez} y Figura~\ref{fig:rigidez}).
+(\autoref{tab:rigidez} y \autoref{fig:rigidez}).
 
 \begin{table}[h!]
 	\centering
@@ -138,7 +138,7 @@ rígido con el motor real y no lo es con una inductancia grande}.
 
 Con la respuesta al escalón se ajustó un modelo de primer orden por mínimos
 cuadrados \cite{shampine1994}: $k = 10.38\ \mathrm{rad/s}$ y $\tau = 0.189\ \mathrm{s}$, con un
-residuo RMS de $0.0024$. La Tabla~\ref{tab:ajuste} lo compara con los polos del
+residuo RMS de $0.0024$. La \autoref{tab:ajuste} lo compara con los polos del
 modelo de segundo orden sacados de la matriz del sistema: el polo lento vale
 $0.1887\ \mathrm{s}$ —casi idéntico al ajustado— y el rápido vale
 $0.2\ \mathrm{ms}$, mil veces menor.
@@ -175,7 +175,7 @@ pasos aunque la curva se vea suave.
 
 El controlador no corre dentro del solver: corre cada $T_s$ y mantiene su orden
 constante entre muestras (ZOH). Eso deja una pregunta de ingeniería: ¿qué tan
-rápido hay que muestrear? La Tabla~\ref{tab:periodos} la responde midiendo.
+rápido hay que muestrear? La \autoref{tab:periodos} la responde midiendo.
 
 \begin{table}[h!]
 	\centering
@@ -219,7 +219,7 @@ $20\ \mathrm{ms}$.
 
 \subsection{Animación de la trayectoria}
 
-La Figura~\ref{fig:trayectoria} es un cuadro de la animación que acompaña a este
+La \autoref{fig:trayectoria} es un cuadro de la animación que acompaña a este
 reporte (\texttt{img/trayectoria.gif}). Se generó con el mismo arreglo de
 posiciones que produjo la simulación, con la escala igual en los dos ejes para
 que la pista no se vea deformada y con el robot dibujado a su tamaño real: el
@@ -230,8 +230,8 @@ chasis rectangular, la tira de sensores al frente y las dos ruedas en rojo.
 Una gráfica con dos curvas no demuestra nada. Se corrió el lazo veinte veces con
 ruidos distintos, usando el mismo ruido en las dos configuraciones (comparación
 pareada). Las corridas arrancan ya sobre la pista: aquí se compara el
-seguimiento, no la búsqueda. La Tabla~\ref{tab:montecarlo} y la
-Figura~\ref{fig:montecarlo} resumen el resultado.
+seguimiento, no la búsqueda. La \autoref{tab:montecarlo} y la
+\autoref{fig:montecarlo} resumen el resultado.
 
 \begin{table}[h!]
 	\centering
