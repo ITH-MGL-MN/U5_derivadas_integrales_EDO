@@ -15,7 +15,7 @@ import numpy as np
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ / "lib"))
 
-from reporte import (ajuste, animacion, derivacion, integracion,  # noqa: E402
+from reporte import (ajuste, animacion, derivacion, informe, integracion,  # noqa: E402
                      interpolacion, mediciones, modelo, tablas)
 
 
@@ -262,6 +262,27 @@ class TestTablas(unittest.TestCase):
         tabla = tablas.tabla_rigidez(modelo.tabla_de_rigidez())
         for columna in ("RK45", "BDF", "Radau", "LSODA"):
             self.assertIn(columna, tabla)
+
+
+class TestInforme(unittest.TestCase):
+    """Lo que el cuaderno pinta como markdown, para que no salga texto plano."""
+
+    def test_datos_arma_una_tabla_de_dos_columnas_en_orden(self):
+        texto = informe.datos({"uno": 1, "dos": 2})
+        self.assertEqual(texto.splitlines()[0], "| Concepto | Valor |")
+        self.assertEqual(texto.splitlines()[2], "| uno | 1 |")
+        self.assertEqual(texto.splitlines()[3], "| dos | 2 |")
+
+    def test_seccion_usa_el_nivel_de_encabezado(self):
+        self.assertEqual(informe.seccion("Prueba"), "#### Prueba")
+        self.assertEqual(informe.seccion("Prueba", nivel=2), "## Prueba")
+
+    def test_ecuacion_y_nota_llevan_su_marca(self):
+        self.assertEqual(informe.ecuacion("e = 1"), "$$e = 1$$")
+        self.assertEqual(informe.nota("ojo"), "> ojo")
+
+    def test_mostrar_devuelve_el_texto_que_pinta(self):
+        self.assertEqual(informe.mostrar("**hola**"), "**hola**")
 
 
 if __name__ == "__main__":
