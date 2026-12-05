@@ -30,19 +30,145 @@ citar una función concreta en lugar de ``el programa''.
 
 \subsection{Explicación de los algoritmos}
 
-El cuaderno llama una línea por figura y el método se explica en el texto, no en
-el código. Dos fragmentos que sí conviene mostrar son el paso de integración con
-control digital y el cálculo de la orden, porque son donde se decide el
-comportamiento del lazo.
+El cuaderno llama una función por figura, pero un reporte que solo dice que se usó Savitzky-Golay no deja comprobar nada. Aquí van los fragmentos que deciden cada método, copiados de la caja de herramientas (\autoref{tab:archivos}) y recortados a lo que importa: la fórmula, la llamada a la biblioteca y el criterio con el que se eligió. Lo que se omite es el relleno: lectura de parámetros, formato de las gráficas e impresión de tablas. Cada fragmento indica el archivo del que sale.
+
+\subsubsection{Medición, derivación y filtrado}
+
+Todo el camino desde el hardware hasta la señal derivada son cinco funciones de \texttt{lib/reporte/}. El sensor no entrega una posición: entrega un byte, y de ese byte sale el error; la velocidad sale de los conteos del encoder, que también son enteros y llegan en instantes irregulares.
 
 \begin{verbatim}
-# La planta se integra con dt fino, pero la orden se congela hasta Ts.
-if t_actual >= siguiente_muestra:
-    e = error_de_linea(x, y)                    # medición del sensor
-    delta = error_de_rumbo(theta, x, y)         # error de rumbo
-    u = curvatura + Kp*e - Kd*delta             # orden del controlador
-    siguiente_muestra += Ts                     # retenedor de orden cero
+def error_desde_bits(bits, robot):
+    """Centroide de los sensores encendidos, referido a la tira."""
+    encendidos = np.flatnonzero(bits)
+    if encendidos.size == 0:
+        return None                     # línea perdida
+    centroide = float(encendidos.mean())
+    return (centroide - (robot["n_sensores"] - 1)/2.0) * robot["sep_sensor"]
+
+def velocidad_desde_cuentas(t, cuentas, ppr=24.0):
+    angulo = cuentas * 2.0 * np.pi / ppr
+    return np.diff(angulo) / np.diff(t)         # hacia adelante
+
+def diferencia_centrada(t, y):
+    return (y[2:] - y[:-2]) / (t[2:] - t[:-2])  # solo índices 1..n-2
+
+def media_movil(y, ventana):
+    return np.convolve(y, np.ones(ventana)/ventana, mode="same")
+
+def savitzky_golay(y, ventana=15, orden=3):
+    from scipy.signal import savgol_filter
+    return savgol_filter(y, ventana, orden)
 \end{verbatim}
+
+De estas cinco líneas salen tres consecuencias que el reporte mide. La primera es la cuantización: el error que el robot conoce solo puede tomar valores múltiplos de $s_p$, y esa es la diferencia entre las dos curvas de la \autoref{fig:sensores}. La segunda es que la diferencia hacia adelante y la centrada no devuelven lo mismo, ni siquiera en longitud: la primera pierde la última muestra y la segunda pierde los extremos, así que la comparación de la \autoref{tab:derivada} se hace sobre los índices interiores. La tercera es la ventana de los filtros: se llamaron con nueve muestras la media móvil y con ventana nueve y polinomio de grado dos Savitzky-Golay, que son los valores que aparecen en la tabla.
+
+\subsubsection{Interpolación asíncrona}
+
+El encoder y el sensor de línea no comparten reloj, así que hay que leer uno en los instantes del otro. Los tres métodos son una línea cada uno, salvo Lagrange, que se limita a propósito a los cinco puntos más cercanos a cada consulta.
+
+\begin{verbatim}
+def lineal(t_muestras, y_muestras, t_consulta):
+    return np.interp(t_consulta, t_muestras, y_muestras)
+
+def spline(t_muestras, y_muestras, t_consulta):
+    from scipy.interpolate import CubicSpline
+    return CubicSpline(t_muestras, y_muestras, extrapolate=True)(t_consulta)
+
+def lagrange(t_muestras, y_muestras, t_consulta):
+    for punto in t_consulta:
+        # solo los 5 puntos más cercanos: así el polinomio de grado alto
+        # no oscila ni se desborda
+        cercanos = np.argsort(np.abs(t_muestras - punto))[:5]
+\end{verbatim}
+
+El spline y el lineal son interpolación de biblioteca; Lagrange es el único que hubo que escribir, y su versión global se descartó justo por lo que el comentario señala. Que el error de los tres ronde los $2.5$--$2.9\ \mathrm{mm}$ (\autoref{fig:interpolacion}) no significa que den lo mismo: la diferencia está en la forma de la curva entre muestras, no en el número.
+
+\subsubsection{Integración numérica}
+
+Las cuatro reglas son sumas sobre el arreglo de muestras, sin ciclos: el ancho de cada intervalo es \texttt{np.diff(t)}, así que ninguna supone paso constante. Solo Simpson se apoya en \texttt{scipy.integrate}, porque la regla de Simpson 1/3 sí exige malla uniforme y no conviene reimplementarla mal.
+
+\begin{verbatim}
+def izquierda(t, y):
+    return float(np.sum(y[:-1] * np.diff(t)))
+
+def derecha(t, y):
+    return float(np.sum(y[1:] * np.diff(t)))
+
+def trapecio(t, y):
+    return float(np.sum(0.5 * (y[:-1] + y[1:]) * np.diff(t)))
+
+def simpson(t, y):
+    from scipy.integrate import simpson as _simpson
+    return float(_simpson(y, x=t))
+
+def ise(t, error):
+    return trapecio(t, np.asarray(error)**2)     # el criterio del lazo
+\end{verbatim}
+
+Que el trapecio sea la única regla con promedio de extremos es lo que la hace servir con muestreo irregular: las de izquierda y derecha solo eligen un extremo, y Simpson necesita los tres puntos equiespaciados. La función \texttt{ise} muestra la decisión de fondo del reporte: el desempeño del controlador no se juzga con una lista de errores, se juzga con una integral, y por eso las cuatro reglas de la \autoref{tab:integral} tienen que coincidir antes de creer cualquier conclusión.
+
+\subsubsection{Ecuaciones diferenciales y diagnóstico de rigidez}
+
+El motor se escribe en espacio de estados y se entrega a \texttt{scipy.integrate.solve\_ivp}. La única decisión del reporte que importa aquí es el argumento \texttt{method}: se corrieron los cuatro sobre el mismo problema y se contaron las evaluaciones de la pendiente.
+
+\begin{verbatim}
+def motor(t, estado, parametros):
+    i, omega = estado
+    di_dt = (parametros["V"] - parametros["R"]*i
+             - parametros["Ke"]*omega) / parametros["L"]
+    domega_dt = (parametros["Kt"]*i - parametros["b"]*omega
+                 - parametros["TL"]) / parametros["J"]
+    return [di_dt, domega_dt]
+
+# El costo de cada integrador, en evaluaciones de la pendiente
+for metodo in ("RK45", "BDF", "Radau", "LSODA"):
+    sol = solve_ivp(motor, [0.0, 1.0], [0.0, 0.0], args=(MOTOR,),
+                    method=metodo, rtol=1e-3, atol=1e-6)
+    costo[metodo] = int(sol.nfev)
+\end{verbatim}
+
+Dividir entre \texttt{parametros["L"]}, que vale $3\times10^{-4}$, es exactamente lo que vuelve rígido al sistema: la ecuación de la corriente tiene una escala de tiempo mil veces menor que la de la velocidad, y un integrador explícito como RK45 está obligado a dar pasos diminutos por estabilidad, no por precisión. Por eso \texttt{nfev} es la evidencia de la \autoref{tab:rigidez}: no mide cuánto tarda, mide cuántas veces hubo que evaluar la dinámica para llegar al mismo resultado.
+
+\subsubsection{Identificación por mínimos cuadrados}
+
+La respuesta al escalón se ajusta con un modelo de primer orden, y los polos del modelo de segundo orden no se ajustan: se sacan de los autovalores de la matriz del sistema. Las dos cosas se comparan en la \autoref{tab:ajuste}.
+
+\begin{verbatim}
+from scipy.optimize import curve_fit
+
+def respuesta_primer_orden(t, k, tau):
+    return k * (1.0 - np.exp(-t / tau))
+
+(k, tau), _ = curve_fit(respuesta_primer_orden, t, omega,
+                        p0=[omega[-1], 0.1])
+
+# los dos polos del modelo de segundo orden, desde su matriz
+a = np.array([[-R/L, -Ke/L],
+              [Kt/J, -b/J]])
+autovalores = np.sort(np.linalg.eigvals(a).real)
+tau_lento  = -1.0 / autovalores[-1]     # el polo que manda
+tau_rapido = -1.0 / autovalores[0]      # el polo que se esconde
+\end{verbatim}
+
+\texttt{curve\_fit} hace la búsqueda iterativa de los dos parámetros por mínimos cuadrados no lineales, y el valor inicial \texttt{p0} importa: si arranca lejos, la exponencial se aplana y el ajuste se queda en un mínimo local. El polo rápido no se ajusta porque no se ve en la respuesta, y ese es justamente el argumento de la sección de rigidez: existe, está en la matriz y es el que obliga al integrador explícito a trabajar de más.
+
+\subsubsection{Control digital con retenedor de orden cero}
+
+El controlador no corre dentro del solver: corre cada $T_s$ y mantiene su orden constante entre muestras. Ese congelamiento es el retenedor de orden cero y son cinco líneas.
+
+\begin{verbatim}
+def controlador(e, edot, ganancias, curvatura, omega_max):
+    orden = curvatura + ganancias["Kp"]*e + ganancias["Kd"]*edot
+    return float(np.clip(orden, -omega_max, omega_max))
+
+# La planta se integra con dt fino, pero la orden se congela hasta Ts
+if t_actual >= siguiente_muestra:
+    e = error_de_linea(x, y)
+    u = controlador(e, edot, ganancias, curvatura, omega_max)
+    siguiente_muestra += Ts                 # retenedor de orden cero
+\end{verbatim}
+
+Las tres piezas están en el fragmento. \texttt{curvatura} es la alimentación directa: en las curvas del estadio el robot ya sabe que tiene que girar a $v_0/R_p$, así que el controlador solo corrige lo que falta. El recorte con \texttt{np.clip} evita pedirle al motor una velocidad que no puede dar, y es lo que permite que el robot se enganche a la línea viniendo de fuera de la pista. Y el \texttt{if} es la decisión de diseño que se mide en la \autoref{tab:periodos}: mientras \texttt{Ts} sea pequeño frente a la dinámica del lazo, el retenedor pasa desapercibido; con $200\ \mathrm{ms}$ el robot se sale de la pista.
 
 \subsection{Diseño de los experimentos}
 
