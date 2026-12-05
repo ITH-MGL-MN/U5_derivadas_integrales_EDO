@@ -38,6 +38,15 @@ from reporte import (ajuste, animacion, derivacion, interpolacion,  # noqa: E402
 
 AZUL, ROJO, VERDE, MORADO = "#1f77b4", "#d62728", "#2ca02c", "#9467bd"
 
+# Rótulos cortos de los escenarios de rigidez: la clave completa de
+# `modelo.tabla_de_rigidez()` no cabe en el eje, pero se corta a mano y no con
+# un límite de caracteres, que partía palabras a media sílaba.
+ETIQUETAS_RIGIDEZ = {
+    "A": "A · inductancia grande",
+    "B": "B · motor real",
+    "C": "C · motor con control",
+}
+
 
 def _guardar(figura, nombre: str) -> None:
     """Guarda la figura como PDF vectorial, con el estilo del reporte."""
@@ -131,7 +140,7 @@ def rigidez() -> None:
     escenarios = list(costos)
     metodos = ["RK45", "BDF", "Radau", "LSODA"]
     ancho = 0.2
-    figura, eje = plt.subplots(figsize=(9, 3.8))
+    figura, eje = plt.subplots(figsize=(6.3, 3.2))
     posiciones = np.arange(len(escenarios))
     for k, metodo in enumerate(metodos):
         valores = [costos[e][metodo] for e in escenarios]
@@ -139,10 +148,14 @@ def rigidez() -> None:
                 color=[ROJO, AZUL, VERDE, MORADO][k])
     eje.set_yscale("log")
     eje.set_xticks(posiciones + 1.5 * ancho)
-    eje.set_xticklabels([e.split(" · ")[0] + "\n" + e.split(" · ")[1][:34] for e in escenarios],
-                        fontsize=7.5)
+    eje.set_xticklabels([ETIQUETAS_RIGIDEZ[e.split(" · ")[0]] for e in escenarios],
+                        fontsize=8)
     eje.set_ylabel("evaluaciones de la pendiente (nfev)")
-    eje.legend(frameon=False, ncol=4)
+    # Aire arriba para que la barra más alta no toque el borde del eje.
+    eje.set_ylim(top=eje.get_ylim()[1] * 4)
+    eje.legend(frameon=False, ncol=4, loc="lower left",
+               bbox_to_anchor=(0.0, 1.0), fontsize=8, handlelength=1.4,
+               columnspacing=1.4)
     eje.grid(alpha=0.25, axis="y")
     _guardar(figura, "rigidez.pdf")
 
