@@ -3119,7 +3119,7 @@ existe, cita estos:
 | Pieza | Producto comercial | Dimensiones |
 |---|---|---|
 | Chasis diferencial | [Pololu Romi Chassis Kit](https://www.pololu.com/product/3504) | $163 \\times 149 \\times 70$ mm, 160 g |
-| Motor de CD 6 V con encoder | [Pololu 25D Metal Gearmotor](https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf) | $\\varnothing 25 \\times 56$ mm, 95–110 g |
+| Motor de CD 6 V con encoder | [Pololu 25D, 47:1, con encoder de 48 CPR](https://www.pololu.com/product/4825) | $\\varnothing 25 \\times 67$ mm, 95–110 g |
 | Rueda | [Pololu Wheel 60×8 mm](https://www.pololu.com/product/1420) | $\\varnothing 60 \\times 8$ mm, 11.3 g |
 | Tira de reflectancia | [Pololu QTR-8RC](https://www.pololu.com/docs/pdf/0j12/qtr-8x.pdf) | $74.9 \\times 12.7 \\times 3.2$ mm, 3.09 g |
 

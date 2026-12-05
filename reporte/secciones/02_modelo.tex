@@ -60,7 +60,7 @@ motores con encoder, una tira de sensores y un lazo a tasa fija.
 		Pieza del modelo & Equivalente comercial & Dimensiones & Masa \\
 		\midrule
 		Chasis diferencial ($2d = 150\ \mathrm{mm}$) & Pololu Romi Chassis Kit \cite{pololu_romi} & $163 \times 149 \times 70\ \mathrm{mm}$ & $160\ \mathrm{g}$ \\
-		Motor de CD de $6\ \mathrm{V}$ con encoder & Pololu 25D Metal Gearmotor \cite{pololu_25d} & $\varnothing 25 \times 56\ \mathrm{mm}$ & $95$--$110\ \mathrm{g}$ \\
+		Motor de CD de $6\ \mathrm{V}$ con encoder & Pololu 25D, 47:1, con encoder de 48 CPR \cite{pololu_25d} & $\varnothing 25 \times 67\ \mathrm{mm}$ & $95$--$110\ \mathrm{g}$ \\
 		Rueda ($r = 30\ \mathrm{mm}$) & Pololu Wheel $60 \times 8\ \mathrm{mm}$ \cite{pololu_wheel60} & $\varnothing 60 \times 8\ \mathrm{mm}$ & $11.3\ \mathrm{g}$ \\
 		Tira de reflectancia ($n = 8$) & Pololu QTR-8RC \cite{pololu_qtr8rc} & $74.9 \times 12.7 \times 3.2\ \mathrm{mm}$ & $3.1\ \mathrm{g}$ \\
 		Robot completo (referencia) & Pololu 3pi+ 32U4 \cite{pololu_3pi} & $97 \times 96 \times 36\ \mathrm{mm}$ & $100\ \mathrm{g}$ \\
@@ -101,7 +101,7 @@ los valores del modelo.
 	\vspace{0.4em}
 	\begin{minipage}{0.31\textwidth}
 		\centering
-		\includegraphics[width=\linewidth]{fotos/motor_25d.jpg}
+		\includegraphics[width=\linewidth]{fotos/motor_25d_encoder.jpg}
 	\end{minipage}\hfill
 	\begin{minipage}{0.31\textwidth}
 		\centering
@@ -116,9 +116,10 @@ los valores del modelo.
 	\caption{Hardware de referencia. Arriba: chasis diferencial Romi
 		\cite{pololu_romi}, robot completo 3pi+ 32U4 \cite{pololu_3pi} y tira de
 		reflectancia QTR-8RC \cite{pololu_qtr8rc}. Abajo: motorreductor 25D de
-		$6\ \mathrm{V}$ con encoder \cite{pololu_25d} y rueda de
-		$60\ \mathrm{mm}$ \cite{pololu_wheel60}. \textbf{Fuente de las
-		fotografías:} Pololu Corporation.}
+		$6\ \mathrm{V}$ con encoder magnético en cuadratura de 48 cuentas por
+		revolución \cite{pololu_25d} y rueda de $60\ \mathrm{mm}$
+		\cite{pololu_wheel60}. \textbf{Fuente de las fotografías:} Pololu
+		Corporation.}
 	\label{fig:fotos}
 \end{figure}
 
