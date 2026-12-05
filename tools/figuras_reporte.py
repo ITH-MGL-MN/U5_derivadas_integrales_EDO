@@ -1,8 +1,9 @@
-"""Genera las figuras PNG del reporte en LaTeX.
+"""Genera las figuras vectoriales (PDF) del reporte en LaTeX.
 
-Las figuras del cuaderno son de Plotly (interactivas); el PDF necesita PNG. Este
-script produce las mismas figuras con matplotlib, más el GIF de la trayectoria y
-los dos esquemas de componentes, en `reporte/img/`.
+Las figuras del cuaderno son de Plotly (interactivas); el PDF necesita archivos
+estáticos. Este script produce las mismas figuras con matplotlib, en formato PDF
+vectorial, más el GIF de la trayectoria (que por ser animación no puede ser
+vector), en `reporte/img/`.
 
 Uso:
 
@@ -13,6 +14,7 @@ from __future__ import annotations
 
 import shutil
 import sys
+import warnings
 from pathlib import Path
 
 import matplotlib
@@ -20,6 +22,12 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt         # noqa: E402
 import numpy as np                      # noqa: E402
+
+# Figuras vectoriales con fuentes TrueType incrustadas (no Type 3, que da
+# problemas al imprimir y al copiar texto del PDF).
+matplotlib.rcParams["pdf.fonttype"] = 42
+matplotlib.rcParams["ps.fonttype"] = 42
+matplotlib.rcParams["svg.fonttype"] = "none"
 
 RAIZ = Path(__file__).resolve().parent.parent
 DESTINO = RAIZ / "reporte" / "img"
@@ -32,9 +40,13 @@ AZUL, ROJO, VERDE, MORADO = "#1f77b4", "#d62728", "#2ca02c", "#9467bd"
 
 
 def _guardar(figura, nombre: str) -> None:
-    """Guarda la figura con el estilo del reporte."""
-    figura.tight_layout()
-    figura.savefig(DESTINO / nombre, dpi=170, bbox_inches="tight")
+    """Guarda la figura como PDF vectorial, con el estilo del reporte."""
+    with warnings.catch_warnings():
+        # Las figuras con rejilla manual (componentes) no admiten tight_layout:
+        # ya traen sus propios espacios y es mejor no tocarlos.
+        warnings.simplefilter("ignore", UserWarning)
+        figura.tight_layout()
+    figura.savefig(DESTINO / nombre, bbox_inches="tight")
     plt.close(figura)
     print(f"  ✔ {nombre}")
 
@@ -57,7 +69,7 @@ def flujo() -> None:
     eje.set_xlim(-1.0, 9.0)
     eje.set_ylim(0.0, 1.05)
     eje.axis("off")
-    _guardar(figura, "flujo.png")
+    _guardar(figura, "flujo.pdf")
 
 
 def sensores() -> None:
@@ -71,7 +83,7 @@ def sensores() -> None:
     eje.set_ylabel("error lateral (m)")
     eje.legend(frameon=False)
     eje.grid(alpha=0.25)
-    _guardar(figura, "sensores.png")
+    _guardar(figura, "sensores.pdf")
 
 
 def derivadas() -> None:
@@ -91,7 +103,7 @@ def derivadas() -> None:
     ejes[1].bar(nombres, valores, color=[ROJO, AZUL, VERDE])
     ejes[1].set_ylabel("error RMS")
     ejes[1].grid(alpha=0.25, axis="y")
-    _guardar(figura, "derivada.png")
+    _guardar(figura, "derivada.pdf")
 
 
 def interpolacion_figura() -> None:
@@ -108,7 +120,7 @@ def interpolacion_figura() -> None:
     eje.set_ylabel("error lateral (m)")
     eje.legend(frameon=False, ncol=3)
     eje.grid(alpha=0.25)
-    _guardar(figura, "interpolacion.png")
+    _guardar(figura, "interpolacion.pdf")
 
 
 def rigidez() -> None:
@@ -130,7 +142,7 @@ def rigidez() -> None:
     eje.set_ylabel("evaluaciones de la pendiente (nfev)")
     eje.legend(frameon=False, ncol=4)
     eje.grid(alpha=0.25, axis="y")
-    _guardar(figura, "rigidez.png")
+    _guardar(figura, "rigidez.pdf")
 
 
 def identificacion() -> None:
@@ -151,19 +163,7 @@ def identificacion() -> None:
     ejes[1].set_xlabel("t (s)")
     ejes[1].set_ylabel("residuo")
     ejes[1].grid(alpha=0.25)
-    _guardar(figura, "ajuste.png")
-
-
-def componentes_img() -> None:
-    """Esquema del robot: planta, perfil y leyenda de componentes."""
-    from reporte import componentes
-    _guardar(componentes.mapa_del_robot(), "componentes.png")
-
-
-def sensor_detalle_img() -> None:
-    """Esquema del sensor: principio físico y tira de 8 con su byte."""
-    from reporte import componentes
-    _guardar(componentes.detalle_del_sensor(), "sensor_detalle.png")
+    _guardar(figura, "ajuste.pdf")
 
 
 def trayectoria() -> None:
@@ -180,7 +180,7 @@ def trayectoria() -> None:
     eje.set_ylabel("y (m)")
     eje.legend(frameon=False, loc="lower left")
     eje.grid(alpha=0.25)
-    _guardar(figura, "trayectoria.png")
+    _guardar(figura, "trayectoria.pdf")
 
 
 def cajas() -> None:
@@ -192,7 +192,7 @@ def cajas() -> None:
                 tick_labels=["sin filtro", "con filtro"])
     eje.set_ylabel("ISE")
     eje.grid(alpha=0.25, axis="y")
-    _guardar(figura, "montecarlo.png")
+    _guardar(figura, "montecarlo.pdf")
 
 
 def animacion_gif() -> None:
@@ -205,12 +205,14 @@ def animacion_gif() -> None:
 
 
 def main() -> int:
-    """Genera todas las figuras del reporte."""
+    """Genera las gráficas de datos del reporte.
+
+    Los dos esquemas de componentes (robot y sensor) se dibujan en TikZ, en
+    `reporte/figuras/`, porque así salen con la tipografía del documento.
+    """
     DESTINO.mkdir(parents=True, exist_ok=True)
     print("Generando figuras del reporte:")
     flujo()
-    componentes_img()
-    sensor_detalle_img()
     sensores()
     derivadas()
     interpolacion_figura()

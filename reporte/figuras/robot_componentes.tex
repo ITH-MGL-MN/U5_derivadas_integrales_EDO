@@ -1,0 +1,141 @@
+% Esquema del robot: planta y perfil, con los componentes numerados.
+% Se incluye con \input{figuras/robot_componentes} dentro de un entorno figure.
+%
+% Los parámetros de abajo son los de modelo.ROBOT (lib/reporte/modelo.py).
+% tests/test_reporte.py comprueba que no se desincronicen.
+
+\def\RuedaRadio{30}      % mm, r
+\def\MediaDistancia{75}  % mm, d  (la separación entre ruedas es 2d)
+\def\SensorPaso{4}       % mm, s_p
+\def\SensorFrente{20}    % mm, s_f
+\def\AnchoLinea{12}      % mm
+\def\NumSensores{8}
+
+\begin{tikzpicture}[
+		x=0.5mm, y=0.5mm,
+		chasis/.style={fill=moradoMN!10, draw=moradoMN, line width=0.5pt,
+				rounded corners=1.5pt},
+		pieza/.style={fill=azulMN!22, draw=moradoMN, line width=0.4pt},
+		piezaOscura/.style={fill=azulMN!45, draw=moradoMN, line width=0.4pt},
+		rueda/.style={fill=grisMN!85, draw=black, line width=0.4pt,
+				rounded corners=1pt},
+		neumatico/.style={fill=grisMN!30, draw=grisMN, line width=0.4pt},
+		placa/.style={fill=verdeMN!65, draw=verdeMN!60!black, line width=0.4pt},
+		bateria/.style={fill=grisMN!60, draw=black, line width=0.4pt},
+		marcoSensor/.style={fill=grisMN!80, draw=black, line width=0.4pt},
+		rotulo/.style={circle, fill=rojoMN, text=white, inner sep=0pt,
+				minimum size=5.2pt, font=\fontsize{5.2}{5.4}\selectfont\bfseries},
+		cota/.style={<->, >={Stealth[length=2.2pt]}, grisMN, line width=0.4pt},
+		nota/.style={font=\fontsize{5.4}{6}\selectfont, grisMN, inner sep=1pt},
+		notaBlanca/.style={font=\fontsize{5.4}{6}\selectfont, text=white,
+				inner sep=1pt, fill=grisMN!85, fill opacity=0.85,
+				text opacity=1},
+		titulo/.style={font=\fontsize{6.6}{7.2}\selectfont, black}
+	]
+
+	% ------------------------------------------------------------------
+	% Planta: vista desde arriba.
+	% ------------------------------------------------------------------
+	\begin{scope}
+		% La línea, de 12 mm de ancho, pasa un paso de sensor por dentro.
+		\pgfmathsetmacro{\lineaX}{-\SensorPaso - \AnchoLinea/2}
+		\fill[black] (\lineaX, -40) rectangle (\lineaX + \AnchoLinea, 30);
+
+		% Chasis.
+		\draw[chasis] (-60, -40) rectangle (60, 20);
+
+		% Ruedas motrices (centro en x = +-d) con su eje.
+		\foreach \s in {-1, 1} {
+			\fill[neumatico] (\s*58, -3) rectangle (\s*73, 3);
+			\draw[rueda] (\s*71, -26) rectangle (\s*79, 26);
+		}
+
+		% Motorreductores y encoders.
+		\foreach \s in {-1, 1} {
+			\draw[pieza] (\s*30, -13) rectangle (\s*60, 13);
+			\draw[piezaOscura] (\s*18, -7) rectangle (\s*30, 7);
+		}
+
+		% Placa controladora, batería y rueda loca.
+		\draw[placa] (-16, -16) rectangle (16, -2);
+		\draw[bateria] (-56, -36) rectangle (-34, -18);
+		\draw[fill=grisMN!25, draw=grisMN] (2, -34) circle (6);
+
+		% Tira de sensores: marco y los ocho fototransistores.
+		\draw[marcoSensor] (-18, \SensorFrente - 3) rectangle (18, \SensorFrente + 3);
+		\foreach \i in {0, ..., 7} {
+			\pgfmathsetmacro{\sx}{(\i - (\NumSensores - 1)/2) * \SensorPaso}
+			\pgfmathparse{abs(\sx + \SensorPaso) <= \AnchoLinea/2 ? 1 : 0}
+			\ifnum\pgfmathresult=1
+				\fill[amarilloMN] (\sx, \SensorFrente) circle (2.1);
+			\else
+				\fill[grisMN!55] (\sx, \SensorFrente) circle (2.1);
+			\fi
+			\draw[black, line width=0.2pt] (\sx, \SensorFrente) circle (2.1);
+		}
+
+		% Rótulos de los componentes.
+		\node[rotulo] at (-46, 10) {1};
+		\node[rotulo] at (45, 0) {2};
+		\node[rotulo] at (24, 0) {3};
+		\node[rotulo] at (\MediaDistancia, 21) {4};
+		\node[rotulo] at (-32, 30) {5};
+		\draw[->, >={Stealth[length=2.2pt]}, rojoMN, line width=0.4pt]
+			(-30, 26) -- (-19, 21.5);
+		\node[rotulo] at (0, -9) {6};
+		\node[rotulo] at (-45, -27) {7};
+		\node[rotulo] at (2, -34) {8};
+		\node[rotulo] at (-\SensorPaso, 25) {9};
+
+		% Cota de la media distancia entre ruedas.
+		\draw[cota] (0, 31) -- (\MediaDistancia, 31);
+		\node[nota, fill=white] at (\MediaDistancia/2, 31)
+			{$d = \MediaDistancia\,\mathrm{mm}$};
+
+		\node[nota] at (0, -52)
+			{separación entre ruedas: $2d = 150\,\mathrm{mm}$};
+		\node[titulo] at (0, 40) {Vista superior (planta)};
+	\end{scope}
+
+	% ------------------------------------------------------------------
+	% Perfil: vista lateral, donde se ven r y s_f.
+	% ------------------------------------------------------------------
+	\begin{scope}[xshift=85.5mm, yshift=-27mm]
+		\fill[grisMN!22] (-70, -4) rectangle (80, 0);
+		\fill[black] (-20, 0) rectangle (42, 2.5);
+
+		% Rueda: el radio es el parámetro que convierte giro en avance.
+		\draw[fill=grisMN!85, draw=black, line width=0.4pt]
+			(0, \RuedaRadio) circle (\RuedaRadio);
+		\fill[grisMN!35] (0, \RuedaRadio) circle (4);
+
+		% Chasis y tira de sensores.
+		\draw[chasis] (-50, 64) rectangle (20, 78);
+		\draw[marcoSensor] (\SensorFrente - 6, 48) rectangle (\SensorFrente + 6, 56);
+		\foreach \dx in {-4, 0, 4} {
+			\draw[laranjaMN, line width=0.3pt]
+				(\SensorFrente + \dx, 48) -- (\SensorFrente + \dx*1.5, 2);
+		}
+
+		% Cotas.
+		\draw[cota] (0, 0) -- (0, \RuedaRadio);
+		\node[notaBlanca] at (0, \RuedaRadio/2)
+			{$r = \RuedaRadio\,\mathrm{mm}$};
+		\draw[cota] (0, 90) -- (\SensorFrente, 90);
+		\node[nota, fill=white] at (\SensorFrente/2, 94)
+			{$s_f = \SensorFrente\,\mathrm{mm}$};
+
+		% Flecha de avance y rótulos.
+		\draw[->, >={Stealth[length=2.2pt]}, grisMN, line width=0.4pt]
+			(34, 41) -- (58, 41);
+		\node[nota] at (46, 47) {avance};
+		\node[nota] at (-62, -6) {piso};
+		\node[rotulo] at (-20, 71) {4};
+		\node[rotulo] at (\SensorFrente - 2, 44) {5};
+		\draw[->, >={Stealth[length=2.2pt]}, grisMN, line width=0.4pt]
+			(\SensorFrente + 7, 47) -- (\SensorFrente + 20, 34);
+		\node[nota, anchor=west, align=left] at (\SensorFrente + 20, 34)
+			{tira de sensores\\ (mira al piso)};
+		\node[titulo] at (10, 104) {Vista lateral (perfil)};
+	\end{scope}
+\end{tikzpicture}

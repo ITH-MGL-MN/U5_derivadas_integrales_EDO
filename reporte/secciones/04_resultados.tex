@@ -11,7 +11,7 @@ cuantización del sensor, y eso es lo que hay que tratar antes de derivar.
 
 \begin{figure}[h!]
 	\centering
-	\includegraphics[width=0.9\textwidth]{sensores.png}
+	\includegraphics[width=0.9\textwidth]{sensores.pdf}
 	\caption{Error lateral que ve el robot (byte cuantizado) contra el error
 		real.}
 	\label{fig:sensores}
@@ -43,7 +43,7 @@ la aplana y Savitzky-Golay conserva mejor los cambios de tendencia.
 
 \begin{figure}[h!]
 	\centering
-	\includegraphics[width=0.9\textwidth]{derivada.png}
+	\includegraphics[width=0.9\textwidth]{derivada.pdf}
 	\caption{Velocidad estimada desde los conteos y error RMS de cada camino.}
 	\label{fig:derivada}
 \end{figure}
@@ -63,7 +63,7 @@ desborda (por eso se implementó una versión local, con cinco puntos).
 
 \begin{figure}[h!]
 	\centering
-	\includegraphics[width=0.9\textwidth]{interpolacion.png}
+	\includegraphics[width=0.9\textwidth]{interpolacion.pdf}
 	\caption{Muestras irregulares del sensor e interpolación lineal y por spline
 		cúbico.}
 	\label{fig:interpolacion}
@@ -120,7 +120,7 @@ en tres escenarios y la evidencia es el número de evaluaciones de la pendiente
 
 \begin{figure}[h!]
 	\centering
-	\includegraphics[width=0.95\textwidth]{rigidez.png}
+	\includegraphics[width=0.95\textwidth]{rigidez.pdf}
 	\caption{Evaluaciones de la pendiente por escenario e integrador, en escala
 		logarítmica.}
 	\label{fig:rigidez}
@@ -160,7 +160,7 @@ $0.2\ \mathrm{ms}$, mil veces menor.
 
 \begin{figure}[h!]
 	\centering
-	\includegraphics[width=0.9\textwidth]{ajuste.png}
+	\includegraphics[width=0.9\textwidth]{ajuste.pdf}
 	\caption{Respuesta al escalón, modelo de primer orden ajustado y residuo.}
 	\label{fig:ajuste}
 \end{figure}
@@ -197,7 +197,7 @@ rápido hay que muestrear? La Tabla~\ref{tab:periodos} la responde midiendo.
 
 \begin{figure}[h!]
 	\centering
-	\includegraphics[width=0.62\textwidth]{trayectoria.png}
+	\includegraphics[width=0.62\textwidth]{trayectoria.pdf}
 	\caption{Trayectoria del robot sobre la línea circular.}
 	\label{fig:trayectoria}
 \end{figure}
@@ -242,7 +242,7 @@ Tabla~\ref{tab:montecarlo} y la Figura~\ref{fig:montecarlo} resumen el resultado
 
 \begin{figure}[h!]
 	\centering
-	\includegraphics[width=0.6\textwidth]{montecarlo.png}
+	\includegraphics[width=0.6\textwidth]{montecarlo.pdf}
 	\caption{Distribución del ISE con y sin filtro de la medición.}
 	\label{fig:montecarlo}
 \end{figure}

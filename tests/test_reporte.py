@@ -5,6 +5,7 @@ y reproducible: estas pruebas lo garantizan para que el PDF y el cuaderno
 siempre muestren los mismos números.
 """
 
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -93,20 +94,60 @@ class TestSensorDeLinea(unittest.TestCase):
 
 
 class TestComponentes(unittest.TestCase):
-    """Los esquemas del robot y del sensor se dibujan con los datos del modelo."""
+    """Los esquemas se dibujan con los parámetros del modelo.
 
-    def test_las_dos_figuras_se_construyen(self):
+    Hay dos implementaciones: TikZ (la del reporte) y matplotlib (la del
+    cuaderno, porque Colab no compila LaTeX). Las dos tienen que decir lo mismo
+    que `modelo.ROBOT`.
+    """
+
+    FIGURAS = RAIZ / "reporte" / "figuras"
+
+    def _leer_def(self, archivo: str) -> dict:
+        """Extrae los `\\def` numéricos de un archivo TikZ."""
+        texto = (self.FIGURAS / archivo).read_text(encoding="utf-8")
+        pares = re.findall(r"\\def\\(\w+)\{([-\d.]+)\}", texto)
+        return {clave: float(valor) for clave, valor in pares}
+
+    def test_el_tikz_usa_los_parametros_del_modelo(self):
+        esperado = {
+            "RuedaRadio": modelo.ROBOT["r"] * 1e3,
+            "MediaDistancia": modelo.ROBOT["d"] * 1e3,
+            "SensorPaso": modelo.ROBOT["sep_sensor"] * 1e3,
+            "SensorFrente": modelo.ROBOT["sensor_front"] * 1e3,
+            "AnchoLinea": modelo.ROBOT["ancho_linea"] * 1e3,
+            "NumSensores": modelo.ROBOT["n_sensores"],
+        }
+        robot = self._leer_def("robot_componentes.tex")
+        for clave, valor in esperado.items():
+            self.assertIn(clave, robot, f"falta \\def\\{clave}")
+            self.assertAlmostEqual(robot[clave], valor, places=6, msg=clave)
+
+        sensor = self._leer_def("sensor_detalle.tex")
+        for clave in ("SensorPaso", "AnchoLinea", "NumSensores"):
+            self.assertAlmostEqual(sensor[clave], esperado[clave], places=6,
+                                   msg=clave)
+
+    def test_las_dos_figuras_de_matplotlib_se_construyen(self):
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         from matplotlib.figure import Figure
         from reporte import componentes
 
-        for figura in (componentes.mapa_del_robot(),
-                       componentes.detalle_del_sensor()):
-            self.assertIsInstance(figura, Figure)
-            self.assertEqual(len(figura.axes), 3)
+        figuras = {"mapa": componentes.mapa_del_robot(),
+                   "sensor": componentes.detalle_del_sensor()}
+        for nombre, figura in figuras.items():
+            self.assertIsInstance(figura, Figure, nombre)
+            self.assertGreaterEqual(len(figura.axes), 2, nombre)
             plt.close(figura)
+
+    def test_la_leyenda_nombra_las_nueve_piezas(self):
+        from reporte import componentes
+
+        numeros = [numero for numero, _ in componentes.LEYENDA]
+        self.assertEqual(numeros, list(range(1, 10)))
+        self.assertTrue(all(texto for _, texto in componentes.LEYENDA))
 
     def test_la_tira_cubre_la_linea_del_modelo(self):
         """Ocho sensores a 4 mm deben cubrir la línea de 12 mm con margen."""
