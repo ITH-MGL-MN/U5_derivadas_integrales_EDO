@@ -264,6 +264,38 @@ class TestTablas(unittest.TestCase):
             self.assertIn(columna, tabla)
 
 
+class TestActuador(unittest.TestCase):
+    """Suponer la rueda instantánea no es gratis: la sección 4.10 lo mide."""
+
+    ARRANQUE = (0.0, -0.25, 0.0)
+
+    @property
+    def tau(self) -> float:
+        """Constante de tiempo del polo lento del motor."""
+        return modelo.MOTOR["J"] / modelo.MOTOR["b"]
+
+    def test_el_retardo_suaviza_la_rueda_y_empeora_el_seguimiento(self):
+        ideal = modelo.simular_seguidor(6.0, estado_inicial=self.ARRANQUE)
+        real = modelo.simular_seguidor(6.0, estado_inicial=self.ARRANQUE,
+                                       tau_rueda=self.tau)
+        salto_ideal = np.abs(np.diff(ideal["wL"])).max()
+        salto_real = np.abs(np.diff(real["wL"])).max()
+        self.assertLess(salto_real, salto_ideal / 10,
+                        "con retardo la rueda no puede saltar como en el modelo ideal")
+        self.assertGreater(real["ise"], 10 * ideal["ise"],
+                           "el retardo tiene que costar algo en el ISE")
+
+    def test_el_avance_medio_no_cambia_porque_la_correccion_es_simetrica(self):
+        real = modelo.simular_seguidor(6.0, estado_inicial=self.ARRANQUE,
+                                       tau_rueda=self.tau)
+        self.assertAlmostEqual(float(real["v"].mean()), modelo.ROBOT["v0"],
+                               places=3)
+
+    def test_sin_retardo_el_avance_es_la_velocidad_de_diseno(self):
+        ideal = modelo.simular_seguidor(3.0, estado_inicial=self.ARRANQUE)
+        self.assertTrue(np.allclose(ideal["v"], modelo.ROBOT["v0"]))
+
+
 class TestInforme(unittest.TestCase):
     """Lo que el cuaderno pinta como markdown, para que no salga texto plano."""
 

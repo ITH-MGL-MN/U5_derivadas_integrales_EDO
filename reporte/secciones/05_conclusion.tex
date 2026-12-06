@@ -24,10 +24,9 @@ El modelo no incluye deslizamiento de ruedas ni fricción seca; incluirlos
 obligaría a volver a identificar el sistema y probablemente a replantear el
 controlador.
 
-Queda como trabajo futuro comparar el controlador de búsqueda pura con un
-regulador lineal cuadrático, que también se alimenta del modelo y que en teoría
-da mejores garantías de estabilidad, y validar todo el estudio con mediciones
-reales en lugar de simuladas.
+La limitación más cara es la que mide la \autoref{sec:actuador}: el controlador está sintonizado sobre un actuador instantáneo, y con la constante de tiempo real del motor el error máximo se multiplica por diez y el ISE por ochenta. Bajas las ganancias no arreglan eso, porque el problema es de fase y no de magnitud; el siguiente paso es diseñar el controlador sobre el modelo identificado, con el retardo del motor dentro del lazo.
+
+Queda como trabajo futuro ese rediseño, una política de velocidad que no reparta la corrección en partes iguales entre las dos ruedas (para que el robot acelere en los rectos y frene en las curvas, en vez de avanzar siempre a $v_0$), comparar el controlador de búsqueda pura con un regulador lineal cuadrático, que también se alimenta del modelo y que en teoría da mejores garantías de estabilidad, y validar todo el estudio con mediciones reales en lugar de simuladas.
 
 \subsection{Lo que aprendió cada integrante}
 

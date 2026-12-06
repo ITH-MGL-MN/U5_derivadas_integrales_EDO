@@ -374,7 +374,8 @@ def controlador(e: float, edot: float, ganancias: dict, curvatura: float,
 def simular_seguidor(t_final: float = 8.0, dt: float = None,
                      Ts: float = None, guardar_cada: float = 1e-3,
                      ganancias: dict = None, p_flip: float = 0.0,
-                     semilla: int = 0, estado_inicial: tuple = None) -> dict:
+                     semilla: int = 0, estado_inicial: tuple = None,
+                     tau_rueda: float = None) -> dict:
     """Simula el seguidor con **control digital por sensor de 8 bits**.
 
     El lazo es el real: cada `Ts` el controlador lee el byte del sensor, calcula
@@ -394,10 +395,15 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
             `ROBOT`, que empieza 20 cm afuera de la pista. Para estudiar el
             seguimiento conviene arrancar ya sobre la línea
             (`(0.0, -radio_pista, 0.0)`).
+        tau_rueda: constante de tiempo de cada rueda, en segundos. Si se omite,
+            la rueda obedece a la orden en el acto (actuador ideal, que es el
+            modelo de diseño del reporte). Con un valor, la velocidad de cada
+            rueda es un estado más que persigue a su referencia como un primer
+            orden; sirve para medir lo que cuesta suponer el actuador ideal.
 
     Returns:
         dict: `t`, `x`, `y`, `theta`, `e` (verdad), `e_sensor` (lo que ve el
-        robot), `u`, `wL`, `wR`, `linea` (si ya veía la línea), `t_enganche`
+        robot), `u`, `v`, `wL`, `wR`, `linea` (si ya veía la línea), `t_enganche`
         (cuándo la encontró), `ise` (error acumulado mientras la seguía) e
         `ise_total` (incluido el tramo de búsqueda).
     """
@@ -424,16 +430,29 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
 
     t_guardado, x_guardado, y_guardado = [], [], []
     theta_guardado, u_guardado, e_guardado = [], [], []
+    wL_guardado, wR_guardado = [], []
     linea_guardada = []
     e_cuadrado = 0.0
     buscando = True
     lado = 1.0
     t_enganche = float("nan")
 
-    def planta(estado, orden):
+    def planta(estado, orden, referencia):
+        """Derivadas del estado: cinemática y, si hay retardo, las ruedas."""
+        if tau_rueda is not None:
+            xi, yi, thi, wli, wri = estado
+            wl_ref, wr_ref = referencia
+            avance = 0.5 * robot["r"] * (wli + wri)
+            giro = 0.5 * robot["r"] * (wri - wli) / robot["d"]
+            return np.array([avance * np.cos(thi), avance * np.sin(thi), giro,
+                             (wl_ref - wli) / tau_rueda,
+                             (wr_ref - wri) / tau_rueda])
         xi, yi, thi = estado
         return np.array([robot["v0"] * np.cos(thi),
                          robot["v0"] * np.sin(thi), orden])
+
+    if tau_rueda is not None:
+        wL_actual, wR_actual = robot["v0"] / robot["r"], robot["v0"] / robot["r"]
 
     for k in range(pasos):
         t_actual = k * dt
@@ -463,12 +482,19 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
             e_anterior = e_sensor
             siguiente_muestra += Ts
 
-        estado = np.array([x, y, theta])
-        k1 = planta(estado, u)
-        k2 = planta(estado + 0.5 * dt * k1, u)
-        k3 = planta(estado + 0.5 * dt * k2, u)
-        k4 = planta(estado + dt * k3, u)
-        x, y, theta = estado + (dt / 6.0) * (k1 + 2 * k2 + 2 * k3 + k4)
+        referencia = ((robot["v0"] - u * robot["d"]) / robot["r"],
+                      (robot["v0"] + u * robot["d"]) / robot["r"])
+        estado = (np.array([x, y, theta]) if tau_rueda is None
+                  else np.array([x, y, theta, wL_actual, wR_actual]))
+        k1 = planta(estado, u, referencia)
+        k2 = planta(estado + 0.5 * dt * k1, u, referencia)
+        k3 = planta(estado + 0.5 * dt * k2, u, referencia)
+        k4 = planta(estado + dt * k3, u, referencia)
+        nuevo = estado + (dt / 6.0) * (k1 + 2 * k2 + 2 * k3 + k4)
+        if tau_rueda is None:
+            x, y, theta = nuevo
+        else:
+            x, y, theta, wL_actual, wR_actual = nuevo
 
         if k % n_guardar == 0:
             t_guardado.append(t_actual)
@@ -478,6 +504,9 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
             u_guardado.append(u)
             e_guardado.append(e_sensor)
             linea_guardada.append(not buscando)
+            if tau_rueda is not None:
+                wL_guardado.append(wL_actual)
+                wR_guardado.append(wR_actual)
             if not buscando:
                 e_cuadrado += error_de_linea(x, y, robot) ** 2 * guardar_cada
 
@@ -487,10 +516,15 @@ def simular_seguidor(t_final: float = 8.0, dt: float = None,
     e_sensor_guardado = np.array(e_guardado)
     e = error_de_linea(x, y, robot)
     ise_total = float(np.sum(e ** 2) * guardar_cada)
-    wL = (robot["v0"] - u * robot["d"]) / robot["r"]
-    wR = (robot["v0"] + u * robot["d"]) / robot["r"]
+    if tau_rueda is None:
+        wL = (robot["v0"] - u * robot["d"]) / robot["r"]
+        wR = (robot["v0"] + u * robot["d"]) / robot["r"]
+        v = np.full_like(t, robot["v0"])
+    else:
+        wL, wR = np.array(wL_guardado), np.array(wR_guardado)
+        v = 0.5 * robot["r"] * (wL + wR)
     return {"t": t, "x": x, "y": y, "theta": theta, "e": e,
-            "e_sensor": e_sensor_guardado, "wL": wL, "wR": wR,
+            "e_sensor": e_sensor_guardado, "wL": wL, "wR": wR, "v": v,
             "u": u, "ise": float(e_cuadrado), "ise_total": ise_total,
             "linea": np.array(linea_guardada), "t_enganche": t_enganche}
 

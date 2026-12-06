@@ -144,6 +144,8 @@ donde $(x,y)$ es la posición del centro del robot, $\theta$ su rumbo medido des
 
 Ese cambio importa: con un círculo la curvatura es constante y el robot solo tiene que girar siempre igual; con un estadio pasa de no girar en los rectos a girar a razón $v_0/R_p = 1.2\ \mathrm{rad/s}$ en las curvas, con $v_0$ la velocidad de avance nominal, y ahí está la parte difícil del control.
 
+\paragraph{Dos idealizaciones del actuador, declaradas.} El modelo supone dos cosas sobre el motor y conviene decirlas antes de usarlas. La primera es el puente H: un driver real no entrega una tensión continua, entrega PWM, pero conmuta a decenas de kilohercios, muy por encima de $1/T_s$ y del ancho de banda del motor ($L/R = 0.2\ \mathrm{ms}$), así que el motor responde al promedio del ciclo de trabajo y no al rizado; promediar el PWM no es una licencia, es lo que hace el propio motor. La segunda es más fuerte: se supone que la rueda obedece la orden en el mismo instante, es decir, un actuador de ancho de banda infinito. La primera se justifica con las frecuencias; la segunda no, y la \autoref{sec:actuador} mide lo que cuesta.
+
 \subsubsection{De dónde sale la medición: el sensor de 8 fototransistores}
 
 El robot \textbf{no} conoce el error real $e$: conoce la lectura de $n = 8$ fototransistores en una tira delante de él. La tira va perpendicular al rumbo, a una distancia $s_f$ del centro del robot, con separación $s_p$ entre sensores. El sensor $k$, contado desde un extremo de la tira ($k = 0, 1, \dots, n-1$), está en el mundo en
