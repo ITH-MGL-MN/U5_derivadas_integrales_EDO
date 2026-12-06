@@ -60,6 +60,43 @@ def _guardar(figura, nombre: str) -> None:
     print(f"  ✔ {nombre}")
 
 
+def actuador() -> None:
+    """Lo que cuesta suponer que las ruedas obedecen al instante."""
+    tau = modelo.MOTOR["J"] / modelo.MOTOR["b"]
+    arranque = (0.0, -modelo.ROBOT["radio_pista"], 0.0)
+    ideal = modelo.simular_seguidor(8.0, estado_inicial=arranque)
+    real = modelo.simular_seguidor(8.0, estado_inicial=arranque, tau_rueda=tau)
+    figura, ejes = plt.subplots(2, 1, figsize=(6.3, 4.4), sharex=True,
+                                gridspec_kw={"height_ratios": [1.5, 1]})
+
+    # Arriba, un segundo ampliado: la escalera del actuador ideal contra la
+    # respuesta suave de un motor con su constante de tiempo.
+    ventana = (ideal["t"] >= 2.0) & (ideal["t"] <= 3.0)
+    ejes[0].plot(ideal["t"][ventana], ideal["wL"][ventana], color="#999999",
+                 lw=0.9, ls="--", drawstyle="steps-post",
+                 label="ideal: rueda izquierda")
+    ejes[0].plot(real["t"][ventana], real["wL"][ventana], color=ROJO, lw=1.8,
+                 label="real: rueda izquierda")
+    ejes[0].plot(real["t"][ventana], real["wR"][ventana], color=AZUL, lw=1.8,
+                 label="real: rueda derecha")
+    ejes[0].set_ylabel("ω de la rueda (rad/s)")
+    ejes[0].set_ylim(-0.5, 21.0)
+    ejes[0].legend(frameon=False, ncol=3, fontsize=7.5,
+                   loc="lower left", bbox_to_anchor=(0.0, 1.0))
+    ejes[0].grid(alpha=0.25)
+
+    # Abajo, todo el tramo: el error lateral que resulta de cada caso.
+    ejes[1].plot(ideal["t"], np.abs(ideal["e"]) * 100, color=ROJO, lw=1.0,
+                 ls="--", label="ideal")
+    ejes[1].plot(real["t"], np.abs(real["e"]) * 100, color=AZUL, lw=1.5,
+                 label="con retardo del motor")
+    ejes[1].set_xlabel("t (s)")
+    ejes[1].set_ylabel("|error| (cm)")
+    ejes[1].legend(frameon=False, fontsize=7.5, loc="upper left")
+    ejes[1].grid(alpha=0.25)
+    _guardar(figura, "actuador.pdf")
+
+
 def sensores() -> None:
     """Señal medida con ruido contra el error real."""
     med = mediciones.generar()
@@ -232,6 +269,7 @@ def main() -> int:
     derivadas()
     interpolacion_figura()
     rigidez()
+    actuador()
     identificacion()
     trayectoria()
     cajas()

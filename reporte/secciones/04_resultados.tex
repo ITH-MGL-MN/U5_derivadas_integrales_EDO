@@ -243,3 +243,32 @@ seguimiento, no la búsqueda. La \autoref{tab:montecarlo} y la
 \textbf{Lectura.} La mejora media es de $95.6\ \%$ y la prueba $t$ pareada da un valor $p = 4.4\times10^{-5}$: la diferencia no es casualidad. El filtro baja también la
 dispersión (de $2.7\times10^{-5}$ a $1.9\times10^{-7}$), que es lo que importa en
 un lazo real: no basta con acertar en promedio, hay que acertar siempre.
+
+\subsection{Lo que cuesta suponer que el motor obedece al instante}
+\label{sec:actuador}
+
+Todas las secciones anteriores corren sobre el actuador ideal de la \autoref{sec:control}: la rueda toma la velocidad que se le pide en el mismo instante. Un motor no hace eso. La dinámica ya identificada en la \autoref{tab:ajuste} dice cuánto tarda: la constante de tiempo del polo lento es $\tau = 0.19\ \mathrm{s}$, y con $T_s = 20\ \mathrm{ms}$ el motor tarda diez periodos de control en llegar a su referencia. Para medirlo se repitió el lazo con cada rueda como un estado más, $\dot\omega = (\omega_{\text{ref}} - \omega)/\tau$, con las mismas ganancias y arrancando sobre la línea (\autoref{tab:actuador}).
+
+\begin{table}[ht!]
+	\centering
+	\caption{El mismo lazo con y sin retardo del motor. El error máximo y el ISE se miden sobre el tramo de seguimiento; la aceleración es el cambio más brusco de velocidad de rueda entre dos muestras guardadas.}
+	\label{tab:actuador}
+	\begin{tblr}[theme=mn]{colspec={X[0.46,l] X[0.16,c] X[0.18,c] X[0.20,c]}}
+		Actuador y ganancias & error máx. & ISE & $|\dot\omega|$ máx. \\
+		Ideal, rueda instantánea & $0.08\ \mathrm{cm}$ & $1.3\times10^{-6}$ & $1.9\times10^{4}\ \mathrm{rad/s^2}$ \\
+		Retardo $\tau = 0.20\ \mathrm{s}$, mismas ganancias & $0.83\ \mathrm{cm}$ & $1.1\times10^{-4}$ & $59\ \mathrm{rad/s^2}$ \\
+		Retardo, $K_p$ a la mitad & $19.5\ \mathrm{cm}$ & $3.7\times10^{-2}$ & $67\ \mathrm{rad/s^2}$ \\
+		Retardo, $K_p$ a la cuarta parte y $K_d$ al doble & $1.27\ \mathrm{cm}$ & $2.4\times10^{-4}$ & $52\ \mathrm{rad/s^2}$ \\
+	\end{tblr}
+\end{table}
+
+\begin{figure}[ht!]
+	\centering
+	\includegraphics[width=\textwidth]{actuador.pdf}
+	\caption{Velocidad de las ruedas y error lateral con y sin retardo del motor. Arriba, un segundo ampliado: en gris, el modelo ideal, que salta de $0$ a $15\ \mathrm{rad/s}$ en cada muestra de $20\ \mathrm{ms}$; en color, el mismo lazo con la constante de tiempo identificada, donde las ruedas llegan a su referencia de forma continua. Abajo, el error lateral de todo el tramo: el retardo no desestabiliza el lazo, pero lo deja oscilando con picos diez veces mayores.}
+	\label{fig:actuador}
+\end{figure}
+
+\textbf{Lectura.} El retardo del motor multiplica por diez el error máximo y por ochenta el ISE, y en la \autoref{fig:actuador} se ve por qué: la rueda ya no salta, pero tampoco alcanza la referencia antes de que el controlador cambie de opinión, así que el lazo persigue una orden que su propio actuador va dejando atrás. La tentación es bajar las ganancias y punto. No funciona: con $K_p$ a la mitad el robot termina a $19.5\ \mathrm{cm}$ de la línea, es decir, fuera de la pista, y la mejor de las combinaciones probadas sigue dieciséis veces peor que el caso ideal. El problema no es de magnitud sino de fase.
+
+Eso deja una conclusión de diseño que el reporte no puede esconder: el controlador de este trabajo está sintonizado sobre el modelo ideal, y con el motor real habría que diseñarlo otra vez usando el modelo identificado, que es justo lo que un equipo de ingeniería haría antes de llevar el robot a la pista. Queda como trabajo futuro, junto con la política de velocidad: con la ley de control actual la corrección se reparte en partes iguales entre las dos ruedas, así que el avance medio sigue siendo $v_0$ aunque las ruedas ya no salten; para que el robot acelere en los rectos y frene en las curvas hace falta una política de velocidad aparte, y eso es otro problema de diseño, no de métodos numéricos.

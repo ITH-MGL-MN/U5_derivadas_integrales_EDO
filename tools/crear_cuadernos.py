@@ -2931,6 +2931,7 @@ con una gráfica.
 | [Reporte en LaTeX](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/tree/main/reporte) | plantilla con el ejemplo ya escrito |
 | [Banco de celdas (05a)](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/notebooks/U5_05a_Banco_de_Celdas.ipynb) | celdas sueltas para tu propio caso |
 | [Lineamientos y rúbrica](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/docs/proyecto/lineamientos.md) | qué se evalúa y cuánto vale |
+| [Guías de los métodos]({GUIA_UNIDAD}) | el catálogo de cada método, con su equivalente en Python y MATLAB |
 """
 
 COMO_USAR_05B = """
@@ -2958,6 +2959,7 @@ cae.
 | 4.7 · Control digital | 4.7 | barrido del periodo y trayectoria |
 | 4.8 · Animación | 4.8 | animación y GIF |
 | 4.9 · Comparación estadística | 4.9 | cajas, intervalo y prueba |
+| 4.10 · Actuador real | 4.10 | tabla del costo de suponer la rueda instantánea |
 | 5 · Conclusiones | — | veredicto (impersonal) + una subsección por integrante |
 | 6 · Uso de IA | — | qué te ayudó la herramienta y qué revisaste |
 | 7 · Referencias | — | texto |
@@ -3357,8 +3359,10 @@ nombre del archivo y no haya que leer un archivo gigante:
 
 | Archivo | Qué contiene |
 |---|---|
-| [`modelo.py`]({CODIGO_REPORTE}/modelo.py) | motor, cinemática, controlador, diagnóstico de rigidez |
+| [`modelo.py`]({CODIGO_REPORTE}/modelo.py) | motor, cinemática, controlador, diagnóstico de rigidez y retardo del actuador |
 | [`mediciones.py`]({CODIGO_REPORTE}/mediciones.py) | simulación del encoder y del sensor de línea |
+| [`sensores.py`]({CODIGO_REPORTE}/sensores.py) | los 8 fototransistores: bits, byte y centroide |
+| [`componentes.py`]({CODIGO_REPORTE}/componentes.py) | esquemas del robot y del sensor |
 | [`derivacion.py`]({CODIGO_REPORTE}/derivacion.py) | velocidad desde conteos, filtros y error |
 | [`integracion.py`]({CODIGO_REPORTE}/integracion.py) | las cuatro reglas y las integrales del caso |
 | [`interpolacion.py`]({CODIGO_REPORTE}/interpolacion.py) | lineal, spline y Lagrange local |
@@ -3366,6 +3370,7 @@ nombre del archivo y no haya que leer un archivo gigante:
 | [`montecarlo.py`]({CODIGO_REPORTE}/montecarlo.py) | repetición con ruido y prueba pareada |
 | [`graficas.py`]({CODIGO_REPORTE}/graficas.py) | figuras con el estilo del reporte |
 | [`tablas.py`]({CODIGO_REPORTE}/tablas.py) | tablas en markdown |
+| [`informe.py`]({CODIGO_REPORTE}/informe.py) | pinta el reporte en markdown: títulos, tablas y ecuaciones |
 | [`animacion.py`]({CODIGO_REPORTE}/animacion.py) | animación interactiva y GIF |
 
 ### 3.2 Cómo se adapta cada bloque
@@ -3645,6 +3650,46 @@ graficas.boxplot_montecarlo(
 MONTE_CARLO = resultado
 '''
 
+SECCION_4_10_05B = """
+### 4.10 Lo que cuesta suponer que el motor obedece al instante
+
+Hasta aquí la rueda tomaba la velocidad que se le pedía en el acto. Un motor no
+hace eso: la constante de tiempo que se identificó en 4.6 dice cuánto tarda. Esta
+sección repite el mismo lazo con cada rueda como un estado más y mide el costo de
+la idealización. Es material de discusión, no un método nuevo: el integrador y el
+controlador son los mismos.
+
+Si tu caso no tiene actuador (una viga, un tanque, una curva ajustada), esta
+sección se cambia por la incertidumbre equivalente: qué pasa si el parámetro que
+identificaste está mal, o si el sensor tiene un retardo.
+"""
+
+CODIGO_4_10 = '''
+#@title 🐢 4.10 · El mismo lazo con el retardo real del motor
+import numpy as np
+from reporte import informe, modelo
+
+TAU = modelo.MOTOR["J"] / modelo.MOTOR["b"]           # s, la del polo lento
+ARRANQUE = (0.0, -modelo.ROBOT["radio_pista"], 0.0)   # ya sobre la línea
+
+ideal = modelo.simular_seguidor(10.0, estado_inicial=ARRANQUE)
+real = modelo.simular_seguidor(10.0, estado_inicial=ARRANQUE, tau_rueda=TAU)
+
+filas = []
+for nombre, corrida in (("ideal", ideal), (f"con retardo tau = {TAU:.2f} s", real)):
+    error = np.abs(corrida["e"][corrida["linea"]])
+    aceleracion = np.abs(np.diff(corrida["wL"])) / 1e-3   # entre muestras guardadas
+    filas.append([nombre, f"{error.max() * 100:.2f} cm",
+                  f"{corrida['ise']:.1e}", f"{aceleracion.max():.0f}"])
+
+informe.tabla(["Actuador", "error máx.", "ISE", "aceleración de rueda (rad/s²)"], filas)
+informe.nota(f"El retardo no desestabiliza el lazo, pero lo deja oscilando: el error "
+             f"máximo pasa de {filas[0][1]} a {filas[1][1]} y el ISE se multiplica "
+             f"por {real['ise'] / ideal['ise']:.0f}. El avance medio no cambia, "
+             f"porque la corrección se reparte en partes iguales entre las dos ruedas.")
+ACTUADOR = {"ideal": ideal, "real": real, "tau": TAU}
+'''
+
 SECCION_5_05B = """
 ## 5 · Conclusiones y decisión de ingeniería
 
@@ -3833,6 +3878,8 @@ def cuaderno_05b():
         _py(CODIGO_4_8),
         _md(SECCION_4_9_05B),
         _py(CODIGO_4_9),
+        _md(SECCION_4_10_05B),
+        _py(CODIGO_4_10),
         _md(_rellena(SECCION_5_05B)),
         _md(_rellena(SECCION_6_05B)),
         _md(CHECKLIST_05B),
