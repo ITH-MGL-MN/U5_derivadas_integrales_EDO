@@ -8,7 +8,7 @@ semicírculos, mientras transporta una carga. Cada rueda la mueve un motor de
 corriente directa con su propio encoder, y un sensor de línea mide qué tan lejos
 va del trazado. Los encoders no entregan una señal limpia ni periódica, y el
 controlador corre en un microcontrolador que solo observa el sistema cada
-$T_s = 20\ \mathrm{ms}$.
+$T_s = 20\ \mathrm{ms}$, el periodo de muestreo.
 
 El objetivo de este reporte no es el robot, sino \textbf{decidir qué métodos
 numéricos hacen falta y justificar por qué}. El robot es el escenario que obliga
@@ -16,15 +16,12 @@ a usarlos todos y que permite medir, en números, el costo de cada decisión.
 
 \subsection{Diagrama de flujo del problema}
 
-La Figura~\ref{fig:flujo} muestra la cadena del proyecto. Cada bloque es una
-etapa y arriba va la unidad del curso que la resuelve; el orden no es casual: la
-salida de una etapa es la entrada de la siguiente.
+La \autoref{fig:flujo} muestra la cadena del proyecto. Cada bloque es una etapa, y debajo de cada uno hay dos renglones: el primero dice qué unidad del curso la resuelve y el segundo, en gris, qué métodos de otras unidades quedan dentro de las funciones que ya vienen implementadas. Esa segunda línea es la que explica por qué el proyecto no es de una sola unidad: nadie vuelve a programar Newton-Raphson ni una factorización, pero el solver, el spline y la regresión los usan, y la \autoref{tab:invisibles} los enumera completos.
 
-\begin{figure}[h!]
+\begin{figure}[ht!]
 	\centering
-	\includegraphics[width=\textwidth]{flujo.pdf}
-	\caption{Cadena de etapas del proyecto y unidad del curso que resuelve cada
-		una.}
+	\input{figuras/flujo}
+	\caption{Cadena de etapas del proyecto. Cada bloque es una etapa; en gris, la unidad del curso que la resuelve y, debajo, los métodos de otras unidades que quedan dentro de las funciones ya implementadas. Las unidades 4 y 5 se programan en este proyecto; las 2 y 3 solo aparecen dentro del solver, del spline y de la regresión.}
 	\label{fig:flujo}
 \end{figure}
 

@@ -38,6 +38,15 @@ from reporte import (ajuste, animacion, derivacion, interpolacion,  # noqa: E402
 
 AZUL, ROJO, VERDE, MORADO = "#1f77b4", "#d62728", "#2ca02c", "#9467bd"
 
+# Rótulos cortos de los escenarios de rigidez: la clave completa de
+# `modelo.tabla_de_rigidez()` no cabe en el eje, pero se corta a mano y no con
+# un límite de caracteres, que partía palabras a media sílaba.
+ETIQUETAS_RIGIDEZ = {
+    "A": "A · inductancia grande",
+    "B": "B · motor real",
+    "C": "C · motor con control",
+}
+
 
 def _guardar(figura, nombre: str) -> None:
     """Guarda la figura como PDF vectorial, con el estilo del reporte."""
@@ -49,27 +58,6 @@ def _guardar(figura, nombre: str) -> None:
     figura.savefig(DESTINO / nombre, bbox_inches="tight")
     plt.close(figura)
     print(f"  ✔ {nombre}")
-
-
-def flujo() -> None:
-    """Diagrama de flujo de las etapas del proyecto."""
-    etapas = ["Sensor\n(encoder + línea)", "Suavizado\ny derivada",
-              "Interpolación\nasíncrona", "EDO\ndel motor", "Control\nZOH"]
-    unidades = ["Unidad 5", "Unidad 5", "Unidad 4", "Unidad 5", "Modelo"]
-    figura, eje = plt.subplots(figsize=(9.5, 2.6))
-    for k, (texto, unidad) in enumerate(zip(etapas, unidades)):
-        x = k * 2.0
-        eje.add_patch(plt.Rectangle((x - 0.8, 0.3), 1.6, 0.7, fill=True,
-                                    facecolor="#e8f0f8", edgecolor=AZUL, lw=1.6))
-        eje.text(x, 0.65, texto, ha="center", va="center", fontsize=9)
-        eje.text(x, 0.12, unidad, ha="center", va="center", fontsize=7.5, color="#555555")
-        if k < len(etapas) - 1:
-            eje.annotate("", xy=(x + 1.15, 0.65), xytext=(x + 0.85, 0.65),
-                         arrowprops=dict(arrowstyle="->", color="#777777", lw=1.4))
-    eje.set_xlim(-1.0, 9.0)
-    eje.set_ylim(0.0, 1.05)
-    eje.axis("off")
-    _guardar(figura, "flujo.pdf")
 
 
 def sensores() -> None:
@@ -131,7 +119,7 @@ def rigidez() -> None:
     escenarios = list(costos)
     metodos = ["RK45", "BDF", "Radau", "LSODA"]
     ancho = 0.2
-    figura, eje = plt.subplots(figsize=(9, 3.8))
+    figura, eje = plt.subplots(figsize=(6.3, 3.2))
     posiciones = np.arange(len(escenarios))
     for k, metodo in enumerate(metodos):
         valores = [costos[e][metodo] for e in escenarios]
@@ -139,10 +127,14 @@ def rigidez() -> None:
                 color=[ROJO, AZUL, VERDE, MORADO][k])
     eje.set_yscale("log")
     eje.set_xticks(posiciones + 1.5 * ancho)
-    eje.set_xticklabels([e.split(" · ")[0] + "\n" + e.split(" · ")[1][:34] for e in escenarios],
-                        fontsize=7.5)
+    eje.set_xticklabels([ETIQUETAS_RIGIDEZ[e.split(" · ")[0]] for e in escenarios],
+                        fontsize=8)
     eje.set_ylabel("evaluaciones de la pendiente (nfev)")
-    eje.legend(frameon=False, ncol=4)
+    # Aire arriba para que la barra más alta no toque el borde del eje.
+    eje.set_ylim(top=eje.get_ylim()[1] * 4)
+    eje.legend(frameon=False, ncol=4, loc="lower left",
+               bbox_to_anchor=(0.0, 1.0), fontsize=8, handlelength=1.4,
+               columnspacing=1.4)
     eje.grid(alpha=0.25, axis="y")
     _guardar(figura, "rigidez.pdf")
 
@@ -236,7 +228,6 @@ def main() -> int:
     """
     DESTINO.mkdir(parents=True, exist_ok=True)
     print("Generando figuras del reporte:")
-    flujo()
     sensores()
     derivadas()
     interpolacion_figura()

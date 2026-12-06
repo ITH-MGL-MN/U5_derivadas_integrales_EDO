@@ -1,0 +1,13 @@
+# Plantilla de `config/privado.yaml`.
+#
+# Copia este archivo como `config/privado.yaml` y llena lo que necesites. El
+# archivo real NO se publica: está en .gitignore. Este sí, para que se sepa qué
+# claves existen.
+
+# Correo que usan los cuadernos cuando trabajas en local. Evita que el cuaderno
+# te lo pida por teclado.
+correo_profesor: "tu.correo@hermosillo.tecnm.mx"
+
+# Backend de calificaciones (Google Apps Script). Se llena al desplegarlo.
+webhook_token: ""
+apps_script_url: ""

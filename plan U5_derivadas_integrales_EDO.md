@@ -72,7 +72,8 @@ U5_derivadas_integrales_EDO/
 │   ├── U5_02_Integracion_Numerica.ipynb
 │   ├── U5_03_EDO_Un_Paso.ipynb
 │   ├── U5_04_EDO_Multipaso.ipynb
-│   └── U5_05_Proyecto_Integrador.ipynb
+│   ├── U5_05a_Banco_de_Celdas.ipynb
+│   └── U5_05b_Guia_del_Reporte.ipynb
 │
 ├── lib/                            # material de consulta, solo lectura
 │   ├── robomat.py                  # base del curso (API intacta, copiada de U4)
@@ -84,7 +85,7 @@ U5_derivadas_integrales_EDO/
 │   ├── u5_02_integracion.txt
 │   ├── u5_03_edo_un_paso.txt
 │   ├── u5_04_edo_multipaso.txt
-│   └── u5_05_integrador.txt
+│   └── (el 05 no se califica: no lleva paquete)
 │
 ├── docs/
 │   ├── guias/catalogo_metodos.md   # LA tabla maestra (§6)
@@ -586,8 +587,8 @@ temporal, para poder abrir los archivos a mano cuando algo falle.
 **Armado del paquete** (`tools/build_grader.py`, rama `test`):
 
 1. Empaqueta en un zip `privado/**/*.py`, `privado/preguntas/**/*.md`,
-   `config/config.yaml` y `config/privado.yaml`, más un `LEEME.txt` que explica
-   qué es el paquete.
+   `privado/casos/**/*.md`, `config/config.yaml` y `config/privado.yaml`, más un
+   `LEEME.txt` que explica qué es el paquete.
 2. Escribe `base64(zip)` en una línea de `grader/<cuaderno>.txt`.
 3. Verifica antes de escribir: todo compila; `identificacion()` funciona; un
    alumno perfecto saca 100; el zip trae los archivos esperados.
@@ -610,19 +611,25 @@ temporal, para poder abrir los archivos a mano cuando algo falle.
       `pyrightconfig.json`, `README.md`, ramas `main` y `test`.
 - [x] **F1 · Contrato.** `privado/referencia.py` + `ESPECIFICACIONES` de las 6
       funciones; 23 pruebas contra los ejemplos 21.1, 23.1, 25.1 y 25.5.
-- [x] **F2 · Motor.** `privado/api.py`, `banco.py`, `califica.py`, `casos.py`
-      (cuaderno 01), `identidad.py`, `envio.py`, `ajustes.py`; 40 pruebas.
-      Pendiente de F2: los casos de los cuadernos 02–05.
+- [x] **F2 · Motor.** `privado/api.py`, `banco.py`, `califica.py`, `casos/`
+      (uno por cuaderno), `identidad.py`, `envio.py`, `ajustes.py`; 71 pruebas.
+      Los casos de los cuadernos 01–03 ya están escritos.
 - [x] **F3 · Guías.** `docs/guias/`: índice con la tabla de decisión rápida y
       una guía por cuaderno, con sus figuras incluidas.
-- [ ] **F4 · Preguntas.** 15 preguntas (3 por cuaderno), `.md` + `.py`;
-      `revisar_preguntas.py` en verde.
+- [x] **F4 · Preguntas.** 15 preguntas (3 por cuaderno), `.md` + `.py`, con
+      variables por semilla: cuadernos 01 a 05.
 - [x] **F5 · Figuras.** `manifest.csv` + `generar_figuras.py`; extraídas 23.4 y
       23.5 (dos mitades). Faltan las de los cuadernos 02–05 conforme se escriban.
 - [x] **F6 · Cuaderno 01.** Generado con `tools/crear_cuadernos.py`; 27 celdas,
       recorrido completo verificado por prueba automática (100/100).
-- [ ] **F6 · Cuadernos 02–04.** Con las plantillas de §5 y el contenido de §6.
-- [ ] **F7 · Cuaderno 05.** Integrador + `guia_integrador.md`.
+- [x] **F6 · Cuadernos 02–04.** 02 integración (31 celdas), 03 un paso (31) y 04
+      multipaso y rigidez (30, sin subtema programable). Los tres con
+      laboratorio interactivo propio y prueba de recorrido completo.
+- [x] **F7 · Cuadernos 05.** `05a` banco de celdas (19 celdas, no califica) y
+      `05b` guía del reporte (30 celdas) con el ejemplo perfecto del seguidor
+      de línea; caja de herramientas en `lib/reporte/` (una familia de
+      funciones por archivo) y `reporte/` con la plantilla LaTeX compilada
+      (11 páginas, 8 figuras, 7 tablas).
 - [ ] **F8 · Empaquetado.** 5 blobs; `simular_colab.py` desde fuera del repo.
 - [ ] **F9 · Publicación.** `docs/`, sitio, `README`, push de ambas ramas.
 
@@ -639,27 +646,31 @@ en el 01 y el 02. No es teoría: cada punto nació de un defecto real.
    y valores al pasar el dedo. Tres paneles **apilados** (nunca en fila), leyenda
    arriba, plantilla clara. Fuera de un cuaderno no se abre ninguna ventana.
 2. **Una ecuación por bloque `$$`.** Nada de apilar dos o tres con `\qquad`.
-   Nunca `$$` ni `\tag{}` dentro de una celda de tabla.
-3. **Nada de notas para el autor** en el material del alumno: ni cómo se escribe
+   Dentro de una celda de tabla, la ecuación va entre `$$…$$`: con `$…$` Colab
+   la corta cuando es larga.
+3. **Cada caso de ingeniería vive en su carpeta**, igual que las preguntas: un
+   `.md` con el enunciado (con huecos `{{dato}}`) y un `.py` con `datos()`,
+   `referencia()` y la rúbrica. Nada de enunciados incrustados en el motor.
+4. **Nada de notas para el autor** en el material del alumno: ni cómo se escribe
    el markdown, ni qué hace Colab con las tablas.
-4. **Solo URLs absolutas** en los cuadernos: los enlaces relativos no funcionan
+5. **Solo URLs absolutas** en los cuadernos: los enlaces relativos no funcionan
    fuera de GitHub.
-5. **Toda figura del libro lleva su lectura**: qué muestra, qué concluye, qué
+6. **Toda figura del libro lleva su lectura**: qué muestra, qué concluye, qué
    limitación tiene. Una figura sin esas tres cosas no entra.
-6. **Cada laboratorio va seguido de un "qué observar"** en markdown aparte, con
+7. **Cada laboratorio va seguido de un "qué observar"** en markdown aparte, con
    los paneles numerados. La gráfica no se explica sola.
 
 **Celdas**
 
-7. **Ninguna celda termina en una llamada desnuda**: el resultado se guarda en
+8. **Ninguna celda termina en una llamada desnuda**: el resultado se guarda en
    una variable con nombre (`MANO = ...`, `NOTA, TOPE = ...`). En Jupyter la
    última expresión muestra su `repr` y un diccionario suelto distrae.
-8. **Celdas de trámite ocultas** por metadatos (`tools/ocultar_celdas.py`): el
+9. **Celdas de trámite ocultas** por metadatos (`tools/ocultar_celdas.py`): el
    entorno, la cuenta, los laboratorios, los datos del caso y el cierre. Las que
    el alumno edita se quedan a la vista. El generador lo aplica solo.
-9. **Los ids de celda salen del hash del contenido**, para que regenerar no
+10. **Los ids de celda salen del hash del contenido**, para que regenerar no
    marque el cuaderno como modificado.
-10. **En la sección "decídelo": documentación + ejemplos fijos + laboratorio
+11. **En la sección "decídelo": documentación + ejemplos fijos + laboratorio
     dinámico.** Primero la tabla con el enlace oficial de cada función, luego una
     celda con valores fijos que usa todas las opciones con la misma función (para
     ver qué devuelve cada una), y al final el laboratorio con los datos del
@@ -667,24 +678,24 @@ en el 01 y el 02. No es teoría: cada punto nació de un defecto real.
 
 **Pedagogía**
 
-11. **Una pregunta solo evalúa lo que ya apareció antes** en el cuaderno. Las de
+12. **Una pregunta solo evalúa lo que ya apareció antes** en el cuaderno. Las de
     la sección 2.2 son de la introducción, nunca del subtema programable.
-12. **Ocultar el algoritmo sin regalar la respuesta**: tres niveles de pista
+13. **Ocultar el algoritmo sin regalar la respuesta**: tres niveles de pista
     (dónde, qué forma, qué propiedad). Prohibido el pseudocódigo y el número
     correcto.
-13. **La función de prueba debe dejar medir el orden.** Un polinomio hace que
+14. **La función de prueba debe dejar medir el orden.** Un polinomio hace que
     Simpson sea exacto y la gráfica de error salga plana: por eso lleva `e^(-t)`.
-14. **Calibrar el caso para que el método equivocado se equivoque de verdad.**
+15. **Calibrar el caso para que el método equivocado se equivoque de verdad.**
     Si la diferencia es del 0.003 %, el castigo parece arbitrario: se ajusta la
     señal (ondulación, saltos) hasta que el error sea visible (~2 %).
 
 **Verificación**
 
-15. **Cada cuaderno se ejecuta completo en una prueba** que sustituye sus huecos
+16. **Cada cuaderno se ejecuta completo en una prueba** que sustituye sus huecos
     por una solución correcta y exige 100/100.
-16. **Cada caso tiene su rúbrica por método**, con la referencia calculada con
+17. **Cada caso tiene su rúbrica por método**, con la referencia calculada con
     ese mismo método y su propia tolerancia.
-17. Al publicar: **clon temporal en `%TEMP%`**, nunca cambiar de rama en la
+18. Al publicar: **clon temporal en `%TEMP%`**, nunca cambiar de rama en la
     carpeta de Drive (falla al borrar directorios). **Nunca `git checkout` sobre
     un archivo del profesor**: descarta sus cambios sin avisar.
 

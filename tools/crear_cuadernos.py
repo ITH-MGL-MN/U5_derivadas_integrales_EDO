@@ -2393,6 +2393,7 @@ ENTORNO_LIBRE = '''
 # ---------------------------------------------------------------------------
 import os
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -2427,11 +2428,24 @@ if EN_COLAB:
     from google.colab import drive
     drive.mount("/content/drive")
     RAIZ = Path("/content/drive/MyDrive") / CARPETA_MATERIAL
+    faltantes = []
     for relativa in ARCHIVOS:
         destino = RAIZ / relativa
         destino.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(f"{ORIGEN}/{relativa}", timeout=60) as respuesta:
-            destino.write_bytes(respuesta.read())
+        try:
+            with urllib.request.urlopen(f"{ORIGEN}/{relativa}", timeout=60) as respuesta:
+                destino.write_bytes(respuesta.read())
+        except urllib.error.HTTPError as error:
+            # Si el archivo ya estaba en el Drive, se usa ese; si no, se anota
+            # para avisar con claridad en vez de reventar con un 404 pelón.
+            if not destino.exists():
+                faltantes.append(f"{relativa} (error {error.code})")
+    if faltantes:
+        raise RuntimeError(
+            "El material del curso está incompleto en la rama pública del "
+            "repositorio: no se pudo descargar " + ", ".join(faltantes) +
+            ". Este cuaderno va un paso adelante del repositorio: avisa al "
+            "profesor para que publique los archivos que faltan.")
 else:
     RAIZ = _raiz_local()
 
@@ -2796,6 +2810,7 @@ ARCHIVOS_DEL_REPORTE = (
     "lib/reporte/ajuste.py",
     "lib/reporte/graficas.py",
     "lib/reporte/tablas.py",
+    "lib/reporte/informe.py",
     "lib/reporte/animacion.py",
     "lib/reporte/montecarlo.py",
     "lib/reporte/sensores.py",
@@ -2950,6 +2965,13 @@ cae.
 > **Aviso honesto**: este ejemplo está hecho para un equipo de 5 a 8 integrantes.
 > Si tu equipo es más chico, al final hay una sección que dice **qué quitar** sin
 > que el reporte pierda sentido.
+
+**Cómo se pinta la salida.** Todo lo que ves aquí sale con `reporte.informe`, no
+con `print`: `informe.seccion("...")` para un encabezado, `informe.datos({...})`
+para una tabla de concepto y valor, `informe.tabla(encabezados, filas)` para una
+de varias columnas, `informe.ecuacion("...")` para una ecuación y
+`informe.nota("...")` para una nota al margen. Usa las mismas cinco funciones en
+tu cuaderno: en Colab las tablas se ven como tablas y no como texto con barras.
 """
 
 SECCION_1_05B = """
@@ -2970,8 +2992,9 @@ todos.
 
 ### Diagrama de flujo del problema
 
-*Figura 1.1. Cadena del proyecto: cada bloque es una etapa y arriba va la unidad
-del curso que la resuelve. La produce la celda
+*Figura 1.1. Cadena del proyecto: cada bloque es una etapa; debajo, la unidad
+del curso que la resuelve y, en gris, los métodos de otras unidades que quedan
+dentro de las funciones ya implementadas. La produce la celda
 siguiente.*
 
 **Objetivo y alcance.** Simular el seguidor, medir su desempeño, identificar su
@@ -2993,7 +3016,10 @@ etapas = [
     (6.5, 3.0, "EDO del<br>motor"),
     (8.5, 3.0, "Control<br>ZOH"),
 ]
-unidades = ["Unidad 5", "Unidad 5", "Unidad 4", "Unidad 5", "Modelo"]
+unidades = ["Unidad 5", "Unidad 5", "Unidad 4", "Unidad 5", "Modelo propio"]
+dentro = ["promedio del byte", "mínimos cuadrados<br>(unidad 3)",
+          "sistema tridiagonal<br>(unidad 3)",
+          "raíces (unidad 2)<br>y sistemas (unidad 3)", "tangente inversa"]
 
 figura = go.Figure()
 for x, y, texto in etapas:
@@ -3001,14 +3027,19 @@ for x, y, texto in etapas:
                      line=dict(color="#1f77b4", width=2), fillcolor="rgba(31,119,180,0.12)")
     figura.add_annotation(x=x, y=y, text=texto, showarrow=False, font=dict(size=12))
 for x, unidad in zip([0.5, 2.5, 4.5, 6.5, 8.5], unidades):
-    figura.add_annotation(x=x, y=2.05, text=unidad, showarrow=False,
+    figura.add_annotation(x=x, y=2.15, text=unidad, showarrow=False,
                           font=dict(size=10, color="#666666"))
+# Debajo de la unidad, los métodos de otras unidades que van dentro de las
+# funciones ya implementadas: nadie los vuelve a programar, pero se usan.
+for x, oculto in zip([0.5, 2.5, 4.5, 6.5, 8.5], dentro):
+    figura.add_annotation(x=x, y=1.55, text=oculto, showarrow=False,
+                          font=dict(size=8, color="#999999"))
 for x in (1.35, 3.35, 5.35, 7.35):
     figura.add_annotation(x=x + 0.3, y=3.0, ax=x, ay=3.0, axref="x", ayref="y",
                           text="", showarrow=True, arrowhead=2, arrowcolor="#888888")
-figura.update_layout(template="plotly_white", height=330, showlegend=False,
+figura.update_layout(template="plotly_white", height=360, showlegend=False,
                      xaxis=dict(visible=False, range=[-0.7, 9.7]),
-                     yaxis=dict(visible=False, range=[1.7, 3.9]),
+                     yaxis=dict(visible=False, range=[1.3, 3.9]),
                      margin=dict(l=10, r=10, t=20, b=10))
 figura.show()
 
@@ -3049,21 +3080,27 @@ paso que casi nadie hace y que decide el resto del reporte.
 
 CODIGO_2_1 = '''
 #@title 📐 2.1 · Parámetros y diagnóstico de rigidez
-from reporte import modelo, tablas
+from reporte import informe, modelo
 
 rigido, tau_e, tau_m = modelo.es_rigido()
-print(f"Constante eléctrica  L/R = {tau_e * 1e3:.3f} ms")
-print(f"Constante mecánica   J/b = {tau_m:.3f} s")
-print(f"Razón entre las dos      = {tau_m / tau_e:,.0f}")
-print(f"¿Es rígido?              = {'sí' if rigido else 'no'}")
-print()
-print(tablas.tabla(["Parámetro", "Valor", "Unidad"],
-                   [[k, v, ""] for k, v in modelo.MOTOR.items()]))
-print()
-print(tablas.tabla(["Elemento", "Valor", "Unidad"],
-                   [[k, v, ""] for k, v in modelo.ROBOT.items()]))
-print()
-print(f"Periodo de control Ts = {modelo.CONTROL['Ts'] * 1e3:.0f} ms")
+
+informe.seccion("Diagnóstico de rigidez")
+informe.datos({
+    "Constante eléctrica $L/R$": f"{tau_e * 1e3:.3f} ms",
+    "Constante mecánica $J/b$": f"{tau_m:.3f} s",
+    "Razón entre las dos": f"{tau_m / tau_e:,.0f}",
+    "¿Es rígido?": "sí" if rigido else "no",
+})
+
+informe.seccion("Parámetros del motor")
+informe.datos({clave: f"{valor:g}" for clave, valor in modelo.MOTOR.items()},
+              encabezados=("Parámetro", "Valor"))
+
+informe.seccion("Parámetros del robot y del lazo")
+informe.datos({clave: f"{valor:g}" for clave, valor in modelo.ROBOT.items()},
+              encabezados=("Elemento", "Valor"))
+
+informe.datos({"Periodo de control $T_s$": f"{modelo.CONTROL['Ts'] * 1e3:.0f} ms"})
 PARAMETROS = {"rigido": rigido, "tau_e": tau_e, "tau_m": tau_m}
 '''
 
@@ -3197,41 +3234,42 @@ tan bien va, pero que el robot nunca ve.
 
 CODIGO_SENSOR_05B = '''
 #@title 🔬 2.1.1 · El sensor, función por función
-from reporte import modelo, sensores
+from reporte import informe, modelo, sensores
 
 # Posición de prueba: sobre el tramo recto inferior, 4 mm por dentro de la línea.
 # (El robot arranca 20 cm afuera; ahí no ve nada y el byte vale cero.)
 x, y, theta = 0.0, -0.246, 0.0
 
 # 1) Dónde está cada sensor en el mundo.
+informe.seccion("1 · Dónde está cada sensor, en metros")
 sx, sy = sensores.posiciones(x, y, theta)
-print("Posición de los 8 sensores (x, y), en metros:")
-for k, (px, py) in enumerate(zip(sx, sy)):
-    print(f"  sensor {k}: ({px:.4f}, {py:.4f})")
+informe.datos({f"sensor {k}": f"({px:.4f}, {py:.4f})"
+               for k, (px, py) in enumerate(zip(sx, sy))})
 
-# 2) Qué lee cada uno (1 = línea debajo, 0 = no).
+# 2) Qué lee cada uno (1 = línea debajo, 0 = no) y el byte que forman.
+informe.seccion("2 · Qué lee cada uno: 1 si la línea pasa debajo")
 bits = sensores.leer_bits(x, y, theta)
-print()
-print(f"Bits leídos: {bits.tolist()}")
+byte = sensores.byte(bits)
+informe.datos({"bits": f"`{bits.tolist()}`",
+               "byte": f"`{byte}` = `{byte:08b}`"})
 
-# 3) El byte que forman.
-print(f"Byte: {sensores.byte(bits)} (en binario: {sensores.byte(bits):08b})")
-
-# 4) El error, como centroide de los encendidos.
+# 3) El error, como centroide de los encendidos.
+informe.seccion("3 · El error, como centroide de los encendidos")
 e_leido = sensores.error_desde_bits(bits)
 e_real = float(modelo.error_de_linea(x, y))
-print()
-if e_leido is None:
-    print("Ningún sensor ve la línea: el robot la perdió y no tiene error que usar.")
-else:
-    print(f"Error que ve el robot (cuantizado): {e_leido:+.4f} m")
-print(f"Error real (la verdad):            {e_real:+.4f} m")
+informe.datos({
+    "error que ve el robot (cuantizado)":
+        "no ve la línea" if e_leido is None else f"{e_leido:+.4f} m",
+    "error real (la verdad)": f"{e_real:+.4f} m",
+})
 
-# Y una prueba de la pérdida: 20 cm afuera, como en el arranque.
+# 4) Y una prueba de la pérdida: 20 cm afuera, como en el arranque.
+informe.seccion("4 · Y 20 cm afuera, como en el arranque")
 lejos = sensores.leer(modelo.ROBOT["x0"], modelo.ROBOT["y0"],
                       modelo.ROBOT["theta0"])
-print(f"A 20 cm de la línea: bits {lejos['bits'].tolist()}, byte {lejos['byte']}, "
-      f"error {lejos['e']}")
+informe.datos({"bits": f"`{lejos['bits'].tolist()}`",
+               "byte": f"`{lejos['byte']}`",
+               "error": "no ve la línea" if lejos["e"] is None else f"{lejos['e']:+.4f} m"})
 '''
 
 CADENA_05B = """
@@ -3293,16 +3331,20 @@ métodos numéricos no aparecen porque van **dentro** de otra cosa:
 
 | Donde parece que no hay método | Qué hay dentro |
 |---|---|
-| `BDF` y `Radau` resuelven sistemas rígidos | en cada paso hay que resolver un **sistema de ecuaciones no lineal**: Newton-Raphson con su jacobiano |
-| `solve_ivp` devuelve valores en instantes arbitrarios | interpolación del *dense output* (un polinomio por tramo) |
-| El spline cúbico dibuja una curva suave | un **sistema tridiagonal** cuyas incógnitas son las segundas derivadas |
-| La regresión ajusta el modelo | **mínimos cuadrados** por descomposición QR y búsqueda iterativa (Levenberg-Marquardt) |
-| La búsqueda pura del controlador | una **raíz** y una tangente: geometría resuelta con `arctan2` |
+| `BDF` y `Radau` resuelven sistemas rígidos | en cada paso hay que resolver un **sistema de ecuaciones no lineal**: Newton-Raphson (unidad 2) con su jacobiano |
 | El control de paso de `RK45` | estimar el error y **buscar** el paso que cumple la tolerancia |
-| El filtro de Savitzky-Golay | un ajuste polinomial por mínimos cuadrados en cada ventana |
+| `solve_ivp` devuelve valores en instantes arbitrarios | interpolación del *dense output* (un polinomio por tramo, unidad 4) |
+| El spline cúbico dibuja una curva suave | un **sistema tridiagonal** cuyas incógnitas son las segundas derivadas (unidad 3) |
+| `curve_fit` ajusta la exponencial | **Gauss-Newton**: en cada iteración se resuelve un sistema lineal por QR (unidades 2 y 3) |
+| `np.linalg.eigvals` saca los polos del motor | **iteración QR** sobre la matriz del sistema (unidad 3) |
+| El filtro de Savitzky-Golay | un ajuste polinomial por mínimos cuadrados en cada ventana (unidad 3) |
+| La búsqueda pura del controlador | una **tangente inversa** resuelta con `arctan2` |
+| La prueba $t$ del Monte Carlo | medias, varianzas y cuantiles de la **distribución $t$** (estadística) |
 
 Escribir esta tabla en el reporte demuestra que se entiende que la librería no
-hace magia: hace, muy bien, lo que ya se vio en el curso.
+hace magia: hace, muy bien, lo que ya se vio en el curso. Fíjate en las unidades:
+el proyecto programa las 4 y 5, pero **toca las cinco** del curso, porque las 2
+y 3 viven dentro de las funciones que ya están hechas.
 """
 
 SECCION_3_05B = f"""
@@ -3361,15 +3403,17 @@ CODIGO_4_1 = '''
 #@title 📡 4.1 · Lo que ve el robot contra la verdad
 import numpy as np
 import plotly.graph_objects as go
-from reporte import mediciones, modelo
+from reporte import informe, mediciones, modelo
 
 med = mediciones.generar()
 sim = modelo.simular_seguidor(30.0)
 
-print(f"Muestras del encoder: {med['t'].size} en {med['t'][-1]:.2f} s")
-print(f"Paso entre muestras: {np.mean(np.diff(med['t'])) * 1000:.2f} ms de media, "
-      f"de {np.min(np.diff(med['t'])) * 1000:.2f} a {np.max(np.diff(med['t'])) * 1000:.2f} ms")
-print(f"Separación entre los 8 sensores de línea: {modelo.ROBOT['sep_sensor'] * 1000:.0f} mm")
+paso = np.diff(med["t"]) * 1000
+informe.datos({
+    "muestras del encoder": f"{med['t'].size} en {med['t'][-1]:.2f} s",
+    "paso entre muestras": f"{paso.mean():.2f} ms de media, de {paso.min():.2f} a {paso.max():.2f} ms",
+    "separación entre los 8 sensores": f"{modelo.ROBOT['sep_sensor'] * 1000:.0f} mm",
+})
 
 figura = go.Figure()
 figura.add_trace(go.Scatter(x=sim["t"], y=sim["e_sensor"], mode="lines",
@@ -3392,10 +3436,10 @@ derivar. La comparación cuantitativa es la que justifica el filtro.
 
 CODIGO_4_2 = '''
 #@title 📉 4.2 · Derivada sin filtro, con media móvil y con Savitzky-Golay
-from reporte import derivacion, graficas, tablas
+from reporte import derivacion, graficas, informe, tablas
 
 comparacion = derivacion.comparar_derivadas(med["t"], med["cuentas_izq"], med["w_exacta"])
-print(tablas.tabla_derivadas(comparacion["errores"]))
+informe.mostrar(tablas.tabla_derivadas(comparacion["errores"]))
 graficas.figura_derivadas(comparacion).show()
 DERIVADA = comparacion["errores"]
 '''
@@ -3411,7 +3455,7 @@ dispara otro sensor hay que interpolar. La pregunta es con qué.
 CODIGO_4_3 = '''
 #@title 🔗 4.3 · Interpolación en instantes arbitrarios
 import numpy as np
-from reporte import graficas, interpolacion
+from reporte import graficas, informe, interpolacion
 
 t_consulta = np.linspace(med["t"][0], med["t"][-1], 400)
 valores = {m: interpolacion.en_instantes(med["t"], med["e"], t_consulta, m)
@@ -3419,9 +3463,8 @@ valores = {m: interpolacion.en_instantes(med["t"], med["e"], t_consulta, m)
 verdad = np.interp(t_consulta, sim["t"], sim["e"])
 errores = interpolacion.error_de_interpolacion(med["t"], med["e"], t_consulta, verdad)
 
-print(f"{'método':10s} {'error RMS':>12s}")
-for nombre, valor in errores.items():
-    print(f"{nombre:10s} {valor:12.5f}")
+informe.tabla(["Método", "Error RMS (m)"],
+              [[nombre, f"{valor:.6f}"] for nombre, valor in errores.items()])
 
 graficas.figura_interpolacion(med["t"], med["e"], t_consulta, valores).show()
 INTERPOLACION = errores
@@ -3437,13 +3480,16 @@ del error al cuadrado). Con la corriente se mediría la carga consumida. La mism
 
 CODIGO_4_4 = '''
 #@title ∫ 4.4 · Cuatro reglas sobre la misma ventana
-from reporte import integracion, tablas
+from reporte import informe, integracion, tablas
 
 reglas = integracion.comparar_integrales(sim["t"], sim["e"] ** 2, 0.0, 5.0)
-print(tablas.tabla_integrales(reglas))
-print()
-print(f"ISE en los primeros 5 s: {integracion.ise(sim['t'][sim['t'] <= 5.0], sim['e'][sim['t'] <= 5.0]):.6f}")
-print(f"ISE en todo el intervalo: {sim['ise']:.6f}")
+informe.mostrar(tablas.tabla_integrales(reglas))
+
+primeros = sim["t"] <= 5.0
+informe.datos({
+    "ISE en los primeros 5 s": f"{integracion.ise(sim['t'][primeros], sim['e'][primeros]):.6f}",
+    "ISE en todo el intervalo": f"{sim['ise']:.6f}",
+})
 INTEGRALES = reglas
 '''
 
@@ -3459,14 +3505,13 @@ de la pendiente (`nfev`).
 
 CODIGO_4_5 = '''
 #@title 🔬 4.5 · Rigidez en tres escenarios
-from reporte import modelo, tablas
+from reporte import informe, modelo, tablas
 
 costos = modelo.tabla_de_rigidez()
-print(tablas.tabla_rigidez(costos))
-print()
-print("Lectura: con inductancia grande, RK45 es tan barato como el implícito.")
-print("Con el motor real, RK45 pide dos órdenes más de evaluaciones para el mismo")
-print("resultado: el paso lo impone la estabilidad, no la precisión.")
+informe.mostrar(tablas.tabla_rigidez(costos))
+informe.nota("Con inductancia grande, RK45 es tan barato como el implícito. Con el "
+             "motor real, RK45 pide dos órdenes más de evaluaciones para el mismo "
+             "resultado: el paso lo impone la estabilidad, no la precisión.")
 RIGIDEZ = costos
 '''
 
@@ -3481,11 +3526,11 @@ respuesta, y eso **explica** la rigidez de otra forma.
 
 CODIGO_4_6 = '''
 #@title 📈 4.6 · Regresión y polos del modelo
-from reporte import ajuste, graficas, tablas
+from reporte import ajuste, graficas, informe, tablas
 
 respuesta = ajuste.respuesta_al_escalon()
 identificacion = ajuste.identificar(respuesta["t"], respuesta["omega"])
-print(tablas.tabla_ajuste(identificacion))
+informe.mostrar(tablas.tabla_ajuste(identificacion))
 graficas.figura_ajuste(respuesta["t"], respuesta["omega"], identificacion).show()
 AJUSTE = identificacion
 '''
@@ -3504,24 +3549,23 @@ tabla lo responde con el mismo criterio que todo el reporte: midiendo.
 
 CODIGO_4_7 = '''
 #@title 🎛️ 4.7 · Periodo de muestreo del controlador y trayectoria
-from reporte import graficas, modelo, tablas
+from reporte import graficas, informe, modelo
 
-print("Con las ganancias que salen del modelo:")
+informe.seccion("Con las ganancias que salen del modelo")
 barrido = modelo.comparar_periodos_de_control(t_final=10.0)
-print(tablas.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
-                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.3e}", f"{fila['e_max']:.4f}"]
-                    for Ts, fila in barrido.items()]))
+informe.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
+              [[f"{Ts * 1000:.0f}", f"{fila['ise']:.3e}", f"{fila['e_max']:.4f}"]
+               for Ts, fila in barrido.items()])
 
 ganancias = modelo.ganancias_del_modelo()
-print()
-print("Con ganancias 2.5 veces mayores el lazo va más fino, pero se rompe antes:")
+informe.seccion("Con ganancias 2.5 veces mayores: más fino, pero se rompe antes")
 rapido = {"Kp": 2.5 * ganancias["Kp"], "Kd": 2.5 * ganancias["Kd"],
           "Ld": ganancias["Ld"]}
 barrido_rapido = modelo.comparar_periodos_de_control(t_final=10.0,
                                                      ganancias=rapido)
-print(tablas.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
-                   [[f"{Ts * 1000:.0f}", f"{fila['ise']:.3e}", f"{fila['e_max']:.4f}"]
-                    for Ts, fila in barrido_rapido.items()]))
+informe.tabla(["Ts (ms)", "ISE", "error máximo (m)"],
+              [[f"{Ts * 1000:.0f}", f"{fila['ise']:.3e}", f"{fila['e_max']:.4f}"]
+               for Ts, fila in barrido_rapido.items()])
 graficas.figura_trayectoria(sim).show()
 PERIODOS = {"normal": barrido, "rapido": barrido_rapido}
 '''
@@ -3583,12 +3627,13 @@ from reporte import graficas, montecarlo, tablas
 # Sin ganancias explícitas se usan las que salen del modelo.
 resultado = montecarlo.comparar_filtros(n=20, p_flip=0.05)
 
-print(tablas.tabla_comparacion_montecarlo(
+informe.mostrar(tablas.tabla_comparacion_montecarlo(
     {"sin filtro": resultado["sin_filtro"], "con filtro": resultado["filtrado"]}))
-print()
-print(f"Mejora media: {resultado['ganancia_pct']:.1f} %")
-print(f"Prueba t pareada: t = {resultado['t']:.2f}, p = {resultado['p']:.2e}")
-print("Con p < 0.05 se rechaza que las dos configuraciones sean iguales.")
+informe.datos({
+    "mejora media": f"{resultado['ganancia_pct']:.1f} %",
+    "prueba $t$ pareada": f"$t = {resultado['t']:.2f}$, $p = {resultado['p']:.2e}$",
+})
+informe.nota("Con $p < 0.05$ se rechaza que las dos configuraciones sean iguales.")
 
 graficas.boxplot_montecarlo(
     {"sin filtro": resultado["sin_filtro"], "con filtro": resultado["filtrado"]}).show()

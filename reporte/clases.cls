@@ -1,3 +1,4 @@
+\RequirePackage{fix-cm}   % tamaños de letra de Computer Modern sin huecos
 \LoadClass[11pt,a4paper]{article}
 % --- Paquetes de Idioma y Tipografía ---
 \usepackage[utf8]{inputenc}
@@ -10,6 +11,21 @@
 \usepackage{tabularray}
 \UseTblrLibrary{booktabs}
 \usepackage{booktabs}
+
+% Estilo único de las tablas: una línea por fila, encabezado en negritas y
+% bordes exterior y de encabezado más gruesos. Se usa en cada tabla con
+% \begin{tblr}[theme=mn]{colspec={...}}.
+\NewTblrTheme{mn}{
+	\SetTblrInner{
+			cells = {valign=m},
+			row{1} = {font=\bfseries},
+			hlines = {0.3pt},
+			hline{1,Z} = {0.9pt},
+			hline{2} = {0.6pt},
+			vlines = {0.3pt},
+			rowsep = {2.5pt},
+		}
+}
 \usepackage{caption}
 \usepackage{subcaption}
 
@@ -26,7 +42,7 @@
 
 \hypersetup{
     colorlinks=true,
-    linkcolor=black,
+    linkcolor=red,
     citecolor=colorreferences,
     urlcolor=blue
 }
