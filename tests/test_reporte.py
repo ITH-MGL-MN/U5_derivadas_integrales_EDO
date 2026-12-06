@@ -254,6 +254,21 @@ class TestMetodos(unittest.TestCase):
         self.assertGreater(Path(destino).stat().st_size, 1000)
         Path(destino).unlink()
 
+    def test_mostrar_gif_devuelve_la_ruta_sin_abrir_nada(self):
+        ruta = RAIZ / "datos" / "seguidor_linea" / "_tmp_prueba.gif"
+        destino = animacion.guardar_gif(self.sim, ruta, cada=400)
+        try:
+            markdown = animacion.mostrar_gif(destino, abrir=False)
+        finally:
+            Path(destino).unlink()
+        self.assertIn(Path(destino).name, markdown)
+        self.assertTrue(markdown.startswith("`"), "la ruta va en formato de código")
+
+    def test_mostrar_gif_avisa_si_el_archivo_no_existe(self):
+        with self.assertRaises(FileNotFoundError):
+            animacion.mostrar_gif(RAIZ / "datos" / "seguidor_linea" / "_no_existe.gif",
+                                  abrir=False)
+
 
 class TestTablas(unittest.TestCase):
     """Las tablas salen en markdown y listas para pegar."""

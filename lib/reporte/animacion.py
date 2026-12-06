@@ -1,12 +1,14 @@
 """Animación de la trayectoria del seguidor.
 
-Dos salidas: una figura de Plotly con botón de play (para verla en el cuaderno)
-y un GIF (para el PDF y para subir a Classroom). El GIF se hace con matplotlib y
-Pillow, sin depender de ffmpeg.
+Dos salidas: un GIF (la que se usa: para el PDF, para Classroom y para verla
+fuera del cuaderno) y una figura de Plotly con botón de play, que en Colab no
+alcanza su tasa de refresco. El GIF se hace con matplotlib y Pillow, sin
+depender de ffmpeg.
 """
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import numpy as np
@@ -172,3 +174,36 @@ def guardar_gif(sim: dict, ruta, cada: int = 20, duracion_ms: int = None) -> str
     cuadros[0].save(destino, save_all=True, append_images=cuadros[1:],
                     duration=duracion_ms, loop=0)
     return str(destino)
+
+
+def mostrar_gif(ruta, abrir: bool = True) -> str:
+    """Da acceso al GIF guardado sin animarlo dentro del cuaderno.
+
+    Se usa en lugar de la animación de JavaScript porque Plotly no alcanza su
+    tasa de refresco en Colab y la trayectoria se ve a saltos. En Colab ofrece
+    la descarga; en un cuaderno local abre el archivo con el visor del sistema,
+    en su propia ventana. Fuera de un cuaderno no abre nada: solo informa.
+
+    Args:
+        ruta: el archivo que devolvió `guardar_gif`.
+        abrir: si es `False`, solo se devuelve la ruta y no se abre nada.
+
+    Returns:
+        str: markdown con la ruta del GIF, listo para `informe.datos`.
+    """
+    destino = Path(ruta).expanduser().resolve()
+    if not destino.exists():
+        raise FileNotFoundError(f"No existe el GIF: {destino}")
+    import pantalla
+
+    if abrir and pantalla.hay_cuaderno():
+        try:
+            from google.colab import files
+        except ImportError:
+            try:
+                os.startfile(destino)  # type: ignore[attr-defined]
+            except (AttributeError, OSError):
+                pass
+        else:
+            files.download(str(destino))
+    return f"`{destino}`"

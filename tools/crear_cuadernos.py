@@ -2429,6 +2429,7 @@ if EN_COLAB:
     drive.mount("/content/drive")
     RAIZ = Path("/content/drive/MyDrive") / CARPETA_MATERIAL
     faltantes = []
+    reusados = []
     for relativa in ARCHIVOS:
         destino = RAIZ / relativa
         destino.parent.mkdir(parents=True, exist_ok=True)
@@ -2438,7 +2439,9 @@ if EN_COLAB:
         except urllib.error.HTTPError as error:
             # Si el archivo ya estaba en el Drive, se usa ese; si no, se anota
             # para avisar con claridad en vez de reventar con un 404 pelón.
-            if not destino.exists():
+            if destino.exists():
+                reusados.append(relativa)
+            else:
                 faltantes.append(f"{relativa} (error {error.code})")
     if faltantes:
         raise RuntimeError(
@@ -2446,11 +2449,22 @@ if EN_COLAB:
             "repositorio: no se pudo descargar " + ", ".join(faltantes) +
             ". Este cuaderno va un paso adelante del repositorio: avisa al "
             "profesor para que publique los archivos que faltan.")
+    print(f"Material del curso actualizado desde GitHub: "
+          f"{len(ARCHIVOS) - len(reusados)} archivos descargados.")
+    if reusados:
+        print("El repositorio todavía no tiene estos archivos, así que se usó "
+              "la copia que ya estaba en tu Drive: " + ", ".join(reusados))
 else:
     RAIZ = _raiz_local()
 
 if RAIZ is None:
     raise RuntimeError("No encuentro el material del curso: abre el cuaderno desde la carpeta notebooks/.")
+
+# Al volver a correr esta celda, Python seguiría usando los módulos que ya
+# importó antes: se invalidan para que se lea el código tal como está ahora.
+for _nombre in [n for n in list(sys.modules)
+                if n.split(".")[0] in ("reporte", "graficos", "pantalla", "robomat")]:
+    del sys.modules[_nombre]
 
 sys.path.insert(0, str(RAIZ / "lib"))
 from graficos import laboratorio  # noqa: E402
@@ -2974,6 +2988,13 @@ para una tabla de concepto y valor, `informe.tabla(encabezados, filas)` para una
 de varias columnas, `informe.ecuacion("...")` para una ecuación y
 `informe.nota("...")` para una nota al margen. Usa las mismas cinco funciones en
 tu cuaderno: en Colab las tablas se ven como tablas y no como texto con barras.
+
+**Si un cambio del material te da un error raro** (`argumento inesperado`,
+`no existe el atributo`, un tipo de dato que no cuadra), casi siempre es código
+viejo en memoria. Vuelve a correr la celda 1.1 —que descarga la versión más
+reciente— y después la celda que falló. Si el error sigue, reinicia el entorno:
+*Entorno de ejecución ▸ Reiniciar sesión* en Colab, o el botón *Restart* en VS
+Code. Los cuadernos guardan los módulos ya importados y no los recargan solos.
 """
 
 SECCION_1_05B = """
@@ -3371,7 +3392,7 @@ nombre del archivo y no haya que leer un archivo gigante:
 | [`graficas.py`]({CODIGO_REPORTE}/graficas.py) | figuras con el estilo del reporte |
 | [`tablas.py`]({CODIGO_REPORTE}/tablas.py) | tablas en markdown |
 | [`informe.py`]({CODIGO_REPORTE}/informe.py) | pinta el reporte en markdown: títulos, tablas y ecuaciones |
-| [`animacion.py`]({CODIGO_REPORTE}/animacion.py) | animación interactiva y GIF |
+| [`animacion.py`]({CODIGO_REPORTE}/animacion.py) | GIF de la trayectoria |
 
 ### 3.2 Cómo se adapta cada bloque
 
@@ -3578,8 +3599,16 @@ PERIODOS = {"normal": barrido, "rapido": barrido_rapido}
 SECCION_4_8_05B = """
 ### 4.8 Animación de la trayectoria
 
-Una animación convence más que una tabla, pero en el PDF va como GIF y en la
-exposición como figura interactiva. Las dos salen de la misma simulación.
+Una animación convence más que una tabla. En el PDF va como GIF; en la
+exposición puedes reproducirlo desde el archivo o subirlo a Classroom.
+
+**En este cuaderno la animación no se dibuja dentro de la celda.** Se genera el
+GIF y se te da la ruta para verlo aparte, por dos razones: el GIF se reproduce a
+velocidad real en cualquier visor, y las animaciones de JavaScript (Plotly)
+consumen mucha memoria y en Colab se ven a saltos porque el navegador no alcanza
+a redibujar tantos cuadros. Si quieres la figura interactiva en tu computadora,
+existe `animacion.animar_plotly`, con la advertencia de que su fluidez depende
+del equipo.
 
 **Cómo pedirle una animación a una IA** (útil y honesto decirlo en el reporte):
 
@@ -3589,8 +3618,8 @@ exposición como figura interactiva. Las dos salen de la misma simulación.
 > vean la pista, la trayectoria recorrida hasta el instante actual y el robot
 > dibujado a escala: chasis rectangular de 120 mm por 60 mm, una tira de 36 mm
 > al frente y dos rectángulos rojos de 52 mm por 8 mm a cada lado,
-> perpendiculares al rumbo. Que sea un GIF de ~100 cuadros, con la misma escala
-> en los dos ejes."
+> perpendiculares al rumbo. Que sea un GIF de unos 300 cuadros, con la misma
+> escala en los dos ejes."
 
 Lo que hay que revisar de lo que devuelva: la escala igual en $x$ y en $y$, que
 el robot esté en el cuadro correcto y con el rumbo correcto, y que el archivo no
@@ -3598,25 +3627,24 @@ pese más de unos MB.
 """
 
 CODIGO_4_8 = '''
-#@title 🎬 4.8 · Animación (interactiva y GIF)
+#@title 🎬 4.8 · Animación: se genera el GIF y se abre aparte
 from reporte import animacion, informe, modelo
 
 # Doce segundos bastan para ver el enganche y una curva completa.
 sim_anim = modelo.simular_seguidor(12.0)
 
-# La animación corre a velocidad real: cada cuadro dura lo que dura el tramo
-# simulado que representa. Se toman 100 muestras por cuadro (10 por segundo);
-# con más cuadros el navegador no alcanza a dibujarlos y se ve lenta.
-animacion.animar_plotly(sim_anim, cada=100).show()
-
 # El GIF se guarda junto al material del curso, no en la carpeta desde donde
 # abriste el cuaderno: así funciona igual en Colab y en local.
 ruta_gif = animacion.guardar_gif(sim_anim, RAIZ / "datos" / "seguidor_linea" / "trayectoria.gif",
-                                 cada=60)
+                                 cada=40)
+
+# En Colab te lo descarga; en local lo abre en su propio visor. Nada de
+# animaciones de JavaScript dentro del cuaderno.
+animacion.mostrar_gif(ruta_gif)
 informe.datos({
     "GIF": f"`{ruta_gif}`",
-    "ritmo": "tiempo real: 16.7 cuadros por segundo (60 ms de simulación por cuadro)",
-    "en Colab": "descárgalo del Drive, en CursoMN/material/datos/seguidor_linea/",
+    "ritmo": "tiempo real: 25 cuadros por segundo (40 ms de simulación por cuadro)",
+    "en Colab": "queda en tu Drive, en CursoMN/material/datos/seguidor_linea/",
 })
 ANIMACION = ruta_gif
 '''
