@@ -3594,18 +3594,23 @@ pese más de unos MB.
 
 CODIGO_4_8 = '''
 #@title 🎬 4.8 · Animación (interactiva y GIF)
-from reporte import animacion, modelo
+from reporte import animacion, informe, modelo
 
 # Doce segundos bastan para ver el enganche y una curva completa.
 sim_anim = modelo.simular_seguidor(12.0)
 
+# La animación corre a velocidad real: cada cuadro dura lo que dura el tramo
+# simulado que representa. Dale play con el botón de arriba.
 animacion.animar_plotly(sim_anim, cada=40).show()
 
 # El GIF se guarda para el PDF y para subirlo junto con el reporte.
 ruta_gif = animacion.guardar_gif(sim_anim, "datos/seguidor_linea/trayectoria.gif",
-                                 cada=120)
-print(f"GIF guardado en {ruta_gif}")
-print("En Colab: descárgalo con Archivos → datos/seguidor_linea/trayectoria.gif")
+                                 cada=60)
+informe.datos({
+    "GIF": f"`{ruta_gif}`",
+    "ritmo": "tiempo real: 16.7 cuadros por segundo (60 ms de simulación por cuadro)",
+    "en Colab": "descárgalo con Archivos → datos/seguidor_linea/trayectoria.gif",
+})
 ANIMACION = ruta_gif
 '''
 

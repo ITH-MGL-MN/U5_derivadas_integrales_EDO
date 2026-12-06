@@ -15,12 +15,16 @@ import numpy as np
 def animar_plotly(sim: dict, cada: int = 20):
     """Figura de Plotly animada: el robot siguiendo la pista.
 
+    Los cuadros se reproducen **a velocidad real**: cada uno dura lo que dura el
+    tramo de simulación que representa. Si no se fija la duración, Plotly usa
+    500 ms por cuadro y el robot parece avanzar a saltitos de cámara lenta.
+
     Args:
         sim: lo que devuelve `modelo.simular_seguidor`.
         cada: se toma un cuadro cada `cada` muestras.
 
     Returns:
-        go.Figure: la figura con el botón de play.
+        go.Figure: la figura con los botones de play y pausa.
     """
     import plotly.graph_objects as go
 
@@ -29,6 +33,7 @@ def animar_plotly(sim: dict, cada: int = 20):
     pista_x, pista_y = modelo.pista()
     indices = list(range(0, sim["t"].size, cada))
     x, y, theta = sim["x"], sim["y"], sim["theta"]
+    duracion = _duracion_de_cuadro_ms(sim, cada)
 
     def silueta(k):
         """Chasis, tira de sensores y los dos rectángulos de las ruedas."""
@@ -60,13 +65,42 @@ def animar_plotly(sim: dict, cada: int = 20):
                          xaxis=dict(range=[-0.95, 0.95], title="x (m)"),
                          yaxis=dict(range=[-0.75, 0.75], scaleanchor="x",
                                     title="y (m)"),
-                         updatemenus=[dict(type="buttons", buttons=[
-                             dict(label="▶", method="animate", args=[None])])]))
-    figura.frames = [go.Frame(data=silueta(k), name=str(k)) for k in indices]
+                         updatemenus=[dict(
+                             type="buttons", direction="left", x=0.0, y=1.15,
+                             showactive=False,
+                             buttons=[
+                                 dict(label="▶", method="animate",
+                                      args=[None, dict(frame=dict(duration=duracion,
+                                                                  redraw=False),
+                                                       fromcurrent=True,
+                                                       transition=dict(duration=0))]),
+                                 dict(label="❚❚", method="animate",
+                                      args=[[None], dict(frame=dict(duration=0,
+                                                                    redraw=False),
+                                                         mode="immediate")]),
+                             ])]))
+    figura.frames = [go.Frame(data=silueta(k), name=str(k),
+                              traces=[1, 2, 3, 4])
+                     for k in indices]
     return figura
 
 
-def guardar_gif(sim: dict, ruta, cada: int = 20, duracion_ms: int = 40) -> str:
+def _duracion_de_cuadro_ms(sim: dict, cada: int) -> int:
+    """Cuántos milisegundos de simulación representa un cuadro.
+
+    Args:
+        sim: lo que devuelve `modelo.simular_seguidor`.
+        cada: muestras guardadas por cuadro.
+
+    Returns:
+        int: duración del cuadro en ms, con un mínimo de 10 para que no se
+        quede en cero si el muestreo es muy fino.
+    """
+    paso_ms = 1000.0 * float(np.median(np.diff(sim["t"])))
+    return max(10, int(round(cada * paso_ms)))
+
+
+def guardar_gif(sim: dict, ruta, cada: int = 20, duracion_ms: int = None) -> str:
     """Guarda la animación como GIF con matplotlib y Pillow.
 
     El robot se dibuja a escala: un círculo del tamaño del chasis y dos
@@ -76,7 +110,8 @@ def guardar_gif(sim: dict, ruta, cada: int = 20, duracion_ms: int = 40) -> str:
         sim: lo que devuelve `modelo.simular_seguidor`.
         ruta: archivo de salida `.gif`.
         cada: un cuadro cada `cada` muestras.
-        duracion_ms: duración de cada cuadro.
+        duracion_ms: duración de cada cuadro; si se omite, se calcula para que
+            el GIF corra a velocidad real (lo que dura el tramo simulado).
 
     Returns:
         str: la ruta del GIF guardado.
@@ -91,6 +126,7 @@ def guardar_gif(sim: dict, ruta, cada: int = 20, duracion_ms: int = 40) -> str:
 
     from . import modelo
 
+    duracion_ms = _duracion_de_cuadro_ms(sim, cada) if duracion_ms is None else duracion_ms
     destino = Path(ruta)
     destino.parent.mkdir(parents=True, exist_ok=True)
     pista_x, pista_y = modelo.pista()
