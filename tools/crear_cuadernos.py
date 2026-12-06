@@ -3605,16 +3605,18 @@ from reporte import animacion, informe, modelo
 sim_anim = modelo.simular_seguidor(12.0)
 
 # La animación corre a velocidad real: cada cuadro dura lo que dura el tramo
-# simulado que representa. Dale play con el botón de arriba.
-animacion.animar_plotly(sim_anim, cada=40).show()
+# simulado que representa. Se toman 100 muestras por cuadro (10 por segundo);
+# con más cuadros el navegador no alcanza a dibujarlos y se ve lenta.
+animacion.animar_plotly(sim_anim, cada=100).show()
 
-# El GIF se guarda para el PDF y para subirlo junto con el reporte.
-ruta_gif = animacion.guardar_gif(sim_anim, "datos/seguidor_linea/trayectoria.gif",
+# El GIF se guarda junto al material del curso, no en la carpeta desde donde
+# abriste el cuaderno: así funciona igual en Colab y en local.
+ruta_gif = animacion.guardar_gif(sim_anim, RAIZ / "datos" / "seguidor_linea" / "trayectoria.gif",
                                  cada=60)
 informe.datos({
     "GIF": f"`{ruta_gif}`",
     "ritmo": "tiempo real: 16.7 cuadros por segundo (60 ms de simulación por cuadro)",
-    "en Colab": "descárgalo con Archivos → datos/seguidor_linea/trayectoria.gif",
+    "en Colab": "descárgalo del Drive, en CursoMN/material/datos/seguidor_linea/",
 })
 ANIMACION = ruta_gif
 '''

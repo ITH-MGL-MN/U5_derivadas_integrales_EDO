@@ -128,7 +128,14 @@ def guardar_gif(sim: dict, ruta, cada: int = 20, duracion_ms: int = None) -> str
 
     duracion_ms = _duracion_de_cuadro_ms(sim, cada) if duracion_ms is None else duracion_ms
     destino = Path(ruta)
-    destino.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        destino.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        # Pasa en unidades de red o en Drive: la carpeta no se puede crear.
+        raise OSError(
+            f"No se pudo crear la carpeta {destino.parent} para el GIF ({error}). "
+            f"Pasa una ruta dentro de una carpeta que ya exista, por ejemplo "
+            f"RAIZ / 'datos' / 'seguidor_linea' / 'trayectoria.gif'.") from error
     pista_x, pista_y = modelo.pista()
     indices = list(range(0, sim["t"].size, cada))
     cuadros = []
