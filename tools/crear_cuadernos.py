@@ -2393,6 +2393,7 @@ ENTORNO_LIBRE = '''
 # ---------------------------------------------------------------------------
 import os
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -2427,11 +2428,24 @@ if EN_COLAB:
     from google.colab import drive
     drive.mount("/content/drive")
     RAIZ = Path("/content/drive/MyDrive") / CARPETA_MATERIAL
+    faltantes = []
     for relativa in ARCHIVOS:
         destino = RAIZ / relativa
         destino.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(f"{ORIGEN}/{relativa}", timeout=60) as respuesta:
-            destino.write_bytes(respuesta.read())
+        try:
+            with urllib.request.urlopen(f"{ORIGEN}/{relativa}", timeout=60) as respuesta:
+                destino.write_bytes(respuesta.read())
+        except urllib.error.HTTPError as error:
+            # Si el archivo ya estaba en el Drive, se usa ese; si no, se anota
+            # para avisar con claridad en vez de reventar con un 404 pelón.
+            if not destino.exists():
+                faltantes.append(f"{relativa} (error {error.code})")
+    if faltantes:
+        raise RuntimeError(
+            "El material del curso está incompleto en la rama pública del "
+            "repositorio: no se pudo descargar " + ", ".join(faltantes) +
+            ". Este cuaderno va un paso adelante del repositorio: avisa al "
+            "profesor para que publique los archivos que faltan.")
 else:
     RAIZ = _raiz_local()
 
