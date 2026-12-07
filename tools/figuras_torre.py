@@ -45,6 +45,72 @@ def _guardar(figura, nombre: str) -> None:
     print(f"  ✔ {nombre}")
 
 
+def escena_en_tres_dimensiones() -> None:
+    """La escena completa: torre, seis cables y el cruce del dron en 3D."""
+    figura = plt.figure(figsize=(6.2, 5.2))
+    eje = figura.add_subplot(projection="3d")
+
+    # Torre simplificada a sus cuatro columnas y los anillos de la celosía: la
+    # malla completa tapa los conductores y el cruce.
+    base = geometria.TORRE["base"]
+    esquinas = [(-base, -base), (base, -base), (base, base), (-base, base)]
+    for x_esq, y_esq in esquinas:
+        eje.plot([x_esq, x_esq], [y_esq, y_esq], [0.0, geometria.TORRE["altura"]],
+                 color="#5f5f5f", lw=1.8, zorder=2)
+    for z_anillo in (40.0, 48.0, 56.0, 60.0):
+        anillo = esquinas + [esquinas[0]]
+        eje.plot([p[0] for p in anillo], [p[1] for p in anillo],
+                 [z_anillo] * len(anillo), color="#8a8a8a", lw=1.0, zorder=2)
+
+    for c in range(6):
+        eje.plot([geometria.CABLES["x"][c], geometria.CABLES["x"][c]],
+                 [geometria.CABLES["y_inicio"], geometria.CABLES["y_fin"]],
+                 [geometria.CABLES["z"][c], geometria.CABLES["z"][c]],
+                 color=ROJO, lw=2.2, zorder=6)
+        nombre = geometria.CABLES["nombres"][c].replace("'", "\u2032")
+        eje.text(geometria.CABLES["x"][c] * 1.45,
+                 geometria.CABLES["y_fin"] + 2.5,
+                 geometria.CABLES["z"][c],
+                 nombre, fontsize=7.5, color=ROJO, zorder=9)
+
+    t = np.linspace(0.0, geometria.DRON["duracion"], 200)
+    cruce = geometria.trayectoria(t)
+    eje.plot(cruce[0], cruce[1], cruce[2], color=AZUL, lw=2.4, zorder=8,
+             label="cruce del dron")
+    eje.plot([cruce[0][-1]], [cruce[1][-1]], [cruce[2][-1]], "<", color=AZUL,
+             ms=7, zorder=9)
+    eje.plot([], [], color=ROJO, lw=2.2, label="seis conductores")
+    eje.plot([], [], color="#5f5f5f", lw=1.8, label="torre")
+
+    fino = magnetometro.serie_fina(puntos=2001)
+    indice = int(np.argmax(fino["magnitud"]))
+    punto = geometria.trayectoria(np.array([fino["t"][indice]]))
+    estrella = (float(punto[0][0]), float(punto[1][0]), float(punto[2][0]))
+    eje.plot([estrella[0]], [estrella[1]], [estrella[2]], "*", color=VERDE,
+             ms=15, mec="black", mew=0.6, zorder=12, label="pico del campo")
+    # En un eje 3D no se puede anotar con flecha en coordenadas de pantalla:
+    # se dibuja el segmento y el texto en el espacio, lejos de los conductores.
+    origen = (estrella[0] + 7.0, estrella[1] - 18.0, estrella[2] - 6.0)
+    eje.plot([origen[0], estrella[0]], [origen[1], estrella[1]],
+             [origen[2], estrella[2]], color=VERDE, lw=0.9, zorder=11)
+    eje.text(*origen, f"pico: {fino['magnitud'].max():.1f} µT", fontsize=7.5,
+             color=VERDE, zorder=12)
+    eje.legend(fontsize=7, frameon=True, framealpha=0.85, loc="upper left")
+
+    eje.set_xlabel("x (m)", fontsize=8)
+    eje.set_ylabel("y (m)", fontsize=8)
+    eje.set_zlabel("z (m)", fontsize=8)
+    eje.tick_params(labelsize=7)
+    eje.set_xlim(-16, 16)
+    eje.set_ylim(-21, 25)
+    eje.set_zlim(34, 62)
+    eje.set_box_aspect((1.6, 1.9, 1.5))
+    eje.view_init(elev=16, azim=-64)
+    eje.set_title("Torre, seis conductores y cruce del dron", fontsize=10,
+                  pad=-8)
+    _guardar(figura, "escena3d.pdf")
+
+
 def geometria_del_caso() -> None:
     """Vista de frente de la torre, los seis conductores y el vuelo del dron."""
     figura, eje = plt.subplots(figsize=(5.0, 5.6))
@@ -278,6 +344,7 @@ def main() -> None:
     """Genera todas las figuras del reporte V2."""
     DESTINO.mkdir(parents=True, exist_ok=True)
     print("Figuras del reporte V2:")
+    escena_en_tres_dimensiones()
     geometria_del_caso()
     convergencia_de_la_cuadratura()
     lineas_de_campo()

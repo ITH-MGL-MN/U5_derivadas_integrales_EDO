@@ -1,0 +1,110 @@
+% La portada no lleva número, pero titlepage sí la cuenta: se desactiva el
+% ancla de página para que no choque con la de la página 1 del contenido.
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+	\centering
+	%-------------------------------------------
+	% Logos en una tabla: izquierda, centro y derecha
+	\begin{tabular}{@{}p{0.3\textwidth} p{0.3\textwidth} p{0.3\textwidth}@{}}
+		\includegraphics[height=2cm]{tecnm} &
+		\centering \includegraphics[height=1.5cm]{SEP} &
+		\raggedleft \includegraphics[height=2cm]{ith.jpg} \\
+	\end{tabular}
+
+	\vspace{2em}
+
+	\noindent
+	%-------------------------------------------
+	% Información institucional
+	\begin{minipage}[t]{0.48\textwidth}
+		\raggedright
+		\small \textbf{%
+			Instituto Tecnológico de Hermosillo\\
+			Materia: Métodos numéricos\\
+			Profesor: Medina Gil Lamadrid, Jesús Iván%
+		}
+	\end{minipage}%
+	\hfill
+	\begin{minipage}[t]{0.48\textwidth}
+		\raggedleft
+		\small \textbf{\today}
+	\end{minipage}
+
+	\vspace{2em}
+
+	%-----------------------------------------
+	% Unidad y título
+	{\large \textbf{Unidad 5: Derivadas, integrales y ecuaciones diferenciales}}\\ \vspace{1em}
+	{\huge \textbf{Proyecto final integrador}}\\
+
+	\vspace{1em}
+
+	%---------------------------------------
+	% Datos del equipo
+	\begin{center}
+		{\Large \textbf{El magnetómetro del dron frente a una línea de alta tensión}}\\
+		\vspace{0.5em}
+		{\normalsize Reporte de ejemplo, versión 2: un caso de dificultad intermedia}
+	\end{center}
+
+	\vspace{0.5em}
+
+	\vfill
+
+	% Autor único. Este es el formato del reporte de ejemplo.
+	\begin{center}
+		\begin{tabular}{c}
+			\includegraphics[height=5cm]{perfil1.jpg} \\
+			\textbf{Medina Gil Lamadrid},\\
+			Jesús Iván \\
+			Encargado de: modelo, simulación, \\
+			análisis numérico y reporte\\
+			\texttt{jesus.medinag@hermosillo.tecnm.mx}
+		\end{tabular}
+	\end{center}
+
+	\vfill
+
+	%==========================================================================
+	% VERSIÓN EN EQUIPO.
+	%
+	% Si tu reporte es de equipo, comenta a mano el bloque de autor único de
+	% arriba (ponle % al inicio de cada línea, desde \begin{center} hasta
+	% \end{center}) y borra las dos líneas \iffalse y \fi de abajo. El formato
+	% con seis integrantes está en la portada de la versión 1, en la carpeta
+	% reporte/ del repositorio; este caso se pensó para tres o cuatro personas,
+	% pero el bloque admite seis.
+	%==========================================================================
+	\iffalse
+	\begin{center}
+		\footnotesize
+
+		\begin{minipage}[t]{0.31\textwidth}\centering
+			\includegraphics[height=3.5cm]{perfil1.jpg} \\
+			\textbf{Apellido},\\
+			Nombre \\
+			Encargado de: escribir aquí sus \\
+			roles principales\\
+			\texttt{correo@hermosillo.tecnm.mx}
+		\end{minipage}\hfill
+		\begin{minipage}[t]{0.31\textwidth}\centering
+			\includegraphics[height=3.5cm]{perfil1.jpg} \\
+			\textbf{Apellido},\\
+			Nombre \\
+			Encargado de: escribir aquí sus \\
+			roles principales\\
+			\texttt{correo@hermosillo.tecnm.mx}
+		\end{minipage}\hfill
+		\begin{minipage}[t]{0.31\textwidth}\centering
+			\includegraphics[height=3.5cm]{perfil1.jpg} \\
+			\textbf{Apellido},\\
+			Nombre \\
+			Encargado de: escribir aquí sus \\
+			roles principales\\
+			\texttt{correo@hermosillo.tecnm.mx}
+		\end{minipage}
+	\end{center}
+	\fi
+
+\end{titlepage}
+\hypersetup{pageanchor=true}

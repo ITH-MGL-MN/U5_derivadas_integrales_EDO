@@ -1,0 +1,178 @@
+\section{Modelo matemático y justificación metodológica}
+
+\subsection{Geometría, corrientes y parámetros}
+
+La torre es una celosía de acero de $60\ \mathrm{m}$ de altura con base cuadrada de $6\ \mathrm{m}$ por $6\ \mathrm{m}$. Sostiene dos circuitos trifásicos en configuración delta: los tres conductores de cada circuito se reparten en tres alturas, $56$, $48$ y $40\ \mathrm{m}$, con separación horizontal de $5\ \mathrm{m}$ para los extremos y $6\ \mathrm{m}$ para el de en medio. Los seis conductores corren en la dirección $y$ (perpendicular al plano de la torre) a lo largo de un claro de $40\ \mathrm{m}$, de $y = -20\ \mathrm{m}$ a $y = +20\ \mathrm{m}$. La \autoref{tab:parametros} reúne los valores y la \autoref{fig:geometria} la vista de frente, con el cruce del dron y la distancia de patrulla que se obtiene en la \autoref{sec:raices}.
+
+El sistema de coordenadas es ENU: $x$ apunta al Este, $y$ al Norte y $z$ hacia arriba. El campo magnético se expresa en microteslas ($\mu\mathrm{T}$), que es la unidad en la que los magnetómetros comerciales reportan su medición.
+
+\begin{table}[ht!]
+	\centering
+	\caption{Parámetros del caso. Todos los valores salen del modelo de la tesis del autor \cite{medina2026tesis}.}
+	\label{tab:parametros}
+	\begin{tblr}[theme=mn]{colspec={l l l}}
+		Parámetro & Símbolo & Valor \\
+		Corriente de pico por fase & $I_p$ & $500\ \mathrm{A}$ \\
+		Frecuencia de la línea & $f$ & $60\ \mathrm{Hz}$ \\
+		Desfases de las seis fases & $\varphi_c$ & $0^\circ$, $120^\circ$, $240^\circ$, $180^\circ$, $300^\circ$, $60^\circ$ \\
+		Claro entre torres & $\ell_c$ & $40\ \mathrm{m}$ \\
+		Alturas de los conductores & $z_c$ & $56$, $48$ y $40\ \mathrm{m}$ \\
+		Separación horizontal & $x_c$ & $\pm 5\ \mathrm{m}$ y $\pm 6\ \mathrm{m}$ \\
+		Campo magnético terrestre & $\mathbf{B}_\oplus$ & $(0,\ 35,\ -13.6)\ \mu\mathrm{T}$ \\
+		Magnitud del campo terrestre & $\lVert \mathbf{B}_\oplus \rVert$ & $37.55\ \mu\mathrm{T}$ \\
+		Altura del cruce & $z_v$ & $44\ \mathrm{m}$ \\
+		Duración del cruce & $t_f$ & $12\ \mathrm{s}$ \\
+		Rapidez del dron & $v$ & $3.33\ \mathrm{m/s}$ \\
+		Frecuencia del magnetómetro & $f_s$ & $10\ \mathrm{Hz}$ \\
+		Error de rumbo tolerable & $\psi_{\max}$ & $5^\circ$ \\
+	\end{tblr}
+\end{table}
+
+\begin{figure}[ht!]
+	\centering
+	\includegraphics[width=0.74\textwidth]{geometria.pdf}
+	\caption{Vista de frente de la torre, los seis conductores y el cruce del dron a $44\ \mathrm{m}$ de altura. La línea vertical de puntos marca la distancia lateral mínima de patrulla que mantiene el error de rumbo por debajo de $5^\circ$ (\autoref{sec:raices}). Fuente: elaboración propia.}
+	\label{fig:geometria}
+\end{figure}
+
+\subsection{El campo de un conductor: la integral de Biot--Savart}
+
+Para una distribución de corriente filiforme, la ley de Biot--Savart da el campo en un punto $\mathbf{r}$ como una integral sobre el conductor \cite{sadiku2018}:
+\begin{equation}
+	\mathbf{B}(\mathbf{r}) = \frac{\mu_0 I}{4\pi} \int_{\mathcal{C}} \frac{\mathrm{d}\boldsymbol{\ell} \times \hat{\mathbf{R}}}{R^2},
+	\label{eq:biot}
+\end{equation}
+donde $\mathbf{R} = \mathbf{r} - \mathbf{r}'$ es el vector que va del elemento de corriente al punto de evaluación, $R = \lVert \mathbf{R} \rVert$ y $\hat{\mathbf{R}} = \mathbf{R}/R$. La constante $\mu_0 = 4\pi \times 10^{-7}\ \mathrm{H/m}$ es la permeabilidad del vacío.
+
+Un conductor recto se parametriza con $\mathbf{x}(t) = \mathbf{P}_1 + t(\mathbf{P}_2 - \mathbf{P}_1)$ para $t \in [0, 1]$, con $\mathbf{P}_1$ y $\mathbf{P}_2$ sus extremos. Con $\mathbf{L} = \mathbf{P}_2 - \mathbf{P}_1$, la \autoref{eq:biot} queda en la forma que se integra en el código:
+\begin{equation}
+	\mathbf{B} = \frac{\mu_0 I}{4\pi} \int_0^1 \frac{\mathbf{L} \times \left[\mathbf{r} - \mathbf{x}(t)\right]}{\lVert \mathbf{r} - \mathbf{x}(t) \rVert^3}\,\mathrm{d}t .
+	\label{eq:biot-recto}
+\end{equation}
+
+Si el conductor es infinito y el punto está a una distancia transversal $r$ de él, la integral tiene solución cerrada \cite{ulaby2020}:
+\begin{equation}
+	\lVert \mathbf{B} \rVert = \frac{\mu_0 I}{2\pi r}.
+	\label{eq:infinito}
+\end{equation}
+Esa fórmula es la que suele usarse en los manuales, y aquí cumple un doble papel: es la referencia contra la cual se mide el error de la cuadratura y, al mismo tiempo, permite cuantificar cuánto se equivoca quien la usa en un claro finito.
+
+\subsection{El campo total que mide el dron}
+
+El magnetómetro mide la suma vectorial del campo terrestre y del campo de los seis conductores:
+\begin{equation}
+	\mathbf{B}_{\mathrm{med}}(t) = \mathbf{B}_\oplus + \sum_{c=1}^{6} \mathbf{B}_c\bigl(\mathbf{r}(t)\bigr).
+	\label{eq:total}
+\end{equation}
+Cada fase conduce una corriente alterna con su propio desfase $\varphi_c$:
+\begin{equation}
+	I_c(t) = I_p \cos\left(2\pi f t + \varphi_c\right).
+	\label{eq:fases}
+\end{equation}
+Los dos circuitos llevan la secuencia de fases invertida, de modo que en todo instante las corrientes no se suman en fase y el campo resultante gira. Esa rotación es la que se anima en la \autoref{sec:lineas}.
+
+El dron cruza la línea en línea recta, de $x = +20\ \mathrm{m}$ a $x = -20\ \mathrm{m}$, a la altura $z_v = 44\ \mathrm{m}$ y en el plano de la torre ($y = 0$), durante $t_f = 12\ \mathrm{s}$:
+\begin{equation}
+	\mathbf{r}(t) = \left(20 - \frac{40}{12}t,\ 0,\ 44\right)\ \mathrm{m}, \qquad t \in [0, 12]\ \mathrm{s}.
+	\label{eq:trayectoria}
+\end{equation}
+La rapidez resulta $v = 40/12 = 3.33\ \mathrm{m/s}$, y el magnetómetro entrega una muestra cada $1/f_s = 0.1\ \mathrm{s}$, es decir, $121$ muestras en el cruce. La \autoref{fig:escena3d} muestra la escena completa: la torre, los seis conductores corriendo a lo largo de $y$ y el cruce perpendicular del dron.
+
+\begin{figure}[ht!]
+	\centering
+	\includegraphics[width=0.76\textwidth]{escena3d.pdf}
+	\caption{Escena del caso en tres dimensiones: torre, seis conductores y el cruce del dron a $44\ \mathrm{m}$. La trayectoria es una recta supuesta, no el resultado de una simulación de vuelo (\autoref{sec:supuestos}), y la estrella marca el instante de mayor campo. Fuente: elaboración propia.}
+	\label{fig:escena3d}
+\end{figure}
+
+La variable de interés práctico no es la magnitud del campo sino la dirección: el rumbo se estima con la dirección de $\mathbf{B}_{\mathrm{med}}$. La desviación respecto de la dirección terrestre es
+\begin{equation}
+	\psi = \arccos\!\left(\frac{\mathbf{B}_{\mathrm{med}} \cdot \mathbf{B}_\oplus}{\lVert \mathbf{B}_{\mathrm{med}} \rVert \, \lVert \mathbf{B}_\oplus \rVert}\right),
+	\label{eq:psi}
+\end{equation}
+y se evalúa en el instante del ciclo de $60\ \mathrm{Hz}$ en que resulta mayor, porque es el caso que el dron tiene que tolerar.
+
+\subsection{Cadena de métodos numéricos}
+
+\subsubsection{Cuadratura de la integral de Biot--Savart}
+
+La \autoref{eq:biot-recto} no tiene primitiva elemental para un conductor finito y un punto cualquiera, así que se integra numéricamente. Con $n$ subintervalos de ancho $h = 1/n$ y $f(t)$ el integrando, las tres reglas que se comparan son \cite{chapra2015}:
+\begin{align}
+	\text{punto medio:}\quad & \int_0^1 f\,\mathrm{d}t \approx h \sum_{k=1}^{n} f\!\left(\tfrac{2k-1}{2n}\right), \qquad \text{error } O(h^2), \label{eq:pm} \\
+	\text{trapecio:}\quad & \int_0^1 f\,\mathrm{d}t \approx \frac{h}{2}\left[f(0) + 2\sum_{k=1}^{n-1} f\!\left(\tfrac{k}{n}\right) + f(1)\right], \qquad \text{error } O(h^2), \label{eq:trap} \\
+	\text{Simpson:}\quad & \int_0^1 f\,\mathrm{d}t \approx \frac{h}{3}\left[f(0) + 4\!\!\sum_{k\ \text{impar}}\!\! f\!\left(\tfrac{k}{n}\right) + 2\!\!\sum_{k\ \text{par}}\!\! f\!\left(\tfrac{k}{n}\right) + f(1)\right], \qquad \text{error } O(h^4). \label{eq:simp}
+\end{align}
+La tercera exige $n$ par. En la \autoref{sec:cuadratura} se mide el error de las tres contra la solución cerrada del conductor finito y se comprueba el orden con el que convergen.
+
+\subsubsection{Líneas de campo como ecuación diferencial}
+
+Una línea de campo es la curva cuya tangente es el campo. Parametrizada por la longitud de arco $s$, cumple
+\begin{equation}
+	\frac{\mathrm{d}\mathbf{r}}{\mathrm{d}s} = \frac{\mathbf{B}(\mathbf{r})}{\lVert \mathbf{B}(\mathbf{r}) \rVert},
+	\qquad \mathbf{r}(0) = \mathbf{r}_0,
+	\label{eq:linea}
+\end{equation}
+que es un sistema de dos ecuaciones diferenciales en el plano transversal, porque el campo de los conductores no tiene componente $y$ en ese plano. Se integra con dos esquemas \cite{burden2017}:
+\begin{align}
+	\text{Euler:}\quad & \mathbf{r}_{k+1} = \mathbf{r}_k + h\,\mathbf{u}(\mathbf{r}_k), \qquad \text{error local } O(h^2), \label{eq:euler} \\
+	\text{Runge--Kutta 4:}\quad & \mathbf{r}_{k+1} = \mathbf{r}_k + \frac{h}{6}\left(\mathbf{k}_1 + 2\mathbf{k}_2 + 2\mathbf{k}_3 + \mathbf{k}_4\right), \qquad \text{error local } O(h^5), \label{eq:rk4}
+\end{align}
+donde $\mathbf{u} = \mathbf{B}/\lVert \mathbf{B} \rVert$ y los $\mathbf{k}_i$ son las evaluaciones de $\mathbf{u}$ en los puntos intermedios habituales. Alrededor de un solo conductor la solución exacta es una circunferencia de radio $r$, de modo que el error se puede medir sin ambigüedad: se traza una vuelta completa y se compara la distancia final al centro con $r$.
+
+\subsubsection{Diferencias finitas para la derivada}
+
+La magnitud del campo cambia rápido cuando el dron pasa junto a un conductor, y esa rapidez es la que delata el cruce. Con muestras equiespaciadas a paso $h$ se comparan tres esquemas:
+\begin{align}
+	\text{hacia adelante:}\quad & y'_i \approx \frac{y_{i+1} - y_i}{h}, && \text{error } O(h), \label{eq:adelante} \\
+	\text{central:}\quad & y'_i \approx \frac{y_{i+1} - y_{i-1}}{2h}, && \text{error } O(h^2), \label{eq:central} \\
+	\text{Richardson:}\quad & y'_i \approx \frac{-y_{i+2} + 8y_{i+1} - 8y_{i-1} + y_{i-2}}{12h}, && \text{error } O(h^4). \label{eq:richardson}
+\end{align}
+El último es la extrapolación de Richardson aplicada a la diferencia central: combina dos estimaciones de orden $2$ para cancelar el término de error dominante.
+
+\subsubsection{Interpolación del pico y el sistema tridiagonal}
+
+El pico del campo casi nunca cae en una muestra. Para localizarlo se comparan tres niveles de refinamiento: quedarse con la muestra mayor, ajustar una parábola a las tres muestras vecinas (interpolación de Lagrange de grado $2$) o construir un spline cúbico natural con toda la serie.
+
+El spline cúbico natural no es una fórmula cerrada: sus segundas derivadas en los nodos, $M_i = S''(t_i)$, salen de un sistema lineal tridiagonal \cite{sauer2014}. Con $h_i = t_{i+1} - t_i$, las incógnitas interiores satisfacen
+\begin{equation}
+	h_{i-1}M_{i-1} + 2\left(h_{i-1} + h_i\right)M_i + h_iM_{i+1} = 6\left[\frac{y_{i+1}-y_i}{h_i} - \frac{y_i-y_{i-1}}{h_{i-1}}\right],
+	\label{eq:spline}
+\end{equation}
+con $M_0 = M_n = 0$ por la condición natural. Para $121$ muestras el sistema tiene $119$ incógnitas, y se resuelve de dos maneras: con la eliminación de Thomas, que aprovecha las tres diagonales y cuesta $O(n)$ \cite{thomas1949}, y con Gauss--Seidel, que itera hasta que el cambio relativo entre iteraciones baja de $10^{-12}$. El primero da la respuesta; el segundo sirve para ver, con su historial de iteraciones, cómo converge un método iterativo sobre una matriz dominante en diagonal.
+
+\subsubsection{La ecuación de diseño y sus raíces}
+
+La pregunta de ingeniería se convierte en una ecuación. Se busca la distancia lateral $d$ a la que la desviación de rumbo de la \autoref{eq:psi} baja al umbral:
+\begin{equation}
+	f(d) = \psi(d) - \psi_{\max} = 0 .
+	\label{eq:diseno}
+\end{equation}
+La función no tiene despeje: $\psi$ depende de seis conductores a tres alturas distintas, con corrientes alternas desfasadas. Pero es continua y monótona decreciente en el intervalo de interés, así que admite los tres métodos clásicos \cite{chapra2015}:
+\begin{align}
+	\text{bisección:}\quad & d_{k+1} = \frac{a_k + b_k}{2}, && \text{convergencia lineal, acota el intervalo}, \label{eq:biseccion} \\
+	\text{secante:}\quad & d_{k+1} = d_k - f(d_k)\frac{d_k - d_{k-1}}{f(d_k) - f(d_{k-1})}, && \text{orden } \approx 1.6, \text{ sin derivada}, \label{eq:secante} \\
+	\text{Newton:}\quad & d_{k+1} = d_k - \frac{f(d_k)}{f'(d_k)}, && \text{orden } 2, \text{ con } f' \text{ por diferencia central}. \label{eq:newton}
+\end{align}
+
+\subsection{Criterio ingenieril}
+
+\textbf{¿Por qué métodos numéricos y no una solución analítica?} Porque el campo de seis conductores finitos con corrientes alternas desfasadas no tiene forma cerrada, y porque la ecuación de diseño \eqref{eq:diseno} no se puede despejar: la incógnita aparece dentro de un arcocoseno de una suma de seis términos. Se podría simplificar el problema hasta que tuviera solución a mano, con un solo conductor infinito, y entonces la respuesta estaría equivocada por un $2\%$ en el campo y por varios metros en la distancia segura.
+
+\textbf{¿Por qué estos métodos y no otros?} Para la integral se usa Simpson cuando se busca precisión con poco costo, y trapecio cuando el integrando tiene un pico que el muestreo uniforme no resuelve bien; ambos se comparan contra punto medio para mostrar que el orden importa. Para las líneas de campo se usa Runge--Kutta de cuarto orden porque Euler, con un paso razonable, se sale de la circunferencia y dibuja una espiral falsa. Para el pico se usa spline cúbico porque la serie es suave y el spline no oscila como un polinomio de grado alto. Para la ecuación de diseño se reportan los tres métodos de raíces por una razón práctica: bisección nunca falla y acota el error, secante no necesita derivada y Newton llega en menos iteraciones; en un dron real, donde el cómputo es barato pero el código debe ser robusto, la elección depende de qué se prioriza.
+
+\textbf{¿Cómo se adaptaron las herramientas?} El modelo de la tesis del autor \cite{medina2026tesis} se redujo a lo que el curso necesita: se conservó la geometría completa de la torre y de los seis conductores, y se eliminaron la dinámica del dron, el filtro de estimación y la malla precomputada con la que la tesis evalúa el campo en tiempo real. Los cambios de parámetros, tolerancias y unidades están en la \autoref{tab:parametros} y en el código de la \autoref{sec:implementacion}.
+
+\textbf{¿Qué significan los resultados?} Que el cable no es un detalle: en el punto más cercano del cruce el campo medido llega a $54.6\ \mu\mathrm{T}$ contra los $37.5\ \mu\mathrm{T}$ del campo terrestre, un $45\%$ de más, y el rumbo se desvía más de $30^\circ$ cuando el dron pasa junto a los conductores. La distancia segura que se obtiene en la \autoref{sec:raices} es la respuesta operativa: por debajo de ella hay que corregir el campo con el modelo físico o volar con otro sensor.
+
+\subsection{Supuestos declarados}
+\label{sec:supuestos}
+
+\textbf{La trayectoria del dron es una recta supuesta.} No es el resultado de simular el vuelo: se eligió una recta a rapidez constante, perpendicular a la línea y a media altura de los conductores, porque lo que se estudia es el campo magnético y no la dinámica del cuadricóptero. En la tesis \cite{medina2026tesis} la trayectoria sí sale de la simulación del controlador; aquí se cambió por esta recta para que el caso quepa en el alcance del curso, y trazarla no requiere ningún método numérico: es la ecuación \eqref{eq:trayectoria} evaluada.
+
+\textbf{Los conductores son rectos e infinitos en el cálculo del campo total.} El claro real mide $40\ \mathrm{m}$ y el dron cruza por su punto medio, así que la fórmula del conductor infinito \eqref{eq:infinito} es una buena aproximación; en la \autoref{sec:cuadratura} se mide exactamente cuánto se separa de la solución del conductor finito, y resulta un $1.98\%$ de más. Para las líneas de campo se usa la misma aproximación, que es la que hace que el problema sea bidimensional.
+
+\textbf{El acero de la torre no se modela.} La tesis \cite{medina2026tesis} sí lo incluye, con una cadena de dipolos inducidos por el campo terrestre en cada miembro de la celosía. Se dejó fuera porque la magnetización del acero estructural es la parte menos consolidada del modelo y porque su contribución decae con la distancia más rápido que la de los conductores, que son los que dominan en el cruce. Es una limitación conocida, no un descuido.
+
+\textbf{El rizo de $60\ \mathrm{Hz}$ se mide como cresta.} Un magnetómetro que muestrea a $10\ \mathrm{Hz}$ no puede ver una oscilación de $60\ \mathrm{Hz}$: como $60/10 = 6$ ciclos enteros por muestra, todas las muestras caen en la misma fase y el rizo se confunde con una componente de corriente directa. Esto es aliasing, y es la razón por la que los magnetómetros llevan filtro antialias. Por eso cada muestra se modela como la cresta del campo en un ciclo, que es lo que el filtro deja pasar.
+
+\textbf{Se desprecia el campo de la propia corriente del dron y el de la Tierra distinto del de referencia.} El campo terrestre se toma constante, $\mathbf{B}_\oplus = (0,\ 35,\ -13.6)\ \mu\mathrm{T}$, sin variación diurna ni anomalías locales.

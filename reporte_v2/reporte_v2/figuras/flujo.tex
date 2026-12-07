@@ -1,0 +1,41 @@
+% Diagrama de flujo del caso: las cuatro etapas, la unidad del curso que
+% resuelve cada una y lo que queda dentro de las funciones ya implementadas.
+% Se incluye con \input{figuras/flujo} dentro de un entorno figure.
+
+\begin{tikzpicture}[
+		x=1cm, y=1cm,
+		etapa/.style={draw=azulMN, fill=azulMN!12, line width=0.6pt,
+				rounded corners=1.5pt, text width=3.1cm, minimum height=1.4cm,
+				align=center, font=\fontsize{7.8}{9}\selectfont},
+		unidad/.style={font=\fontsize{6.8}{7.6}\selectfont, grisMN},
+		dentro/.style={font=\fontsize{5.5}{6.3}\selectfont, grisMN!85},
+		flecha/.style={->, >={Stealth[length=2.4pt]}, grisMN, line width=0.5pt}
+	]
+
+	% Separación entre centros: 3.1 de caja + 0.5 de hueco para la flecha.
+	\def\paso{3.6}
+
+	\node[etapa] (e1) at (0, 0) {Campo de un\\conductor\\(Biot--Savart)};
+	\node[etapa] (e2) at (\paso, 0) {Líneas de campo\\en el plano\\(EDO)};
+	\node[etapa] (e3) at (2*\paso, 0) {Muestreo del\\magnetómetro\\(pico y derivada)};
+	\node[etapa] (e4) at (3*\paso, 0) {Distancia\\segura de vuelo\\(raíz)};
+
+	\draw[flecha] (e1) -- (e2);
+	\draw[flecha] (e2) -- (e3);
+	\draw[flecha] (e3) -- (e4);
+
+	% Unidad del curso que resuelve cada etapa.
+	\node[unidad] at (0, -1.15) {Unidad 5 (integración)};
+	\node[unidad] at (\paso, -1.15) {Unidad 5 (EDO)};
+	\node[unidad] at (2*\paso, -1.15) {Unidad 5 + Unidad 4};
+	\node[unidad] at (3*\paso, -1.15) {Unidad 2};
+
+	% Métodos que quedan dentro de las funciones ya hechas.
+	\node[dentro] at (0, -1.80) {punto medio, trapecio, Simpson};
+	\node[dentro] at (\paso, -1.80) {Euler y Runge--Kutta 4};
+	\node[dentro] at (2*\paso, -1.80) {diferencias finitas, spline cúbico};
+	\node[dentro] at (3*\paso, -1.80) {bisección, secante, Newton};
+
+	\node[dentro] at (2*\paso, -2.10) {sistema tridiagonal (unidad 3)};
+
+\end{tikzpicture}
