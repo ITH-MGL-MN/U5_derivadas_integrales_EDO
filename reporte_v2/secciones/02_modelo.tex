@@ -76,7 +76,14 @@ El dron cruza la línea en línea recta, de $x = +20\ \mathrm{m}$ a $x = -20\ \m
 	\mathbf{r}(t) = \left(20 - \frac{40}{12}t,\ 0,\ 44\right)\ \mathrm{m}, \qquad t \in [0, 12]\ \mathrm{s}.
 	\label{eq:trayectoria}
 \end{equation}
-La rapidez resulta $v = 40/12 = 3.33\ \mathrm{m/s}$, y el magnetómetro entrega una muestra cada $1/f_s = 0.1\ \mathrm{s}$, es decir, $121$ muestras en el cruce.
+La rapidez resulta $v = 40/12 = 3.33\ \mathrm{m/s}$, y el magnetómetro entrega una muestra cada $1/f_s = 0.1\ \mathrm{s}$, es decir, $121$ muestras en el cruce. La \autoref{fig:escena3d} muestra la escena completa: la torre, los seis conductores corriendo a lo largo de $y$ y el cruce perpendicular del dron.
+
+\begin{figure}[ht!]
+	\centering
+	\includegraphics[width=0.76\textwidth]{escena3d.pdf}
+	\caption{Escena del caso en tres dimensiones: torre, seis conductores y el cruce del dron a $44\ \mathrm{m}$. La trayectoria es una recta supuesta, no el resultado de una simulación de vuelo (\autoref{sec:supuestos}), y la estrella marca el instante de mayor campo. Fuente: elaboración propia.}
+	\label{fig:escena3d}
+\end{figure}
 
 La variable de interés práctico no es la magnitud del campo sino la dirección: el rumbo se estima con la dirección de $\mathbf{B}_{\mathrm{med}}$. La desviación respecto de la dirección terrestre es
 \begin{equation}
@@ -159,6 +166,8 @@ La función no tiene despeje: $\psi$ depende de seis conductores a tres alturas 
 
 \subsection{Supuestos declarados}
 \label{sec:supuestos}
+
+\textbf{La trayectoria del dron es una recta supuesta.} No es el resultado de simular el vuelo: se eligió una recta a rapidez constante, perpendicular a la línea y a media altura de los conductores, porque lo que se estudia es el campo magnético y no la dinámica del cuadricóptero. En la tesis \cite{medina2026tesis} la trayectoria sí sale de la simulación del controlador; aquí se cambió por esta recta para que el caso quepa en el alcance del curso, y trazarla no requiere ningún método numérico: es la ecuación \eqref{eq:trayectoria} evaluada.
 
 \textbf{Los conductores son rectos e infinitos en el cálculo del campo total.} El claro real mide $40\ \mathrm{m}$ y el dron cruza por su punto medio, así que la fórmula del conductor infinito \eqref{eq:infinito} es una buena aproximación; en la \autoref{sec:cuadratura} se mide exactamente cuánto se separa de la solución del conductor finito, y resulta un $1.98\%$ de más. Para las líneas de campo se usa la misma aproximación, que es la que hace que el problema sea bidimensional.
 
