@@ -1,0 +1,59 @@
+% Escena del caso en axonometría: torre, seis conductores y cruce del dron.
+% Se dibuja con TikZ y no con matplotlib porque en un eje 3D de matplotlib no
+% hay z-buffer: el orden de profundidad entre la torre y los conductores sale
+% mal y las etiquetas se enciman.
+%
+% Proyección oblicua: x = Este (derecha), y = Norte (hacia el fondo, a la
+% derecha) y z = arriba. La escala encoge la geometría pero no el texto.
+
+\begin{tikzpicture}[
+		scale=0.27,
+		x={(1cm,0cm)}, y={(0.5cm,0.26cm)}, z={(0cm,1cm)},
+		columna/.style={grisMN!70, line width=0.7pt},
+		anillo/.style={grisMN!45, line width=0.4pt},
+		cable/.style={rojoMN, line width=1.1pt},
+		cruce/.style={azulMN, line width=1.1pt, -{Stealth[length=3pt]}},
+		rotulo/.style={font=\scriptsize, inner sep=1pt}
+	]
+
+	% --- Torre: cuatro columnas y anillos de la celosía, de z = 34 a 60 ---
+	\foreach \cx in {-3, 3} {
+		\foreach \cy in {-3, 3} {
+			\draw[columna] (\cx,\cy,34) -- (\cx,\cy,60);
+		}
+	}
+	\foreach \cz in {40, 48, 56, 60} {
+		\draw[anillo] (-3,-3,\cz) -- (3,-3,\cz) -- (3,3,\cz) -- (-3,3,\cz) -- cycle;
+	}
+
+	% --- Seis conductores: corren en la dirección y ---
+	\foreach \cx/\cz/\nombre in {-5/56/A, -6/48/B, -5/40/C, 5/56/{A'}, 6/48/{B'}, 5/40/{C'}} {
+		\draw[cable] (\cx,-20,\cz) -- (\cx,20,\cz);
+		\node[rotulo, rojoMN, anchor=east] at (\cx,-21,\cz) {\nombre};
+	}
+
+	% --- Cruce del dron: recta a z = 44, de x = +20 a x = -20 ---
+	\draw[cruce] (20,0,44) -- (-20,0,44);
+	\node[rotulo, azulMN, anchor=west] at (15.5,0,45.4) {cruce del dron};
+
+	% --- Pico del campo, en x = 5.64 m ---
+	\node[star, star points=5, star point ratio=2.1, fill=verdeMN,
+		draw=black, line width=0.3pt, minimum size=5pt, inner sep=0pt]
+		at (5.64,0,44) {};
+	\draw[verdeMN, line width=0.5pt] (5.64,0,44) -- (2.0,-15,53);
+	\node[rotulo, verdeMN, anchor=east] at (1.7,-15.6,53.4)
+		{pico: $54.6\ \mu\mathrm{T}$};
+
+	% --- Ejes de referencia, fuera de la escena ---
+	\begin{scope}[line width=0.4pt, grisMN, -{Stealth[length=2.4pt]}]
+		\draw (-17,-17,36) -- (-12.5,-17,36);
+		\draw (-17,-17,36) -- (-17,-12.5,36);
+		\draw (-17,-17,36) -- (-17,-17,39.5);
+	\end{scope}
+		\node[rotulo, grisMN, anchor=north west] at (-12.2,-17.6,36.2)
+			{$x$ (Este)};
+		\node[rotulo, grisMN, anchor=north east] at (-17.6,-11.8,36.2)
+			{$y$ (Norte)};
+		\node[rotulo, grisMN, anchor=west] at (-16.6,-17,40.4) {$z$ (arriba)};
+
+\end{tikzpicture}

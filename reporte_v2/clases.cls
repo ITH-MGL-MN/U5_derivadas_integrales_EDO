@@ -1,6 +1,5 @@
 \RequirePackage{fix-cm}   % tamaños de letra de Computer Modern sin huecos
-\LoadClass[11pt,a4paper]{article}
-% --- Paquetes de Idioma y Tipografía ---
+\LoadClass[11pt,a4paper]{article}% --- Paquetes de Idioma y Tipografía ---
 \usepackage[utf8]{inputenc}
 \usepackage[spanish,es-tabla]{babel}
 \usepackage{amsmath, amssymb}
@@ -35,7 +34,7 @@
 
 % --- Figuras vectoriales dibujadas dentro del documento ---
 \usepackage{tikz}
-\usetikzlibrary{babel,arrows.meta,calc,positioning}
+\usetikzlibrary{babel,arrows.meta,calc,positioning,shapes.geometric}
 
 \definecolor{colorreferences}{RGB}{48,134,3}
 \definecolor{mintedbackground}{rgb}{0.95,0.95,0.95}
