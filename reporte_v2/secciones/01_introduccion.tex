@@ -1,0 +1,26 @@
+\section{Introducción y planteamiento del caso}
+
+\subsection{Contexto de ingeniería}
+
+Un cuadricóptero inspecciona una línea de transmisión de alta tensión: vuela a lo largo de la línea, a media altura de los conductores, y lleva un magnetómetro. El magnetómetro cumple dos funciones a la vez. La primera es de navegación: mide la dirección del campo magnético terrestre y de ahí se estima el rumbo. La segunda es de diagnóstico: sirve para detectar anomalías, por ejemplo un conductor caliente o un tramo mecánicamente dañado.
+
+El problema es que la línea está viva. Por los seis conductores de la torre circulan corrientes alternas de cientos de amperes que generan un campo magnético propio, y ese campo se suma al terrestre justo en el lugar donde vuela el dron. Cerca de los conductores la perturbación deja de ser un detalle: el campo medido apunta a otra parte y el rumbo estimado se corrompe.
+
+Este trabajo no rediseña el dron ni su controlador. Responde una pregunta de ingeniería acotada y verificable: \textbf{¿cuánto altera la línea el campo que mide el dron, y a qué distancia se debe volar para que la alteración no arruine el rumbo?} Para contestarla se calcula el campo de los conductores, se dibujan sus líneas, se simula lo que entrega el magnetómetro y se resuelve la ecuación de diseño.
+
+\subsection{Diagrama de flujo del problema}
+
+La \autoref{fig:flujo} resume la cadena del reporte. Cada bloque es una etapa y, debajo, en gris, aparecen la unidad del curso que la resuelve y los métodos concretos que se programan en ella. Las cuatro etapas comparten el mismo modelo físico, así que los números de una alimentan a la siguiente: el campo del conductor es la entrada de las líneas de campo; el muestreo usa el campo total; y la distancia segura se resuelve con la función que ya se usó para muestrear.
+
+\begin{figure}[ht!]
+	\centering
+	\input{figuras/flujo}
+	\caption{Cadena de etapas del caso. Cada bloque es una etapa; en gris, la unidad del curso que la resuelve y, debajo, los métodos que se programan. La etapa de muestreo toca dos unidades porque el pico se busca con derivadas numéricas y el refinamiento entre muestras se hace con un spline.}
+	\label{fig:flujo}
+\end{figure}
+
+\subsection{Objetivo y alcance}
+
+\textbf{Objetivo.} Cuantificar la perturbación magnética de una línea de alta tensión sobre el magnetómetro de un dron y obtener, con métodos numéricos, la distancia lateral mínima de vuelo que mantiene el error de rumbo por debajo de $5^\circ$.
+
+\textbf{Alcance.} Cuadratura de la integral de Biot--Savart, líneas de campo por integración de una ecuación diferencial, derivación e interpolación de la serie muestreada, y solución de la ecuación de diseño por tres métodos de raíces. Quedan fuera la dinámica y el control del dron, la propagación del error del filtro de estimación y el efecto del acero de la propia torre, que se discute en la \autoref{sec:supuestos}.

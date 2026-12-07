@@ -44,6 +44,7 @@ desktop.ini
 
 # Animaciones generadas por el cuaderno (se regeneran con una celda)
 datos/seguidor_linea/*.gif
+datos/torre/*.gif
 
 # Auxiliares de LaTeX que no se versionan (el PDF sí: se lee desde GitHub)
 *.bbl

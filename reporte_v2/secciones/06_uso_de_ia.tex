@@ -1,0 +1,52 @@
+\section{Declaración de uso de inteligencia artificial}
+\label{sec:ia}
+
+Esta sección va en caso de haber usado inteligencia artificial. En el nivel en el que se encuentran, es imposible entregar un trabajo de este tamaño sin apoyo de herramientas de inteligencia artificial, y decir en qué se usaron no resta puntos: lo que resta es no decirlo, o decir que se hizo algo que en realidad no se sabe explicar. La regla del curso es simple: \textbf{si no puedes defender una línea de este reporte en la exposición, esa línea no va}.
+
+\subsection{En qué ayudó}
+
+\begin{table}[ht!]
+	\centering
+	\caption{Uso declarado de herramientas de inteligencia artificial.}
+	\label{tab:ia}
+	\begin{tblr}[theme=mn]{colspec={X[2.2,l] X[3.4,l] X[3.4,l]}}
+		Tarea & Qué hizo la herramienta & Qué revisó el autor \\
+		Traducción del modelo & propuso cómo pasar a Python las funciones de
+		Biot--Savart y de dipolos de la tesis & que la geometría, las unidades
+		y los desfases de fase coincidieran con la tesis \\
+		Estructura del código & sugirió separar el campo, las líneas, el
+		muestreo y el diseño en módulos & que cada función tuviera una sola
+		responsabilidad y quedara documentada \\
+		Comprobaciones & propuso qué casos tienen solución cerrada para
+		comparar & que la comparación se hiciera contra la fórmula del
+		conductor finito y no contra otra simulación \\
+		Redacción & propuso redacciones alternativas de párrafos ya escritos & que
+		no cambiaran el significado ni inventaran cifras \\
+		Plantilla de LaTeX & explicó errores de compilación y el formato de las
+		tablas & se compiló y se leyó cada página \\
+	\end{tblr}
+\end{table}
+
+\subsection{Qué no se delegó}
+
+\begin{itemize}
+	\item \textbf{Los números.} Todo resultado de este reporte sale de correr el código sobre los parámetros de la \autoref{tab:parametros}. Ninguna cifra se copió de una respuesta de la herramienta: si un valor no lo produjo una corrida, no aparece.
+	\item \textbf{El modelo.} Las ecuaciones de Biot--Savart, la de la línea de campo y la de la desviación de rumbo se escribieron y se comprobaron contra la bibliografía antes de programarlas, y cada una se contrastó con una solución conocida: el conductor infinito, la circunferencia alrededor de un hilo y el seno de la prueba de derivadas.
+	\item \textbf{El diagnóstico.} Preguntarle a una IA si un método converge no sirve: la respuesta depende del integrando de este problema. El orden de convergencia se concluyó midiendo el error con cuatro valores de $n$, y el límite del muestreo se concluyó comparando las tres interpolaciones a cuatro frecuencias.
+	\item \textbf{La interpretación.} Por qué un resultado es bueno o malo es lo que se califica; eso se escribe con lo que se entendió.
+\end{itemize}
+
+\subsection{Un ejemplo de lo que sí conviene pedirle}
+
+La herramienta es útil cuando la tarea es \emph{traducir} algo que ya se sabe describir. Este es el tipo de instrucción que funcionó:
+
+\begin{quote}
+	\small
+	``Tengo seis conductores rectos de $40\ \mathrm{m}$ de largo, tres a $56$, $48$ y $40\ \mathrm{m}$ de altura con separación horizontal de $5$, $6$ y $5\ \mathrm{m}$ por cada lado, y una corriente alterna de $500\ \mathrm{A}$ de pico a $60\ \mathrm{Hz}$ con desfases de $0$, $120$ y $240$ grados por circuito. Escribe una función en Python que devuelva el campo en microteslas en un punto cualquiera, usando la fórmula del conductor infinito, y otra que lo calcule por cuadratura de Biot--Savart para un conductor finito.''
+\end{quote}
+
+Lo que hay que revisar de lo que devuelva: el signo de la corriente y el sentido del campo, las unidades (teslas contra microteslas) y que la cuadratura converja a la fórmula cerrada cuando el conductor se alarga, que es la prueba de que la integral está bien escrita.
+
+\subsection{Lo que sigue siendo propio}
+
+La herramienta escribe rápido, pero no sabe qué se está midiendo. Decidir que la distancia lateral es la variable de diseño y no la altura, darse cuenta de que el rizo de $60\ \mathrm{Hz}$ desaparece al muestrear a $10\ \mathrm{Hz}$ por aliasing, o aceptar que con $1\ \mathrm{Hz}$ ningún interpolador rescata el pico: eso lo decide el equipo, y es lo que se defiende en la exposición. Una respuesta de la herramienta que no se puede explicar es peor que no tenerla.
