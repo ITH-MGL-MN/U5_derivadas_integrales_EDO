@@ -130,7 +130,7 @@ El repositorio del curso incluye **dos reportes de ejemplo completos**, hechos c
 | Unidades que toca | 2, 3, 4 y 5 | 2, 4 y 5 |
 | Materia de apoyo | control, electrónica | electromagnetismo |
 | Reporte en PDF | [reporte/main.pdf](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/reporte/main.pdf) | [reporte_v2/main.pdf](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/reporte_v2/main.pdf) |
-| Cuaderno guía | [U5_05b_Guia_del_Reporte.ipynb](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/notebooks/U5_05b_Guia_del_Reporte.ipynb) | [U5_06_Torre_Guia.ipynb](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/notebooks/U5_06_Torre_Guia.ipynb) |
+| Cuaderno guía | [U5_05b_Guia_del_Reporte.ipynb](https://colab.research.google.com/drive/1vq7kg-ksJikC5oMziOCvDsvAW3qd8V4D) | [U5_06_Torre_Guia.ipynb](https://colab.research.google.com/drive/1BcLfon_iB4DNkDOq6MaxCpbwP3_kThWh) |
 | Código | carpeta `lib/reporte/` | carpeta `lib/torre/` |
 | Fuente del LaTeX | carpeta `reporte/` | carpeta `reporte_v2/` |
 
