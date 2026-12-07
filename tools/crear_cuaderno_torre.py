@@ -338,7 +338,7 @@ SECCION_7 = """
 """
 
 CODIGO_1_1 = '''
-#@title 2.1 · Parámetros del caso
+#@title 2.1 · Geometría del caso
 informe.seccion("2.1 · Geometría, corrientes y parámetros")
 informe.datos({
     "Torre": f"{2 * geometria.TORRE['base']:.0f} m de base, "
@@ -358,6 +358,44 @@ informe.datos({
     "Muestreo del magnetómetro": f"{geometria.DRON['muestreo']:.0f} Hz",
     "Umbral de rumbo": f"{5.0:.0f}°",
 })
+
+# La escena en tres dimensiones: la torre, los seis conductores y el cruce.
+figura = plt.figure(figsize=(5.4, 4.6))
+eje = figura.add_subplot(projection="3d")
+base = geometria.TORRE["base"]
+esquinas = [(-base, -base), (base, -base), (base, base), (-base, base)]
+for x_esq, y_esq in esquinas:
+    eje.plot([x_esq, x_esq], [y_esq, y_esq], [0, geometria.TORRE["altura"]],
+             color="#5f5f5f", lw=1.4)
+for z_anillo in (40.0, 48.0, 56.0, 60.0):
+    anillo = esquinas + [esquinas[0]]
+    eje.plot([p[0] for p in anillo], [p[1] for p in anillo],
+             [z_anillo] * len(anillo), color="#8a8a8a", lw=0.8)
+for c in range(6):
+    eje.plot([geometria.CABLES["x"][c]] * 2,
+             [geometria.CABLES["y_inicio"], geometria.CABLES["y_fin"]],
+             [geometria.CABLES["z"][c]] * 2, color="#c0392b", lw=2.0)
+    eje.text(geometria.CABLES["x"][c] * 1.5,
+             geometria.CABLES["y_fin"] + 2.0, geometria.CABLES["z"][c],
+             geometria.CABLES["nombres"][c].replace("'", "\\u2032"),
+             fontsize=7, color="#c0392b")
+cruce = geometria.trayectoria(np.linspace(0.0, geometria.DRON["duracion"], 50))
+eje.plot(cruce[0], cruce[1], cruce[2], color="#1f4e79", lw=2.2,
+         label="cruce del dron")
+eje.set_xlabel("x (m)")
+eje.set_ylabel("y (m)")
+eje.set_zlabel("z (m)")
+eje.set_xlim(-16, 16)
+eje.set_ylim(-21, 25)
+eje.set_zlim(34, 62)
+eje.set_box_aspect((1.6, 1.9, 1.5))
+eje.view_init(elev=16, azim=-64)
+eje.set_title("Torre, conductores y cruce del dron")
+eje.legend(fontsize=7, loc="upper left")
+plt.show()
+informe.nota("La trayectoria es una recta supuesta, no una simulación de "
+             "vuelo: el caso estudia el campo magnético y no la dinámica del "
+             "dron. Graficarla no necesita ningún método numérico.")
 '''
 
 CODIGO_2_2 = '''
