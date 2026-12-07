@@ -1,0 +1,194 @@
+\section{Resultados y análisis comparativo}
+
+\subsection{La cuadratura de Biot--Savart}
+\label{sec:cuadratura}
+
+Se evalúa el campo de un solo conductor, el de la fase A, en un punto a $4\ \mathrm{m}$ de distancia y en el plano medio del claro. Ese punto es el más desfavorable del cruce y su solución cerrada se conoce: para un conductor finito de extremos $\mathbf{P}_1$ y $\mathbf{P}_2$ vale
+\begin{equation}
+	\lVert \mathbf{B} \rVert = \frac{\mu_0 I}{4\pi r}\left(\operatorname{sen}\theta_1 + \operatorname{sen}\theta_2\right)
+	= 24.5145\ \mu\mathrm{T},
+	\label{eq:cerrada}
+\end{equation}
+con $\theta_1$ y $\theta_2$ los ángulos con que se ven los extremos desde el punto. La fórmula del conductor infinito, en cambio, da $25.0000\ \mu\mathrm{T}$: se equivoca por $1.98\%$ porque no sabe que el cable termina.
+
+La \autoref{tab:cuadratura} compara las tres reglas contra ese valor exacto, y la \autoref{fig:convergencia} las dibuja en escala doble logarítmica. Hay dos lecturas que valen la pena.
+
+\begin{table}[ht!]
+	\centering
+	\caption{Error relativo de las tres reglas de cuadratura contra la solución cerrada, y orden de convergencia observado entre dos valores consecutivos de $n$.}
+	\label{tab:cuadratura}
+	\begin{tblr}[theme=mn]{colspec={c c c c c c c}}
+		$n$ & punto medio & orden & trapecio & orden & Simpson & orden \\
+		$20$  & $1.35\times10^{-5}$ & ---   & $5.97\times10^{-5}$ & ---   & $4.19\times10^{-3}$ & ---    \\
+		$40$  & $1.15\times10^{-5}$ & $0.22$ & $2.31\times10^{-5}$ & $1.37$ & $1.09\times10^{-5}$ & $8.58$ \\
+		$80$  & $2.89\times10^{-6}$ & $2.00$ & $5.78\times10^{-6}$ & $2.00$ & $4.36\times10^{-9}$ & $11.29$ \\
+		$160$ & $7.22\times10^{-7}$ & $2.00$ & $1.45\times10^{-6}$ & $2.00$ & $2.70\times10^{-10}$ & $4.01$ \\
+		$320$ & $1.81\times10^{-7}$ & $2.00$ & $3.61\times10^{-7}$ & $2.00$ & $1.69\times10^{-11}$ & $4.00$ \\
+		$640$ & $4.51\times10^{-8}$ & $2.00$ & $9.03\times10^{-8}$ & $2.00$ & $1.05\times10^{-12}$ & $4.00$ \\
+	\end{tblr}
+\end{table}
+
+\begin{figure}[ht!]
+	\centering
+	\includegraphics[width=0.72\textwidth]{convergencia.pdf}
+	\caption{Error relativo de las tres reglas contra el número de subintervalos. Las rectas punteadas marcan las pendientes de referencia $h$ y $h^2$. Fuente: elaboración propia.}
+	\label{fig:convergencia}
+\end{figure}
+
+La primera es que los órdenes teóricos aparecen, pero solo cuando la malla resuelve el pico. El integrando de la \autoref{eq:biot-recto} es máximo donde el conductor está más cerca del punto, y ese máximo tiene un ancho del orden de $r/\ell_c = 4/40 = 0.1$ en la variable $t$. Con $n = 20$ hay dos nodos dentro del pico y el orden aparente miente: punto medio converge como $h^{0.22}$ y Simpson como $h^{8.58}$. A partir de $n = 80$ el orden se estabiliza en $2.00$ para punto medio y trapecio, y en $4.00$ para Simpson, que es exactamente lo que dicen las \autoref{eq:pm}--\eqref{eq:simp}.
+
+La segunda lectura es sobre el uso práctico. Con $n = 100$ Simpson ya tiene un error de $1.8 \times 10^{-9}$, es decir, el campo está bien calculado hasta la novena cifra con cien evaluaciones. Trapecio necesita $n \approx 700$ para el mismo error. En este problema la diferencia no cambia la conclusión física, pero sí el costo: para dibujar el campo en miles de puntos, como se hace en la \autoref{fig:lineas}, se usa la fórmula del conductor infinito, que cuesta una raíz cuadrada; la cuadratura se reserva para verificar el modelo y para el punto donde se quiere la máxima precisión.
+
+\subsection{Líneas de campo y animación}
+\label{sec:lineas}
+
+La \autoref{fig:lineas} muestra las líneas de campo en el plano transversal, en el instante en que la fase A está en su cresta. Cada conductor atrae sus propias líneas y los dos circuitos, con secuencias de fase invertidas, producen un patrón que no es simétrico: las líneas que nacen alrededor de un conductor positivo se cierran sobre uno negativo, y las de los conductores de en medio quedan comprimidas entre los de arriba y los de abajo.
+
+\begin{figure}[ht!]
+	\centering
+	\includegraphics[width=0.70\textwidth]{lineas.pdf}
+	\caption{Líneas de campo en el plano transversal a los conductores, con las corrientes instantáneas del instante de cresta de la fase A. Las líneas se obtuvieron integrando la \autoref{eq:linea} con Runge--Kutta de cuarto orden. Fuente: elaboración propia.}
+	\label{fig:lineas}
+\end{figure}
+
+El archivo \texttt{lineas.gif} que acompaña al reporte muestra un ciclo completo de $60\ \mathrm{Hz}$ en $40$ cuadros. Ahí se ve lo que una figura fija no puede mostrar: el patrón no es estático, gira y se reacomoda porque las corrientes de las seis fases están desfasadas.
+
+La pregunta de la \autoref{sec:lineas} es si el integrador elegido importa. Alrededor de un solo conductor la línea exacta es una circunferencia, así que se puede medir el error sin discusión: se traza una vuelta completa de radio $4\ \mathrm{m}$ y se compara la distancia final al centro con el radio. La \autoref{tab:lineas} tiene el resultado.
+
+\begin{table}[ht!]
+	\centering
+	\caption{Error radial después de una vuelta completa alrededor de un conductor de radio $4\ \mathrm{m}$.}
+	\label{tab:lineas}
+	\begin{tblr}[theme=mn]{colspec={c c c}}
+		Paso $h$ (m) & Euler (m) & Runge--Kutta 4 (m) \\
+		$1.00$ & $2.403$ & $1.05\times10^{-4}$ \\
+		$0.50$ & $1.339$ & $3.30\times10^{-6}$ \\
+		$0.25$ & $0.724$ & $1.04\times10^{-7}$ \\
+	\end{tblr}
+\end{table}
+
+Euler comete un error de metros: con paso de $1\ \mathrm{m}$ la vuelta termina a $2.4\ \mathrm{m}$ del punto de partida, más de medio radio, y el dibujo no es una circunferencia sino una espiral. Su error se reduce a la mitad cuando el paso se reduce a la mitad, que es el orden $1$ del método. Runge--Kutta, con el mismo paso de $1\ \mathrm{m}$, cierra la vuelta a $0.1\ \mathrm{mm}$; con paso de $0.25\ \mathrm{m}$ el error baja a $10^{-7}\ \mathrm{m}$, por debajo de lo que el dibujo puede mostrar. Por eso el GIF se genera con Runge--Kutta: a Euler habría que darle un paso veinte veces más fino, y por lo tanto veinte veces más evaluaciones, para apenas empatar.
+
+\subsection{Lo que mide el magnetómetro: el pico y su derivada}
+\label{sec:muestreo}
+
+La \autoref{fig:muestreo} superpone dos cosas: la serie de referencia, calculada en $2001$ estaciones a lo largo del cruce, y las $121$ muestras que entrega el magnetómetro a $10\ \mathrm{Hz}$. El campo parte de $38.3\ \mu\mathrm{T}$, sube hasta $54.6\ \mu\mathrm{T}$ cuando el dron pasa junto a los conductores y vuelve a bajar. El pico no cae en una muestra, y ese es el problema que resuelve la interpolación.
+
+\begin{figure}[ht!]
+	\centering
+	\includegraphics[width=0.78\textwidth]{muestreo.pdf}
+	\caption{Magnitud del campo a lo largo del cruce. La curva es la referencia fina; los puntos son las muestras del magnetómetro; la estrella es el pico reconstruido con el spline cúbico. Fuente: elaboración propia.}
+	\label{fig:muestreo}
+\end{figure}
+
+El pico verdadero ocurre en $t = 4.308\ \mathrm{s}$, en $x = 5.64\ \mathrm{m}$, con $\lVert \mathbf{B} \rVert = 54.5893\ \mu\mathrm{T}$. La \autoref{tab:pico} compara lo que devuelve cada método de interpolación y también lo que pasaría si el magnetómetro fuera más lento. El error en posición se obtiene multiplicando el error en tiempo por la rapidez del dron, $3.33\ \mathrm{m/s}$.
+
+\begin{table}[ht!]
+	\centering
+	\caption{Pico reconstruido a partir de las muestras. Cada celda da el error en la magnitud ($\mu\mathrm{T}$) y el error equivalente en posición (cm) respecto del pico verdadero.}
+	\label{tab:pico}
+	\begin{tblr}[theme=mn]{colspec={c c c c c}}
+		$f_s$ (Hz) & muestras & lineal & Lagrange & spline cúbico \\
+		$10$ & $121$ & $0.0015$ / $2.7$ & $0.00024$ / $0.17$ & $1.2\times10^{-7}$ / $0.0$ \\
+		$5$  & $61$  & $0.195$ / $30.7$ & $0.0067$ / $0.0$ & $0.0038$ / $0.0$ \\
+		$2$  & $25$  & $0.842$ / $64.0$ & $0.336$ / $4.0$ & $0.032$ / $2.3$ \\
+		$1$  & $13$  & $1.957$ / $1231$ & $1.754$ / $1179$ & $1.838$ / $1202$ \\
+	\end{tblr}
+\end{table}
+
+Con la frecuencia nominal de $10\ \mathrm{Hz}$ los tres métodos bastan: incluso quedarse con la muestra mayor se equivoca $2.7\ \mathrm{cm}$, que es menos que la precisión con la que se conoce la posición del dron. La diferencia se vuelve decisiva cuando el muestreo baja. A $2\ \mathrm{Hz}$ el criterio de la muestra mayor se equivoca $64\ \mathrm{cm}$ —más de un cuerpo de dron—, la parábola de Lagrange baja a $4\ \mathrm{cm}$ y el spline a $2.3\ \mathrm{cm}$. A $1\ \mathrm{Hz}$ fallan los tres, con errores de más de $10\ \mathrm{m}$: con $13$ muestras en todo el cruce, el máximo cae entre dos puntos y ningún interpolador puede inventar la información que no está. La conclusión es cuantitativa: el spline cúbico da dos órdenes de magnitud de margen, y ese margen es lo que permite bajar el muestreo a $2\ \mathrm{Hz}$ sin perder el pico.
+
+La derivada tiene un papel distinto: no se usa para reconstruir el pico, sino para detectar el cruce en tiempo real, porque la derivada se dispara justo cuando el campo cambia más rápido. La \autoref{fig:derivada} muestra la derivada de la magnitud a lo largo del cruce y, a la derecha, el orden de convergencia de los tres esquemas de diferencias finitas sobre una función de prueba, $y = \operatorname{sen} t$, donde el valor exacto se conoce.
+
+\begin{figure}[ht!]
+	\centering
+	\includegraphics[width=0.95\textwidth]{derivada.pdf}
+	\caption{A la izquierda, derivada de la magnitud del campo: referencia fina contra la que se obtiene de las muestras a $10\ \mathrm{Hz}$ con diferencia central. A la derecha, error máximo de los tres esquemas sobre $y = \operatorname{sen} t$ en función del paso. Fuente: elaboración propia.}
+	\label{fig:derivada}
+\end{figure}
+
+Sobre la función de prueba los órdenes salen limpios: $1$, $2$ y $4$. Sobre las muestras reales, en cambio, los tres esquemas se equivocan casi lo mismo: el error máximo es $7.71\ \mu\mathrm{T/s}$ con diferencia hacia adelante, $3.98$ con la central y $3.59$ con Richardson, contra un valor de referencia de $17.57\ \mu\mathrm{T/s}$. El orden alto no ayuda porque el límite no es la fórmula sino el muestreo: con una muestra cada $0.1\ \mathrm{s}$ y un pico que cambia $16\ \mu\mathrm{T}$ en $0.25\ \mathrm{s}$, la diferencia central apenas tiene tres puntos para describirlo. Es la misma lección de la \autoref{tab:pico}, vista desde el otro lado: el esquema de orden cuatro mejora el error medio (RMSE de $0.681$ contra $1.245\ \mu\mathrm{T/s}$), pero no puede recuperar la información que el muestreo ya perdió.
+
+\subsection{El spline como sistema lineal}
+\label{sec:spline}
+
+El spline de la \autoref{tab:pico} sale de resolver el sistema \eqref{eq:spline} con $119$ incógnitas. La \autoref{tab:spline} compara las tres formas de obtenerlo y la \autoref{fig:gauss} muestra la convergencia del método iterativo.
+
+\begin{table}[ht!]
+	\centering
+	\caption{Las tres formas de resolver el sistema del spline y su acuerdo con la eliminación de Thomas.}
+	\label{tab:spline}
+	\begin{tblr}[theme=mn]{colspec={l c c l}}
+		Método & incógnitas & iteraciones & diferencia con Thomas \\
+		Eliminación de Thomas & $119$ & directo & --- \\
+		Gauss--Seidel & $119$ & $25$ & $4.6\times10^{-11}$ \\
+		\texttt{scipy.interpolate.CubicSpline} & $119$ & directo & $7.1\times10^{-15}$ \\
+	\end{tblr}
+\end{table}
+
+\begin{figure}[ht!]
+	\centering
+	\includegraphics[width=0.62\textwidth]{gauss_seidel.pdf}
+	\caption{Convergencia de Gauss--Seidel sobre el sistema tridiagonal del spline. El eje vertical es el cambio relativo entre iteraciones sucesivas. Fuente: elaboración propia.}
+	\label{fig:gauss}
+\end{figure}
+
+Los tres coinciden: con \texttt{scipy} hasta el redondeo de la máquina y con Gauss--Seidel hasta la tolerancia que se le pidió. Pero el costo no es el mismo. Thomas resuelve el sistema en un recorrido hacia adelante y otro hacia atrás, sin iterar ni almacenar la matriz completa; Gauss--Seidel necesita $25$ barridos sobre las $119$ incógnitas. La matriz es dominante en diagonal, así que converge siempre, pero su convergencia es lineal: cada iteración baja el error por un factor casi constante, como se ve en la pendiente recta de la \autoref{fig:gauss}. Para interpolar $121$ muestras da igual; para interpolar cien mil, la diferencia entre $O(n)$ y $O(n^2)$ deja de ser un detalle.
+
+\subsection{La distancia segura de vuelo}
+\label{sec:raices}
+
+El último paso convierte todo lo anterior en una decisión. La \autoref{tab:rumbo} muestra cómo decae la desviación de rumbo con la distancia lateral, y la \autoref{tab:raices} el resultado de resolver la \autoref{eq:diseno} con los tres métodos.
+
+\begin{table}[ht!]
+	\centering
+	\caption{Desviación máxima de rumbo en un ciclo de $60\ \mathrm{Hz}$ para distintas separaciones laterales, a la altura de vuelo de $44\ \mathrm{m}$.}
+	\label{tab:rumbo}
+	\begin{tblr}[theme=mn]{colspec={c c c c c c}}
+		$d$ (m) & $8$ & $12$ & $16$ & $20$ & $40$ \\
+		$\psi$ (grados) & $36.78$ & $15.28$ & $7.22$ & $4.10$ & $0.62$ \\
+	\end{tblr}
+\end{table}
+
+\begin{table}[ht!]
+	\centering
+	\caption{Raíz de la ecuación de diseño con tres métodos y su comparación con la biblioteca. El umbral es $\psi_{\max} = 5^\circ$.}
+	\label{tab:raices}
+	\begin{tblr}[theme=mn]{colspec={l c c c}}
+		Método & iteraciones & raíz $d$ (m) & error relativo final \\
+		Bisección & $20$ & $18.4793$ & $2.6\times10^{-6}$ \\
+		Secante & $12$ & $18.4794$ & $<10^{-4}$ \\
+		Newton & $7$ & $18.4793$ & $<10^{-4}$ \\
+		\texttt{scipy.optimize.brentq} & --- & $18.47934$ & --- \\
+	\end{tblr}
+\end{table}
+
+\begin{figure}[ht!]
+	\centering
+	\includegraphics[width=0.62\textwidth]{iteraciones.pdf}
+	\caption{Convergencia de los tres métodos hacia la distancia segura. La bisección gana en garantía y pierde en iteraciones; Newton llega en $7$. Fuente: elaboración propia.}
+	\label{fig:iteraciones}
+\end{figure}
+
+Los tres métodos llegan a la misma respuesta, $d = 18.48\ \mathrm{m}$, y la biblioteca lo confirma. La diferencia está en el camino, que es lo que la \autoref{fig:iteraciones} deja ver. La bisección parte de un intervalo de $51\ \mathrm{m}$ y lo divide en dos cada vez: necesita $20$ iteraciones para dejarlo en $10^{-4}\ \mathrm{m}$ y siempre garantiza que la raíz está dentro. La secante, que no usa derivada, llega en $12$. Newton, con la derivada aproximada por diferencia central, llega en $7$ y su error cae de golpe al cuadrado en cada paso, hasta que el redondeo lo detiene.
+
+La respuesta operativa es esta: para que el error de rumbo se quede por debajo de $5^\circ$, el dron debe volar a $18.5\ \mathrm{m}$ o más del eje de la línea. Como el semiancho de la torre es de $3\ \mathrm{m}$ y los conductores llegan a $6\ \mathrm{m}$, la distancia segura es casi el triple del ancho físico de la estructura. Y a esa distancia el campo de los cables todavía aporta del orden de $2\ \mu\mathrm{T}$ sobre los $37.5\ \mu\mathrm{T}$ terrestres, que es un $5\%$: poco en magnitud, pero suficiente para girar el rumbo cinco grados.
+
+\subsection{Resumen de los escenarios}
+
+La \autoref{tab:resumen} reúne lo que se midió en cada etapa, con el método que se quedó y la razón.
+
+\begin{table}[ht!]
+	\centering
+	\caption{Resumen de las decisiones. La última columna es la que se defendería en la exposición si hubiera que quedarse con una sola configuración.}
+	\label{tab:resumen}
+	\begin{tblr}[theme=mn]{colspec={l l X[2.6,l]}}
+		Etapa & Método elegido & Razón \\
+		Campo de un conductor & Simpson, $n = 100$ & error de $10^{-9}$ con cien evaluaciones \\
+		Líneas de campo & Runge--Kutta 4 & Euler necesita un paso $20$ veces menor \\
+		Derivada del campo & diferencia central & el orden alto no se aprovecha con $10\ \mathrm{Hz}$ \\
+		Pico del campo & spline cúbico & margen de dos órdenes sobre la muestra mayor \\
+		Sistema del spline & eliminación de Thomas & $O(n)$ contra $25$ barridos iterativos \\
+		Distancia segura & Newton con $f'$ numérica & $7$ iteraciones contra $20$ de la bisección \\
+	\end{tblr}
+\end{table}

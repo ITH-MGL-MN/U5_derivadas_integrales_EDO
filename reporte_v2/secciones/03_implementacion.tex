@@ -1,0 +1,120 @@
+\section{Implementación computacional}
+\label{sec:implementacion}
+
+\subsection{Arquitectura del código y herramientas}
+
+El código está en Python, con \texttt{numpy} para los arreglos y \texttt{matplotlib} para las figuras. Se usó \texttt{scipy} solo como referencia de comparación: cada método que el curso pide se programó a mano para poder medir su error y contar sus iteraciones, y después se contrasta contra la función equivalente de \texttt{scipy} \cite{scipy}. La \autoref{tab:archivos} lista los módulos, todos dentro de la carpeta \texttt{lib/torre} del repositorio del curso.
+
+\begin{table}[ht!]
+	\centering
+	\caption{Módulos del código. Cada archivo tiene una sola responsabilidad y las funciones están documentadas una por una.}
+	\label{tab:archivos}
+	\begin{tblr}[theme=mn]{colspec={l l}}
+		Archivo & Qué resuelve \\
+		\texttt{geometria.py} & torre, cables, fases, corrientes y trayectoria del dron \\
+		\texttt{campo.py} & integral de Biot--Savart por cuadratura y fórmula del conductor infinito \\
+		\texttt{lineas.py} & trazado de líneas de campo con Euler y Runge--Kutta; GIF animado \\
+		\texttt{magnetometro.py} & muestreo a $10\ \mathrm{Hz}$, derivadas y búsqueda del pico \\
+		\texttt{splines.py} & spline cúbico natural como sistema tridiagonal (Thomas y Gauss--Seidel) \\
+		\texttt{diseno.py} & desviación de rumbo y distancia segura por bisección, secante y Newton \\
+	\end{tblr}
+\end{table}
+
+\subsection{Explicación de los algoritmos}
+
+\subsubsection{Cuadratura del campo de un conductor}
+
+El integrando se escribe una sola vez y las tres reglas lo reutilizan; la única diferencia entre ellas es qué nodos se evalúan y con qué pesos se suman. La comparación con \texttt{scipy} sirve de verificación: si el resultado propio se separa de la función de la biblioteca, hay un error de pesos.
+
+\begin{verbatim}
+def campo_de_un_cable(P, P1, P2, corriente, n=100, regla="trapecio"):
+    if regla == "punto_medio":
+        t = (np.arange(n) + 0.5) / n
+        integral = _integrando(P, P1, P2, t).sum(axis=1) / n
+    elif regla == "trapecio":
+        t = np.linspace(0.0, 1.0, n + 1)
+        valores = _integrando(P, P1, P2, t)
+        integral = 0.5 * (valores[:, 0] + valores[:, -1])
+        integral = integral + valores[:, 1:-1].sum(axis=1)
+        integral = integral / n
+    elif regla == "simpson":                 # n debe ser par
+        t = np.linspace(0.0, 1.0, n + 1)
+        valores = _integrando(P, P1, P2, t)
+        impares = valores[:, 1:-1:2].sum(axis=1)
+        pares = valores[:, 2:-2:2].sum(axis=1)
+        integral = (valores[:, 0] + 4.0 * impares + 2.0 * pares
+                    + valores[:, -1]) / (3.0 * n)
+    return MU0 * corriente / (4.0 * np.pi) * integral * 1e6      # a microteslas
+\end{verbatim}
+
+El equivalente con la biblioteca, para el mismo punto, es una línea: \texttt{scipy.integrate.simpson} sobre los mismos nodos devuelve el mismo valor hasta la doceava cifra, como se comprueba en las pruebas del repositorio.
+
+\subsubsection{Integración de las líneas de campo}
+
+El trazado se vectoriza: todas las líneas avanzan al mismo tiempo y en cada paso se evalúa la dirección del campo para todas a la vez. Así el dibujo completo de la \autoref{fig:lineas}, con $36$ líneas, cuesta unas centésimas de segundo, y la animación de un ciclo completo, $40$ cuadros, menos de diez segundos.
+
+\begin{verbatim}
+for k in range(1, pasos + 1):
+    ux, uz = _direccion(posiciones, t)               # B / |B| en cada punto
+    if metodo == "euler":
+        nueva = posiciones + paso * np.column_stack([ux, uz])
+    else:
+        k1x, k1z = ux, uz
+        k2x, k2z = _direccion(posiciones + 0.5 * paso
+                              * np.column_stack([k1x, k1z]), t)
+        k3x, k3z = _direccion(posiciones + 0.5 * paso
+                              * np.column_stack([k2x, k2z]), t)
+        k4x, k4z = _direccion(posiciones + paso
+                              * np.column_stack([k3x, k3z]), t)
+        nueva = posiciones + paso / 6.0 * np.column_stack(
+            [k1x + 2 * k2x + 2 * k3x + k4x, k1z + 2 * k2z + 2 * k3z + k4z])
+    fuera = (nueva[:, 0] < x_min) | (nueva[:, 0] > x_max) | ...
+    posiciones = np.where(fuera[:, None], posiciones, nueva)
+    historia[k] = np.where(fuera[:, None], np.nan, posiciones)
+\end{verbatim}
+
+El detalle que importa es la última línea: cuando una línea sale de la ventana o se topa con un conductor, se marca con \texttt{NaN} y se queda quieta. Sin eso, el trazado seguiría dando vueltas fuera de la figura y la animación se llenaría de trazos que no significan nada.
+
+\subsubsection{El spline y su sistema tridiagonal}
+
+El armado del sistema toma las diferencias de la \autoref{eq:spline} directamente de los nodos, y la solución se obtiene con dos métodos para poder compararlos. La condición de frontera natural entra como dos ceros en los extremos del vector de incógnitas.
+
+\begin{verbatim}
+def sistema(t, y):
+    h = np.diff(t)
+    n = t.size - 1
+    a, b, c, d = (np.zeros(n - 1) for _ in range(4))
+    for i in range(1, n):
+        a[i - 1] = h[i - 1]
+        b[i - 1] = 2.0 * (h[i - 1] + h[i])
+        if i < n - 1:
+            c[i - 1] = h[i]
+        d[i - 1] = 6.0 * ((y[i + 1] - y[i]) / h[i] - (y[i] - y[i - 1]) / h[i - 1])
+    return a, b, c, d
+
+def thomas(a, b, c, d):                  # eliminación hacia adelante y sustitución
+    for i in range(1, b.size):
+        factor = a[i - 1] / b[i - 1]
+        b[i] -= factor * c[i - 1]
+        d[i] -= factor * d[i - 1]
+    ...
+\end{verbatim}
+
+La verificación es doble: contra \texttt{np.linalg.solve} del sistema completo, que debe dar lo mismo, y contra \texttt{scipy.interpolate.CubicSpline} con frontera natural, que debe coincidir en todos los nodos. Coincide a $7 \times 10^{-15}$, que es el redondeo de la máquina.
+
+\subsubsection{La ecuación de diseño}
+
+Los tres métodos de raíces comparten la misma función de exceso, de modo que solo cambia el esquema de actualización. Para alimentar a Newton sin derivada analítica se usa una diferencia central con paso de $10^{-3}\ \mathrm{m}$.
+
+\begin{verbatim}
+def exceso(distancia):
+    return desviacion_de_rumbo(distancia) - umbral_grados
+
+resultado = {
+    "biseccion": biseccion(exceso, 9.0, 60.0, 1e-4),
+    "secante":   secante(exceso, 9.0, 34.5, 1e-4),
+    "newton":    newton(exceso, lambda d: derivada_central(exceso, d), 9.0, 1e-4),
+}
+\end{verbatim}
+
+El intervalo de arranque merece un comentario. La función es monótona en $[9, 60]\ \mathrm{m}$, pero no lo es más cerca de la torre: al cruzar por debajo de un conductor la desviación vuelve a subir. Arrancar Newton en el extremo izquierdo del intervalo, y no en su punto medio, evita que el primer paso salte al lado negativo, donde la función es simétrica y la raíz que encuentra carece de sentido físico.

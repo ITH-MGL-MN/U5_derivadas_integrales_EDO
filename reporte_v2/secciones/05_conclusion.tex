@@ -1,0 +1,19 @@
+\section{Conclusiones y decisión de ingeniería}
+
+\subsection{Veredicto técnico}
+
+Si este estudio se llevara a un producto de inspección real, la configuración que se dejaría en operación es la siguiente. El campo de los conductores se calcularía con la fórmula del conductor infinito, no con cuadratura: cuesta una raíz cuadrada por punto, y la cuadratura solo sirve para verificar el modelo, porque la diferencia entre ambos es del $2\%$ y ese error es menor que la incertidumbre de la posición del dron. Las líneas de campo se trazarían con Runge--Kutta de cuarto orden, porque con Euler el dibujo es una espiral falsa y el patrón que se le muestra al operador tiene que ser el real. La magnitud del campo se interpolaría con spline cúbico y no se leería de la muestra mayor: cuesta lo mismo y conserva el pico.
+
+Y la decisión que importa: el dron no debe acercarse a menos de $18.5\ \mathrm{m}$ del eje de la línea si quiere usar el magnetómetro como brújula. Dentro de esa franja, el campo de los cables desvía el rumbo más de $5^\circ$ y el estimador de actitud empieza a arrastrar un error que ningún filtro puede distinguir de un giro real. Las dos salidas son volar más lejos o corregir el campo medido con el modelo físico antes de usarlo, que es justamente lo que hace la tesis en la que se basa este caso.
+
+\subsection{Limitaciones y trabajo futuro}
+
+El modelo tiene tres límites declarados. El acero de la torre no se modela, y como su contribución decae más rápido con la distancia que la de los conductores, su ausencia se nota sobre todo en los primeros metros, justo donde el dron no debería estar. El rizo de $60\ \mathrm{Hz}$ se reduce a su cresta, con lo que se pierde la información de fase que un detector de anomalías sí usaría. Y el campo terrestre se toma constante, sin la variación diurna ni las anomalías locales que un levantamiento magnético real encuentra.
+
+El trabajo que sigue es medir el costo de esas tres omisiones, en ese orden. La primera es la más importante porque es la única que puede cambiar el número final: agregar las cuatro columnas de la torre como cadenas de dipolos inducidos, tal como se hizo en la tesis, y repetir la \autoref{tab:raices} para ver cuánto se mueve la distancia segura. Si el acero aporta menos de lo que aporta un conductor en el punto de cruce, la conclusión de este reporte se sostiene.
+
+\subsection{Lo que aprendí}
+
+Lo que más me sirvió fue tener que decidir el orden de los métodos antes de programar. Al escribir la integral de Biot--Savart entendí por qué la fórmula del conductor infinito existe: no es una aproximación de manual, es el límite de la integral cuando el claro es mucho mayor que la distancia, y saber cuánto se separa de ese límite es lo que permite usarla con confianza. También aprendí que el orden de un método no sirve de nada si el muestreo no da la información: la diferencia central es de orden dos y Richardson de orden cuatro, pero con $10\ \mathrm{Hz}$ los dos se equivocan casi lo mismo.
+
+Lo que me costó fue aceptar que la animación no es un adorno. La primera versión de las líneas de campo usaba Euler porque era lo primero que salía, y el resultado era una espiral que parecía un error del modelo. Cambiar a Runge--Kutta no fue una mejora estética: fue corregir la solución. Lo que me faltó fue tiempo para medir el efecto del acero de la torre, que es la parte que la tesis sí tiene y este reporte no.

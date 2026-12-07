@@ -17,6 +17,7 @@ El objetivo del **Proyecto Final Integrador** es resolver un **caso de ingenier�
 ### Formación de Equipos y Selección del Tema
 * **Tamaño del equipo:** Libre. Sin embargo, **el alcance y la dificultad del proyecto deben ser proporcionales al número de integrantes**. Un equipo numeroso que presente un problema trivial (por ejemplo, resolver un caso básico con un solo método y que expongan únicamente 2 de 8 integrantes) obtendrá una calificación muy baja.
 * **Tema:** Libre. Se recomienda ampliamente retomar y modelar matemáticamente un proyecto que hayan desarrollado en otra materia de su retícula (Semestres 1 a 3: *Estática, Electromagnetismo, Ciencia de Materiales, Metrología, Procesos de Fabricación, Estadística, Cálculo Vectorial, Álgebra Lineal*) o proponer un caso propio de su especialidad.
+* **Plantillas de referencia:** el repositorio trae **dos reportes de ejemplo** con la misma plantilla y el mismo formato. La **versión 1** (seguidor de línea con sensores ruidosos) es el estándar avanzado y la **versión 2** (el magnetómetro de un dron frente a una línea de alta tensión) es el estándar de dificultad intermedia. La sección 6 explica cómo abrir cada una y cuál conviene según el tamaño del equipo. Ninguna se entrega tal cual.
 * **Respaldo tangible:** El proyecto debe contar con una **simulación física/numérica** (animación, trayectoria, respuesta temporal), **datos experimentales/mediciones** de un proyecto previo o, como mínimo, **tablas comparativas completas** acompañadas de gráficas de alta calidad.
 
 > **Ejemplo de planteamiento multi-unidad (Referencia):**  
@@ -101,7 +102,6 @@ El reporte debe seguir esta estructura modular (alineada con las plantillas de L
 ---
 
 ## 5. Retícula de Evaluación (Base 140 puntos $\rightarrow$ Topado a 100%)
-
 *Nota: La calificación máxima oficial en acta es de **100 puntos**. La retícula suma hasta **140 puntos** para ilustrar el estándar de perfección técnica y permitir alcanzar el 100% al destacar en rubros avanzados (comparación de métodos, simulación física e integración de materias previas).*
 
 | Rubro / Categoría | Qué se evalúa | Excelente / Perfección | Bueno / Cumple | Suficiente / Básico | Deficiente |
@@ -113,3 +113,27 @@ El reporte debe seguir esta estructura modular (alineada con las plantillas de L
 | **5. Formato Editorial, Citas y Fuentes**<br>*(Máx. 15 pts)* | Uso de plantilla (**LaTeX/Overleaf** o Word), ecuaciones bien tipografiadas, **citas en el texto**, **fuentes en todas las imágenes/tablas** y bibliografía formal. | **15 pts:** Compilado en **LaTeX** (o Word impecable); ecuaciones nativas; **todas las figuras y tablas incluyen pie con fuente** y bibliografía citada en el texto. | **11 pts:** Buen formato y bibliografía completa, pero faltan citas dentro del desarrollo o fuentes en algunas figuras. | **6 pts:** Formato descuidado, ecuaciones como capturas borrosas o imágenes sin pie ni fuente. | **0 – 2 pts:** Sin estructura técnica ni referencias bibliográficas. |
 | **6. Exposición y Defensa Oral**<br>*(Máx. 20 pts — Individual)* | Claridad al exponer, apoyo visual, dominio técnico y capacidad para defender oralmente las **preguntas clave** y el código. | **20 pts:** Exposición fluida; responde con seguridad por qué usó cada método, cómo funciona su código y qué significan sus tablas/simulaciones. | **15 pts:** Buena presentación general, aunque con dudas menores al defender el código o las decisiones numéricas. | **8 pts:** Lectura excesiva de diapositivas o incapacidad para explicar partes del código/métodos. | **0 – 3 pts:** No expone o demuestra desconocimiento total del proyecto. |
 | **7. Participación y Coevaluación**<br>*(Máx. 10 pts — Individual)* | Distribución equitativa del trabajo y exposición (que no expongan solo 2 de 8), preguntas a otros equipos, roles en la portada y **conclusión individual**. | **10 pts:** Participación equitativa demostrada en código, reporte y exposición; su rol está declarado en la portada y su conclusión individual es concreta y honesta. | **7 pts:** Cumplió con su parte del proyecto y exposición, con participación pasiva en la sesión. | **4 pts:** Participación mínima o desbalanceada respecto al equipo, o conclusión individual copiada de otro integrante. | **0 – 1 pts:** Integrante sin contribución comprobable. |
+
+---
+
+## 6. Dos ejemplos resueltos: cómo entrar a cada versión
+
+## 6. Dos ejemplos resueltos: cómo entrar a cada versión
+
+El repositorio del curso incluye **dos reportes de ejemplo completos**, hechos con la misma plantilla de LaTeX y el mismo formato. No son el tema que ustedes deben entregar: son el estándar de calidad y la plantilla estructural. Elijan el que se parezca al alcance de su equipo.
+
+| | **Versión 1 · Seguidor de línea** | **Versión 2 · Línea de alta tensión** |
+| :--- | :--- | :--- |
+| Nivel de la rúbrica | Avanzado (4+ unidades) | Intermedio (3 unidades) |
+| Equipo recomendado | 5 a 8 integrantes | 3 a 4 integrantes |
+| Páginas del reporte | 22 | 19 |
+| Unidades que toca | 2, 3, 4 y 5 | 2, 4 y 5 |
+| Materia de apoyo | control, electrónica | electromagnetismo |
+| Reporte en PDF | [reporte/main.pdf](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/reporte/main.pdf) | [reporte_v2/main.pdf](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/reporte_v2/main.pdf) |
+| Cuaderno guía | [U5_05b_Guia_del_Reporte.ipynb](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/notebooks/U5_05b_Guia_del_Reporte.ipynb) | [U5_06_Torre_Guia.ipynb](https://github.com/ITH-MGL-MN/U5_derivadas_integrales_EDO/blob/main/notebooks/U5_06_Torre_Guia.ipynb) |
+| Código | carpeta `lib/reporte/` | carpeta `lib/torre/` |
+| Fuente del LaTeX | carpeta `reporte/` | carpeta `reporte_v2/` |
+
+**Cómo usar el cuaderno guía.** Se abre en Google Colab desde el enlace, se ejecuta la primera celda (monta el Drive y descarga el material del repositorio) y luego se corre todo. Cada bloque de markdown antes de una celda es una sección del reporte; la celda produce los números y las tablas de esa sección. Para adaptarlo a su caso basta con cambiar los parámetros del modelo en `lib/torre/geometria.py` (o en `lib/reporte/modelo.py`, en la versión 1) y volver a correr: el texto y las cifras se recalculan solos.
+
+**Cómo se elige la versión.** Si el equipo es de tres o cuatro personas y quiere un caso que se explique en una sola pregunta de ingeniería, la versión 2 es la adecuada: una línea de alta tensión perturba el magnetómetro de un dron y hay que decidir a qué distancia volar. Si el equipo es grande y quiere una cadena completa de métodos con simulación dinámica, la versión 1. **Ninguna de las dos es obligatoria** y ninguna se entrega tal cual: copiar el reporte de ejemplo sin cambiar el caso ni los parámetros es la forma más rápida de sacar cero en el rubro de alcance.
